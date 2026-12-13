@@ -30,7 +30,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 | サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、sla など) が持つ。 | 34 | [servicedesk.md](servicedesk.md) |
 | ITSM (`itsm`) | 重大インシデント・問題・変更として扱う依頼に付ける記録、依頼の影響するサービス、変更の凍結期間、顧客企業ごとのメンテナンスの時間帯。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice、requestannouncement、maintenancewindow) が持つ。 | 7 | [itsm.md](itsm.md) |
 | 当番とアラート (`alerting`) | 監視ツールからのアラートを受け、オンコールの当番に知らせ、応答がなければエスカレーションする。バックエンドの `alerting` グループの機能 (alert、oncall) が持つ。 | 7 | [alerting.md](alerting.md) |
-| 自動化と連携 (`integration`) | メールや Webhook による依頼の受付、お客様への通知、自動化のルール、AI アシスタントへの同期の記録、毎朝のまとめの設定。バックエンドの `integration` グループの機能 (intake、notification、automation、assistant、digest) が持つ。 | 8 | [integration.md](integration.md) |
+| 自動化と連携 (`integration`) | メールや Webhook による依頼の受付、お客様への通知、自動化のルール、AI アシスタントへの同期の記録、毎朝のまとめの設定。バックエンドの `integration` グループの機能 (intake、notification、automation、assistant、digest) が持つ。 | 9 | [integration.md](integration.md) |
 | 分析と監査 (`analytics`) | 作業時間の記録、管理者の設定変更の監査ログ、顧客企業への月次の報告の送り先。バックエンドの `analytics` グループの機能 (worklog、audit、monthlyreport) が持つ。 | 4 | [analytics.md](analytics.md) |
 
 ## ドメインの間の参照
@@ -58,7 +58,7 @@ flowchart LR
     alerting -->|10| platform
     alerting -->|1| servicedesk
     integration -->|4| platform
-    integration -->|1| servicedesk
+    integration -->|2| servicedesk
     analytics -->|4| platform
     analytics -->|1| servicedesk
 ```
@@ -69,10 +69,10 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V1__init.sql` |
-| 表の数 | 102 |
-| 列の数 | 544 |
-| 外部キーの数 | 175 |
+| 最新のマイグレーション | `V2__outgoing_webhooks.sql` |
+| 表の数 | 103 |
+| 列の数 | 552 |
+| 外部キーの数 | 177 |
 
 ## 表の一覧
 
@@ -126,6 +126,7 @@ flowchart LR
 | [`organization_members`](platform.md#organization_members) | 組織のメンバー | `platform` | 利用者と組織 | `V1__init.sql` |
 | [`organizations`](platform.md#organizations) | 組織 | `platform` | 利用者と組織 | `V1__init.sql` |
 | [`outgoing_mails`](integration.md#outgoing_mails) | 送信待ちのメール | `integration` | お客様への通知 | `V1__init.sql` |
+| [`outgoing_webhooks`](integration.md#outgoing_webhooks) | 送信待ちの Webhook | `integration` | 自動化 | `V2__outgoing_webhooks.sql` |
 | [`password_setup_tokens`](platform.md#password_setup_tokens) | パスワード設定トークン | `platform` | 利用者と組織 | `V1__init.sql` |
 | [`plan_sla_calendars`](servicedesk.md#plan_sla_calendars) | プランの SLA を測る時間 | `servicedesk` | SLA | `V1__init.sql` |
 | [`plan_sla_goals`](servicedesk.md#plan_sla_goals) | プランの SLA 目標 | `servicedesk` | SLA | `V1__init.sql` |

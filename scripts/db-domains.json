@@ -330,7 +330,8 @@
         "about": "「いつ」「どんな依頼なら」「何をする」を決めたルールで、依頼の操作を自動にする。",
         "tables": [
           "automation_rules",
-          "automation_runs"
+          "automation_runs",
+          "outgoing_webhooks"
         ]
       },
       {

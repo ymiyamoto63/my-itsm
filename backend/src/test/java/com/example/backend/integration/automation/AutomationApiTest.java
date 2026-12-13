@@ -3,12 +3,16 @@ package com.example.backend.integration.automation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.integration.automation.application.RuleClock;
+import com.example.backend.integration.automation.application.WebhookDispatch;
+import com.example.backend.integration.automation.application.WebhookOutbox;
 import com.jayway.jsonpath.JsonPath;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -30,6 +34,12 @@ class AutomationApiTest extends ApiTest {
 
     @Autowired
     private RuleClock clock;
+
+    @Autowired
+    private WebhookOutbox webhookOutbox;
+
+    @Autowired
+    private WebhookDispatch webhookDispatch;
 
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
@@ -724,6 +734,7 @@ class AutomationApiTest extends ApiTest {
             assertThat(read(created, "$.actions[1].service")).isEqualTo("TEAMS");
 
             String key = submit(typeId);
+            awaitWebhooks();
 
             assertThat(JsonPath.<String>read(received.get("/slack"), "$.blocks[0].text.text"))
                     .startsWith("新しい依頼です\n*<")
@@ -751,7 +762,8 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
-    void webhooksHearAboutTheRequestAndFailuresUndoTheRule() throws IOException {
+    @Requirement(id = "R68-1-1", value = "自動化の Webhook はルールの変更がコミットされた後に送り、送れなくてもルールのほかの操作は取り消さない")
+    void webhooksHearAboutTheRequestAndAFailureKeepsTheRestOfTheRule() throws IOException {
         List<String> received = new CopyOnWriteArrayList<>();
         HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         server.createContext("/ok", exchange -> {
@@ -770,12 +782,13 @@ class AutomationApiTest extends ApiTest {
             String brokenId = read(
                     post(
                             rules,
-                            rule("壊れた連携", "STATUS_CHANGED", conditions(), comment("消える"), webhook(base + "/broken")),
+                            rule("壊れた連携", "STATUS_CHANGED", conditions(), comment("残る"), webhook(base + "/broken")),
                             admin),
                     "$.id");
             String key = submit(typeId);
 
             assertThat(transition(key, "IN_PROGRESS", agent)).hasStatusOk();
+            awaitWebhooks();
 
             assertThat(received).singleElement().satisfies(body -> {
                 assertThat(JsonPath.<String>read(body, "$.rule")).isEqualTo("外部に知らせる");
@@ -785,14 +798,104 @@ class AutomationApiTest extends ApiTest {
                 assertThat(JsonPath.<String>read(body, "$.link")).endsWith("/queue/" + key);
             });
             assertThat(readAll(get("/api/requests/" + key + "/activity", agent), "$[*].change.type"))
-                    .containsExactly("STATUS_CHANGED");
-            assertThat(readAll(get(rules + "/" + brokenId + "/runs", admin), "$[*].detail"))
-                    .singleElement()
-                    .asString()
-                    .contains("answered 500");
+                    .containsExactly("STATUS_CHANGED", "COMMENTED");
+            assertThat(readAll(get(rules + "/" + brokenId + "/runs", admin), "$[*].outcome"))
+                    .containsExactly("SUCCEEDED");
+            assertThat(queuedWebhooks(base + "/broken")).isOne();
+            assertThat(queuedWebhooks(base + "/ok")).isZero();
         } finally {
             server.stop(0);
         }
+    }
+
+    @Test
+    @Requirement(id = "R68-1-2", value = "送れなかった Webhook は 1 分後から待ち時間を倍にしながら送り直し、届いたら送信待ちから消える")
+    void aWebhookThatFailedGoesOutAgainOnceItsRetryIsDue() throws IOException {
+        AtomicInteger calls = new AtomicInteger();
+        HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        server.createContext("/flaky", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            exchange.sendResponseHeaders(calls.incrementAndGet() == 1 ? 503 : 204, -1);
+            exchange.close();
+        });
+        server.start();
+        try {
+            String url = "http://localhost:" + server.getAddress().getPort() + "/flaky";
+            post(rules, rule("時々落ちる連携", "REQUEST_CREATED", conditions(), webhook(url)), admin);
+
+            submit(typeId);
+            awaitWebhooks();
+            assertThat(calls).hasValue(1);
+            assertThat(queuedWebhooks(url)).isOne();
+
+            time.advance(Duration.ofSeconds(59));
+            webhookOutbox.retryDue();
+            assertThat(calls).hasValue(1);
+
+            time.advance(Duration.ofSeconds(1));
+            webhookOutbox.retryDue();
+            assertThat(calls).hasValue(2);
+            assertThat(queuedWebhooks(url)).isZero();
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    @Requirement(id = "R68-1-3", value = "Webhook が 10 回続けて送れなければ送り直しをやめ、ルールの実行記録に失敗として残す")
+    void aWebhookThatKeepsFailingIsGivenUpAndRecordedAsAFailedRun() throws IOException {
+        AtomicInteger calls = new AtomicInteger();
+        HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        server.createContext("/down", exchange -> {
+            calls.incrementAndGet();
+            exchange.getRequestBody().readAllBytes();
+            exchange.sendResponseHeaders(500, -1);
+            exchange.close();
+        });
+        server.start();
+        try {
+            String url = "http://localhost:" + server.getAddress().getPort() + "/down";
+            String ruleId =
+                    read(post(rules, rule("止まった連携", "REQUEST_CREATED", conditions(), webhook(url)), admin), "$.id");
+            String key = submit(typeId);
+            awaitWebhooks();
+
+            for (int attempt = 2; attempt <= 10; attempt++) {
+                time.advance(Duration.ofHours(1));
+                webhookOutbox.retryDue();
+            }
+
+            assertThat(calls).hasValue(10);
+            MvcTestResult runs = get(rules + "/" + ruleId + "/runs", admin);
+            assertThat(readAll(runs, "$[*].requestKey")).containsExactly(key, key);
+            assertThat(readAll(runs, "$[*].outcome")).containsExactly("FAILED", "SUCCEEDED");
+            assertThat(read(runs, "$[0].detail")).contains("10 attempts").contains("answered 500");
+
+            time.advance(Duration.ofHours(1));
+            webhookOutbox.retryDue();
+            assertThat(calls).hasValue(10);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    private void awaitWebhooks() {
+        for (int i = 0; i < 500 && !webhookDispatch.isIdle(); i++) {
+            try {
+                Thread.sleep(10);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+        assertThat(webhookDispatch.isIdle()).as("webhooks still being sent").isTrue();
+    }
+
+    private int queuedWebhooks(String url) {
+        return jdbc.sql("SELECT count(*) FROM outgoing_webhooks WHERE url = :url AND given_up_at IS NULL")
+                .param("url", url)
+                .query(Integer.class)
+                .single();
     }
 
     @Test

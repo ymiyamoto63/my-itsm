@@ -22,11 +22,11 @@ class RuleMessenger {
 
     private final Users users;
     private final Outbox outbox;
-    private final Webhooks webhooks;
+    private final WebhookOutbox webhooks;
     private final SiteLinks site;
     private final Clock clock;
 
-    RuleMessenger(Users users, Outbox outbox, Webhooks webhooks, SiteLinks site, Clock clock) {
+    RuleMessenger(Users users, Outbox outbox, WebhookOutbox webhooks, SiteLinks site, Clock clock) {
         this.clock = clock;
         this.users = users;
         this.outbox = outbox;
@@ -47,11 +47,17 @@ class RuleMessenger {
     }
 
     void call(AutomationRule rule, Trigger trigger, ServiceRequest request, RuleAction.CallWebhook webhook) {
-        webhooks.post(webhook.url(), WebhookEvent.of(rule, trigger, request, site.link(""), clock.instant()));
+        webhooks.send(
+                rule.id(),
+                request.id(),
+                webhook.url(),
+                WebhookEvent.of(rule, trigger, request, site.link(""), clock.instant()));
     }
 
     void chat(AutomationRule rule, Trigger trigger, ServiceRequest request, RuleAction.PostToChat chat) {
-        webhooks.post(
+        webhooks.send(
+                rule.id(),
+                request.id(),
                 chat.url(),
                 ChatPayload.of(
                         chat.service(),
