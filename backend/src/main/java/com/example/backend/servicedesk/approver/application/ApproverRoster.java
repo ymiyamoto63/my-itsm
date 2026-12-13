@@ -7,6 +7,7 @@ import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.application.ItServiceReach;
+import com.example.backend.platform.organization.application.Organizations;
 import com.example.backend.servicedesk.request.application.RequestApprovals;
 import com.example.backend.servicedesk.request.application.RequestChanges;
 import com.example.backend.servicedesk.request.domain.ApprovalRequested;
@@ -32,6 +33,7 @@ public class ApproverRoster {
     private final RequestApprovals approvals;
     private final Users users;
     private final ItServiceReach reach;
+    private final Organizations organizations;
     private final ApplicationEventPublisher events;
 
     public ApproverRoster(
@@ -39,11 +41,13 @@ public class ApproverRoster {
             RequestApprovals approvals,
             Users users,
             ItServiceReach reach,
+            Organizations organizations,
             ApplicationEventPublisher events) {
         this.changes = changes;
         this.approvals = approvals;
         this.users = users;
         this.reach = reach;
+        this.organizations = organizations;
         this.events = events;
     }
 
@@ -62,6 +66,12 @@ public class ApproverRoster {
         if (!reach.mayApprove(added, key.itService())) {
             throw new InvalidInputException(
                     email.value() + " cannot approve in " + key.itService().value());
+        }
+        if (!added.role().isStaff()
+                && !organizations
+                        .membershipsOf(request.reporter().id())
+                        .sharesACompanyWith(organizations.membershipsOf(added.id()))) {
+            throw new InvalidInputException(email.value() + " is not in the company of the reporter of " + key.value());
         }
         if (approval.approvers().size() >= MAX_APPROVERS) {
             throw new InvalidInputException("an approval has at most " + MAX_APPROVERS + " approvers");

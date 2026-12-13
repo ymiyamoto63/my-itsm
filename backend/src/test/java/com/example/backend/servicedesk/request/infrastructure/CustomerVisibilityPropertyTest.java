@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.EmailAddress;
+import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
@@ -64,8 +65,21 @@ class CustomerVisibilityPropertyTest {
         boolean sees(int customer, RequestSpec request) {
             Shared shared = request.shared();
             return request.reporter() == customer
-                    || request.participants().contains(customer)
+                    || takesPart(customer, request)
                     || (shared != null && reaches(shared, memberships.get(customer)));
+        }
+
+        boolean takesPart(int customer, RequestSpec request) {
+            return request.participants().contains(customer) && sharesACompany(customer, request.reporter());
+        }
+
+        private boolean sharesACompany(int customer, int other) {
+            Set<Integer> companies = companiesOf(other);
+            return companiesOf(customer).stream().anyMatch(companies::contains);
+        }
+
+        private Set<Integer> companiesOf(int customer) {
+            return memberships.get(customer).stream().map(companyOf::get).collect(Collectors.toSet());
         }
 
         private boolean reaches(Shared shared, Set<Integer> organizations) {
@@ -179,6 +193,38 @@ class CustomerVisibilityPropertyTest {
                 assertThat(requests.findByKey(key).orElseThrow().isVisibleTo(viewer, memberships))
                         .as("customer %d may open request %d", customer, request)
                         .isEqualTo(expected.contains(key));
+            }
+        }
+    }
+
+    @Property(seed = "20261214", tries = 100, edgeCases = EdgeCasesMode.NONE)
+    @Requirement(id = "I10", value = "お客様は、報告者と同じ顧客企業にいる間だけ、参加者として依頼を見て知らせを受け、承認者に加えられる")
+    void aCustomerTakesPartOnlyWhileInTheReportersCompany(@ForAll("worlds") World world) {
+        Ids ids = insert(world);
+        JdbcServiceRequests requests =
+                new JdbcServiceRequests(JDBC, JsonMapper.builder().build(), Clock.systemUTC());
+
+        for (int request = 0; request < ids.requests().size(); request++) {
+            RequestSpec spec = world.requests().get(request);
+            RequestKey key = ids.requests().get(request);
+            ServiceRequest found = requests.findByKey(key).orElseThrow();
+            assertThat(found.participants().stream().map(Participant::id).collect(Collectors.toSet()))
+                    .as("participants of request %d", request)
+                    .isEqualTo(spec.participants().stream()
+                            .filter(customer -> world.takesPart(customer, spec))
+                            .map(customer -> ids.customers().get(customer).id())
+                            .collect(Collectors.toSet()));
+            for (int customer : spec.participants()) {
+                User viewer = ids.customers().get(customer);
+                boolean sees = world.sees(customer, spec);
+                assertThat(found.isVisibleTo(viewer, membershipsOf(world, customer, ids)))
+                        .as("participant %d may open request %d", customer, request)
+                        .isEqualTo(sees);
+                assertThat(requests.findVisibleToCustomer(viewer.id()).stream()
+                                .map(ServiceRequest::key)
+                                .anyMatch(key::equals))
+                        .as("request %d listed for participant %d", request, customer)
+                        .isEqualTo(sees);
             }
         }
     }

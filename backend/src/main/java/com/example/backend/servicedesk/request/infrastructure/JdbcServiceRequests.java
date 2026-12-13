@@ -85,7 +85,13 @@ class JdbcServiceRequests implements ServiceRequests {
                                ORDER BY rp.added_at, pu.id), '[]')
                     FROM request_participants rp
                     JOIN users pu ON pu.id = rp.user_id
-                    WHERE rp.request_id = r.id) AS participants,
+                    WHERE rp.request_id = r.id
+                      AND EXISTS (
+                          SELECT 1 FROM organization_members pm
+                          JOIN organizations po ON po.id = pm.organization_id
+                          JOIN organizations ro ON ro.company_id = po.company_id
+                          JOIN organization_members rm ON rm.organization_id = ro.id
+                          WHERE pm.user_id = rp.user_id AND rm.user_id = r.reporter_id)) AS participants,
                    (SELECT json_build_object(
                                'approvers', (SELECT json_agg(json_build_object(
                                                      'id', approver.id, 'displayName', approver.display_name)
@@ -338,7 +344,15 @@ class JdbcServiceRequests implements ServiceRequests {
                         WHERE r.id IN (
                             SELECT id FROM service_requests WHERE reporter_id = :customer
                             UNION
-                            SELECT request_id FROM request_participants WHERE user_id = :customer
+                            SELECT rp.request_id FROM request_participants rp
+                            JOIN service_requests s ON s.id = rp.request_id
+                            WHERE rp.user_id = :customer
+                              AND EXISTS (
+                                  SELECT 1 FROM organization_members pm
+                                  JOIN organizations po ON po.id = pm.organization_id
+                                  JOIN organizations ro ON ro.company_id = po.company_id
+                                  JOIN organization_members rm ON rm.organization_id = ro.id
+                                  WHERE pm.user_id = rp.user_id AND rm.user_id = s.reporter_id)
                             UNION
                             SELECT s.id FROM service_requests s
                             JOIN organization_members m ON m.organization_id = s.shared_with

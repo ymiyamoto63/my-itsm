@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.Requirement;
 import com.jayway.jsonpath.JsonPath;
 import java.util.List;
 import java.util.Map;
@@ -195,6 +196,7 @@ class ApprovalApiTest extends ApiTest {
                 .isEqualTo(200);
         String extraEmail = "approval" + RUNS.get() + ".third@example.com";
         signedIn(extraEmail, "係長", "CUSTOMER");
+        inOneCompany("approval.reporter@example.com", extraEmail);
         for (int attempt = 0; attempt < 10; attempt++) {
             String key = read(submit(), "$.key");
             assertThat(addApprover(key, extraEmail, agent)).hasStatusOk();
@@ -212,6 +214,7 @@ class ApprovalApiTest extends ApiTest {
     void addingTheSameApproverAtOnceAddsThemOnce() {
         String extraEmail = "approval" + RUNS.get() + ".twice@example.com";
         signedIn(extraEmail, "係長", "CUSTOMER");
+        inOneCompany("approval.reporter@example.com", extraEmail);
         for (int attempt = 0; attempt < 10; attempt++) {
             String key = read(submit(), "$.key");
 
@@ -227,6 +230,7 @@ class ApprovalApiTest extends ApiTest {
         String key = read(submit(), "$.key");
         String extraEmail = "approval" + RUNS.get() + ".extra@example.com";
         RequestPostProcessor extra = signedIn(extraEmail, "課長", "CUSTOMER");
+        inOneCompany("approval.reporter@example.com", extraEmail);
 
         MvcTestResult added = addApprover(key, extraEmail, agent);
 
@@ -271,6 +275,7 @@ class ApprovalApiTest extends ApiTest {
                 .hasStatus(HttpStatus.BAD_REQUEST);
         String extraEmail = "approval" + RUNS.get() + ".second@example.com";
         signedIn(extraEmail, "係長", "CUSTOMER");
+        inOneCompany("approval.reporter@example.com", extraEmail);
         assertThat(addApprover(key, extraEmail, agent)).hasStatusOk();
         assertThat(decide(key, "APPROVED", manager)).hasStatusOk();
 
@@ -311,10 +316,12 @@ class ApprovalApiTest extends ApiTest {
         for (int i = 3; i <= 10; i++) {
             String email = "approval" + RUNS.get() + ".board" + i + "@example.com";
             signedIn(email, "委員" + i, "CUSTOMER");
+            inOneCompany("approval.reporter@example.com", email);
             assertThat(addApprover(key, email, agent)).hasStatusOk();
         }
         String eleventh = "approval" + RUNS.get() + ".board11@example.com";
         signedIn(eleventh, "委員11", "CUSTOMER");
+        inOneCompany("approval.reporter@example.com", eleventh);
         assertThat(addApprover(key, eleventh, agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(readAll(get("/api/requests/" + key, agent), "$.approval.approvers[*].id"))
                 .hasSize(10);
@@ -331,6 +338,23 @@ class ApprovalApiTest extends ApiTest {
                 .isEqualTo(400);
         assertThat(askForApprovalOnArrival(itServiceKey, List.of(managerEmail), "EVERY_REQUEST", 1, admin))
                 .isEqualTo(200);
+    }
+
+    @Test
+    @Requirement(id = "I10")
+    void aCustomerApproverIsAddedOnlyFromTheReportersCompany() {
+        String key = read(submit(), "$.key");
+        String outsiderEmail = "approval" + RUNS.get() + ".other@example.com";
+        String colleagueEmail = "approval" + RUNS.get() + ".colleague@example.com";
+        RequestPostProcessor outsider = signedIn(outsiderEmail, "他社", "CUSTOMER");
+        signedIn(colleagueEmail, "同僚", "CUSTOMER");
+        inOneCompany(outsiderEmail);
+        inOneCompany("approval.reporter@example.com", colleagueEmail);
+
+        assertThat(addApprover(key, outsiderEmail, agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get("/api/requests/" + key, outsider)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(readAll(get("/api/approvals", outsider), "$[*].key")).doesNotContain(key);
+        assertThat(addApprover(key, colleagueEmail, agent)).hasStatusOk();
     }
 
     @Test
