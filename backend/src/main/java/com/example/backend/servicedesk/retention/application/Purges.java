@@ -8,6 +8,8 @@ import java.util.Optional;
 
 public interface Purges {
 
+    void waitForHoldsBeingPlaced();
+
     int countRequests(Instant doneBefore);
 
     int countAttachments(Instant uploadedBefore, Instant requestsDoneBefore);

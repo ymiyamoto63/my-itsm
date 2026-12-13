@@ -13,6 +13,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
@@ -22,6 +24,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class RetentionApiTest extends ApiTest {
 
@@ -31,6 +35,9 @@ class RetentionApiTest extends ApiTest {
 
     @Autowired
     private RetentionClock retention;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
@@ -145,6 +152,40 @@ class RetentionApiTest extends ApiTest {
                 .contains(held + " 保留した依頼");
         assertThat(readAll(log, "$.entries[?(@.action == 'RETENTION_CHANGED')].changes[*].after"))
                 .contains("5", "3", "30");
+    }
+
+    @Test
+    @Requirement(id = "I12", value = "毎日の削除が動いている間に付けた削除の保留も、その削除より先に付いたものとして守られる")
+    void aHoldPlacedWhileTheDailyRunWorksKeepsTheRequest() throws InterruptedException {
+        String held = closed("削除の最中に保留した依頼");
+        age(held, 6);
+        assertThat(put("/api/settings/retention", FIVE_YEARS, admin)).hasStatusOk();
+        CountDownLatch placed = new CountDownLatch(1);
+
+        CompletableFuture<Void> holding = CompletableFuture.runAsync(() -> new TransactionTemplate(transactionManager)
+                .executeWithoutResult(status -> {
+                    jdbc.sql("""
+                                    INSERT INTO legal_holds (request_id, placed_by)
+                                    SELECT r.id, u.id FROM service_requests r JOIN services s ON s.id = r.service_id,
+                                        users u
+                                    WHERE s.key || '-' || r.number = :key AND u.email = :admin
+                                    """)
+                            .param("key", held)
+                            .param("admin", email("admin"))
+                            .update();
+                    placed.countDown();
+                    try {
+                        Thread.sleep(1500);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }));
+        placed.await();
+        retention.tick();
+        holding.join();
+
+        assertThat(get("/api/requests/" + held, admin)).hasStatusOk();
+        assertThat(readAll(get("/api/legal-holds", admin), "$[*].request.key")).contains(held);
     }
 
     @Test

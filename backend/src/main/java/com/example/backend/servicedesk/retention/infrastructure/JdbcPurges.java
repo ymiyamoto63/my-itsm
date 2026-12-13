@@ -55,6 +55,11 @@ class JdbcPurges implements Purges {
     }
 
     @Override
+    public void waitForHoldsBeingPlaced() {
+        jdbc.sql("LOCK TABLE legal_holds IN SHARE MODE").update();
+    }
+
+    @Override
     public int countRequests(Instant doneBefore) {
         return jdbc.sql("SELECT count(*) FROM (" + DUE_REQUESTS + ") due")
                 .param("done", DONE)
