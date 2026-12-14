@@ -12,7 +12,7 @@ export interface FunctionalSpecChapter extends FunctionalSpecPart {
   subsections: FunctionalSpecPart[]
 }
 
-export const functionalSpecWrittenOn = '2026-12-14'
+export const functionalSpecWrittenOn = '2026-12-15'
 
 export const functionalSpec: FunctionalSpecChapter[] = [
   {
@@ -1370,7 +1370,7 @@ export const functionalSpec: FunctionalSpecChapter[] = [
         blocks: [
           {
             kind: 'paragraph',
-            text: '進行中・予定：AI エージェント基盤（Copilot Studio からの接続の確認が残っている）、主管部の資料を配布ファイルにまとめて AI アシスタントが配布ファイルの中身を探せるようにする、ヘッダーの検索欄をコマンドパレットの入口にする。',
+            text: '進行中・予定：AI エージェント基盤（Copilot Studio からの接続の確認が残っている）、お客様の「自分の依頼」の絞り込みと件数をサーバーで行う、外部のレビューの残り（供給網、404 で隠す認可の拒否の記録、OAuth のクライアントの許可リスト）。',
           },
           {
             kind: 'paragraph',

@@ -16,7 +16,7 @@ public interface ApiTokens {
     ApiToken insert(
             UserId user, String name, ApiTokenScope scope, Instant createdAt, Instant expiresAt, SecretToken secret);
 
-    boolean delete(UserId user, ApiTokenId id);
+    Optional<String> delete(UserId user, ApiTokenId id);
 
     void deleteAll(UserId user);
 
