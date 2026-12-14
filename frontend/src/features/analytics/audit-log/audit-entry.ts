@@ -11,6 +11,7 @@ const translatedValues: Record<string, (value: string, t: Translate) => string> 
   active: (value, t) => t(`auditLog.values.active.${value}`),
   enabled: (value, t) => t(`auditLog.values.enabled.${value}`),
   assistantEnabled: (value, t) => t(`auditLog.values.assistantEnabled.${value}`),
+  apiTokensRevoked: (value, t) => t(`auditLog.values.apiTokensRevoked.${value}`),
   repliesNeedApproval: (value, t) => t(`auditLog.values.repliesNeedApproval.${value}`),
   color: (value, t) => t(`itServiceAdmin.portal.colors.${value}`),
   icon: (value, t) => t(`itServiceAdmin.portal.icons.${value}`),

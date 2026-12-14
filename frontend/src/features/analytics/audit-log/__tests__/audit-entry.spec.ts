@@ -11,6 +11,9 @@ describe('audit entries', () => {
     expect(describeValue('assistantEnabled', 'false', t)).toBe(
       'auditLog.values.assistantEnabled.false',
     )
+    expect(describeValue('apiTokensRevoked', 'true', t)).toBe(
+      'auditLog.values.apiTokensRevoked.true',
+    )
     expect(describeValue('color', 'GREEN', t)).toBe('itServiceAdmin.portal.colors.GREEN')
     expect(describeValue('workCategory', 'INCIDENT', t)).toBe('request.workCategory.INCIDENT')
     expect(describeValue('holidays', '3', t)).toBe('auditLog.values.holidays({"count":"3"})')

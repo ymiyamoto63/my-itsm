@@ -4,9 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.Requirement;
+import com.example.backend.platform.identity.domain.SecretToken;
 import com.jayway.jsonpath.JsonPath;
 import java.net.URI;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -86,6 +90,29 @@ class AlertApiTest extends ApiTest {
                 .contains("いまの当番はあなたです", "db-01 の /var", SITE_URL + "alerts/" + read(first, "$.alert"));
         assertThat(readAll(get(integrationsUri(), admin), "$[*].lastReceivedAt"))
                 .doesNotContainNull();
+    }
+
+    @Test
+    @Requirement(id = "R67-2-3", value = "1 つのアラートの受け口が受け取るアラートは 1 時間に 1200 件までで、超えると 429 を返す")
+    void oneIntegrationTakesTwelveHundredAlertsAnHour() {
+        String first = url;
+        jdbc.sql("""
+                        INSERT INTO limited_attempts (kind, account, client_address, attempted_at)
+                        SELECT 'ALERT_INTAKE', :account, '192.0.2.' || (n % 250), :now
+                        FROM generate_series(1, 1200) AS n
+                        """)
+                .param("account", new SecretToken(first.substring(first.lastIndexOf('/') + 1)).hash())
+                .param("now", OffsetDateTime.now(time))
+                .update();
+
+        assertThat(send(alert("多すぎるアラート", null, null, null))).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+        url = read(post(integrationsUri(), integration("Zabbix"), admin), "$.url");
+        assertThat(send(alert("別の受け口のアラート", null, null, null))).hasStatus(HttpStatus.CREATED);
+
+        time.advance(Duration.ofHours(1));
+        url = first;
+
+        assertThat(send(alert("時間が経ったあとのアラート", null, null, null))).hasStatus(HttpStatus.CREATED);
     }
 
     @Test

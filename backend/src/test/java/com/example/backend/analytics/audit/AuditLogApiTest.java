@@ -3,6 +3,7 @@ package com.example.backend.analytics.audit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.integration.notification.domain.CustomerEvent;
 import com.jayway.jsonpath.JsonPath;
 import java.util.ArrayList;
@@ -74,6 +75,47 @@ class AuditLogApiTest extends ApiTest {
                                 "changes",
                                 List.of(change("role", "", "CUSTOMER"))));
         assertThat(entries("SERVICES")).isEmpty();
+    }
+
+    @Test
+    @Requirement(id = "R67-2-1", value = "API トークンの発行と取り消し、アプリへの許可、パスワードの変更は、本人の操作として監査ログに残る")
+    void apiTokensAreRecordedAsTheOwnersOwnAction() {
+        post("/api/account/tokens", Map.of("name", "監視ツール"), admin);
+        String id = read(post("/api/account/tokens", Map.of("name", "バックアップ"), admin), "$.token.id");
+        post("/api/account/tokens", Map.of("name", "日報"), admin);
+        delete("/api/account/tokens/" + id, admin);
+
+        String owner = "監査 管理者 <audit.admin" + run + "@example.com>";
+        assertThat(entries("USERS"))
+                .containsExactly(
+                        Map.of(
+                                "action",
+                                "API_TOKEN_REVOKED",
+                                "subject",
+                                owner,
+                                "changes",
+                                List.of(change("name", "バックアップ", ""))),
+                        Map.of(
+                                "action",
+                                "API_TOKEN_ISSUED",
+                                "subject",
+                                owner,
+                                "changes",
+                                List.of(change("name", "", "日報"))),
+                        Map.of(
+                                "action",
+                                "API_TOKEN_ISSUED",
+                                "subject",
+                                owner,
+                                "changes",
+                                List.of(change("name", "", "バックアップ"))),
+                        Map.of(
+                                "action",
+                                "API_TOKEN_ISSUED",
+                                "subject",
+                                owner,
+                                "changes",
+                                List.of(change("name", "", "監視ツール"))));
     }
 
     @Test

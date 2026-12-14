@@ -4,18 +4,23 @@ import com.example.backend.platform.identity.domain.AccountStatus;
 import com.example.backend.platform.identity.domain.ApiToken;
 import com.example.backend.platform.identity.domain.ApiTokenScope;
 import com.example.backend.platform.identity.domain.AuthorizationCode;
+import com.example.backend.platform.identity.domain.CredentialChange;
+import com.example.backend.platform.identity.domain.CredentialChanged;
 import com.example.backend.platform.identity.domain.OAuthClient;
 import com.example.backend.platform.identity.domain.OAuthClientId;
 import com.example.backend.platform.identity.domain.SecretToken;
 import com.example.backend.shared.application.Anyone;
+import com.example.backend.shared.domain.SettingChange;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,13 +35,21 @@ public class TokenExchange {
     private final ApiTokens tokens;
     private final Users users;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
-    public TokenExchange(AuthorizationCodes codes, OAuthClients clients, ApiTokens tokens, Users users, Clock clock) {
+    public TokenExchange(
+            AuthorizationCodes codes,
+            OAuthClients clients,
+            ApiTokens tokens,
+            Users users,
+            Clock clock,
+            ApplicationEventPublisher events) {
         this.codes = codes;
         this.clients = clients;
         this.tokens = tokens;
         this.users = users;
         this.clock = clock;
+        this.events = events;
     }
 
     @Transactional
@@ -52,13 +65,12 @@ public class TokenExchange {
         }
         AuthorizationCode granted = issued.get();
         Optional<OAuthClient> client = clients.find(presenter);
-        boolean active = users.findAccountById(granted.user())
-                .filter(account -> account.status() == AccountStatus.ACTIVE)
-                .isPresent();
+        Optional<UserAccount> account =
+                users.findAccountById(granted.user()).filter(found -> found.status() == AccountStatus.ACTIVE);
         tokens.deleteExpired(granted.user(), clock.instant());
         if (client.isEmpty()
                 || !client.get().isAuthenticatedBy(clientSecret)
-                || !active
+                || account.isEmpty()
                 || tokens.findByUser(granted.user()).size() >= ApiTokenSettings.MAX_TOKENS) {
             return Optional.empty();
         }
@@ -73,6 +85,10 @@ public class TokenExchange {
                 granted.user().value(),
                 presenter.value(),
                 expiresAt);
+        events.publishEvent(new CredentialChanged(
+                account.get().user(),
+                CredentialChange.API_TOKEN_ISSUED,
+                List.of(new SettingChange("name", "", client.get().name()))));
         return Optional.of(secret);
     }
 
