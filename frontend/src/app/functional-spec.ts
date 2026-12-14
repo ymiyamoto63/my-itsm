@@ -1370,7 +1370,7 @@ export const functionalSpec: FunctionalSpecChapter[] = [
         blocks: [
           {
             kind: 'paragraph',
-            text: '進行中・予定：AI エージェント基盤（Copilot Studio からの接続の確認が残っている）、お客様の「自分の依頼」の絞り込みと件数をサーバーで行う、外部のレビューの残り（供給網、404 で隠す認可の拒否の記録、OAuth のクライアントの許可リスト）。',
+            text: '進行中・予定：AI エージェント基盤（Copilot Studio からの接続の確認が残っている）、お客様の「自分の依頼」の絞り込みと件数をサーバーで行う、承認待ちのまま誰も決められなくなる 4 つの例を直す、外部のレビューの残り（供給網、404 で隠す認可の拒否の記録、OAuth のクライアントの許可リスト）。',
           },
           {
             kind: 'paragraph',

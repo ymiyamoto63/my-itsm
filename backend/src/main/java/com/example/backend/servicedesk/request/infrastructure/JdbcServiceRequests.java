@@ -409,7 +409,8 @@ class JdbcServiceRequests implements ServiceRequests {
                         WHERE p.key = ANY(:itServices) AND EXISTS (
                             SELECT 1
                             FROM request_activity a
-                            WHERE a.request_id = r.id AND a.reply_review = 'PENDING' AND NOT a.deleted
+                            JOIN request_comments c ON c.activity_id = a.id
+                            WHERE a.request_id = r.id AND c.reply_review = 'PENDING' AND NOT c.deleted
                               AND a.actor_id <> :except)
                         """ + NEWEST_FIRST)
                 .param(
@@ -513,8 +514,9 @@ class JdbcServiceRequests implements ServiceRequests {
                       OR lower(normalize(r.original_customer, NFKC))%1$s
                       OR lower(normalize(r.original_assignee, NFKC))%1$s
                       OR EXISTS (
-                          SELECT 1 FROM request_activity c
-                          WHERE c.request_id = r.id AND c.kind = 'COMMENTED'
+                          SELECT 1 FROM request_activity a
+                          JOIN request_comments c ON c.activity_id = a.id
+                          WHERE a.request_id = r.id
                             AND lower(normalize(c.body, NFKC))%1$s))
                 """.formatted(like);
     }
@@ -833,10 +835,18 @@ class JdbcServiceRequests implements ServiceRequests {
         List<PastRequest> logged =
                 past.stream().filter(request -> !request.log().isEmpty()).toList();
         jdbc.sql("""
-                        INSERT INTO request_activity (request_id, actor_id, kind, body, internal, created_at)
-                        SELECT r.id, :reporter, 'COMMENTED', logged.body, true, r.updated_at
-                        FROM unnest(CAST(:keys AS text[]), CAST(:logs AS text[])) AS logged(original_key, body)
-                        JOIN service_requests r ON r.service_id = :itService AND r.original_key = logged.original_key
+                        WITH logged AS (
+                            SELECT r.id AS request_id, r.updated_at, logged.body
+                            FROM unnest(CAST(:keys AS text[]), CAST(:logs AS text[])) AS logged(original_key, body)
+                            JOIN service_requests r ON r.service_id = :itService AND r.original_key = logged.original_key),
+                        activity AS (
+                            INSERT INTO request_activity (request_id, actor_id, kind, created_at)
+                            SELECT request_id, :reporter, 'COMMENTED', updated_at FROM logged
+                            RETURNING id, kind, request_id)
+                        INSERT INTO request_comments (activity_id, kind, body, internal)
+                        SELECT activity.id, activity.kind, logged.body, true
+                        FROM activity
+                        JOIN logged ON logged.request_id = activity.request_id
                         """)
                 .param("itService", itService.id().value())
                 .param("reporter", UserId.MIGRATION_ACCOUNT.value())

@@ -27,7 +27,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 | 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、リクエストタイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itservice、team、workflow、branding) が持つ。 | 26 | [platform.md](platform.md) |
 | 構成 (`configuration`) | 提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。 | 10 | [configuration.md](configuration.md) |
 | セルフサービス (`selfservice`) | お客様が自分で解決するための記事と、ポータルに出すお知らせ。バックエンドの `selfservice` グループの機能 (knowledge、helpcenter、announcement) が持つ。 | 6 | [selfservice.md](selfservice.md) |
-| サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、sla など) が持つ。 | 34 | [servicedesk.md](servicedesk.md) |
+| サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、sla など) が持つ。 | 35 | [servicedesk.md](servicedesk.md) |
 | ITSM (`itsm`) | 重大インシデント・問題・変更として扱う依頼に付ける記録、依頼の影響するサービス、変更の凍結期間、顧客企業ごとのメンテナンスの時間帯。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice、requestannouncement、maintenancewindow) が持つ。 | 7 | [itsm.md](itsm.md) |
 | 当番とアラート (`alerting`) | 監視ツールからのアラートを受け、オンコールの当番に知らせ、応答がなければエスカレーションする。バックエンドの `alerting` グループの機能 (alert、oncall) が持つ。 | 7 | [alerting.md](alerting.md) |
 | 自動化と連携 (`integration`) | メールや Webhook による依頼の受付、お客様への通知、自動化のルール、AI アシスタントへの同期の記録、毎朝のまとめの設定。バックエンドの `integration` グループの機能 (intake、notification、automation、assistant、digest) が持つ。 | 9 | [integration.md](integration.md) |
@@ -69,10 +69,10 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V3__audit_credentials_and_limit_intake.sql` |
-| 表の数 | 103 |
-| 列の数 | 552 |
-| 外部キーの数 | 177 |
+| 最新のマイグレーション | `V4__split_request_comments.sql` |
+| 表の数 | 104 |
+| 列の数 | 554 |
+| 外部キーの数 | 178 |
 
 ## 表の一覧
 
@@ -140,6 +140,7 @@ flowchart LR
 | [`request_approvals`](servicedesk.md#request_approvals) | 依頼の承認 | `servicedesk` | 承認 | `V1__init.sql` |
 | [`request_articles`](servicedesk.md#request_articles) | 依頼から作った記事 | `servicedesk` | 依頼とほかの情報の結び付き | `V1__init.sql` |
 | [`request_assets`](servicedesk.md#request_assets) | 依頼の資産 | `servicedesk` | 依頼とほかの情報の結び付き | `V1__init.sql` |
+| [`request_comments`](servicedesk.md#request_comments) | 依頼のコメント | `servicedesk` | 依頼 | `V4__split_request_comments.sql` |
 | [`request_key_aliases`](servicedesk.md#request_key_aliases) | 依頼の元の番号 | `servicedesk` | 依頼 | `V1__init.sql` |
 | [`request_labels`](servicedesk.md#request_labels) | 依頼のラベル | `servicedesk` | 依頼 | `V1__init.sql` |
 | [`request_links`](servicedesk.md#request_links) | 依頼の関連 | `servicedesk` | 依頼 | `V1__init.sql` |

@@ -145,6 +145,7 @@
         "tables": [
           "service_requests",
           "request_activity",
+          "request_comments",
           "activity_mentions",
           "attachments",
           "request_participants",
