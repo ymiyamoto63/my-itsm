@@ -30,6 +30,11 @@ test('reads slashes in java as division, not regular expressions', () => {
   assert.deepEqual(found('A.java', 'int a = b / c; // why\nString s = "/x/";\n'), ['1:why'])
 })
 
+test('reads all three comment styles of Alloy, and primes and differences as code', () => {
+  assert.deepEqual(found('a.als', "pred p { x' = x - y }\n-- users\nsig A {} // B\n/* C\nD */\n"), ['2:users', '3:B', '4:C'])
+  assert.deepEqual(found('a.als', 'fact { all a: A | a.n >= 1 } -- why: the column is at least 1\n'), [])
+})
+
 test('allows only external facts, reasons and what the tools need', () => {
   assert.deepEqual(found('a.ts', '// external: works around a library bug\n'), [])
   assert.deepEqual(found('A.java', 'lock(a); // why: always lock the older request first to avoid deadlocks\n'), [])

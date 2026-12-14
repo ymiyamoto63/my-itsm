@@ -9,6 +9,7 @@ const HASH = new Set(['.properties', '.yaml', '.yml', '.conf', '.sh', '.config',
 const HASH_NAMES = new Set(['Dockerfile', '.gitignore', '.ignore', '.dockerignore', '.prettierignore', '.gitattributes', '.editorconfig', '.npmrc'])
 const MARKUP = new Set(['.vue', '.html', '.xml'])
 const SQL = new Set(['.sql'])
+const ALLOY = new Set(['.als'])
 const IGNORED = new Set(['.md', '.ico'])
 const IGNORED_NAMES = new Set(['.node-version'])
 
@@ -77,6 +78,19 @@ function lineComments(source, marker) {
   })
 }
 
+function alloyComments(source) {
+  const found = []
+  const blocks = source.replace(/\/\*[\s\S]*?\*\//g, (block, offset) => {
+    found.push({ line: countLines(source, 0, offset) + 1, text: block.slice(2, -2), multiline: block.includes('\n') })
+    return block.replace(/[^\n]/g, ' ')
+  })
+  blocks.split('\n').forEach((text, index) => {
+    const start = text.search(/--|\/\//)
+    if (start >= 0) found.push({ line: index + 1, text: text.slice(start + 2) })
+  })
+  return found.sort((a, b) => a.line - b.line)
+}
+
 function markupComments(source) {
   return [...source.matchAll(/<!--([\s\S]*?)-->/g)].map((match) => ({
     line: countLines(source, 0, match.index) + 1,
@@ -94,6 +108,7 @@ export function commentsOf(path, source) {
   if (C_STYLE.has(ext)) return cStyleComments(source, WITH_REGEX_LITERALS.has(ext))
   if (HASH.has(ext)) return lineComments(source, '#')
   if (SQL.has(ext)) return lineComments(source, '--')
+  if (ALLOY.has(ext)) return alloyComments(source)
   if (MARKUP.has(ext)) {
     return ext === '.vue' ? [...markupComments(source), ...cStyleComments(scriptsOf(source), true)] : markupComments(source)
   }
