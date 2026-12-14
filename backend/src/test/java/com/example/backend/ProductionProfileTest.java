@@ -8,11 +8,13 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalManagementPort;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -29,7 +31,13 @@ import org.springframework.test.context.ActiveProfiles;
             "MAIL_STARTTLS_REQUIRED=false",
             "MANAGEMENT_PORT=0",
             "app.automation.schedule=-",
-            "app.alert.escalation-schedule=-"
+            "app.alert.escalation-schedule=-",
+            "app.mail.retry-schedule=-",
+            "app.automation.webhooks.retry-schedule=-",
+            "app.monthly-report.schedule=-",
+            "app.recurring-work.schedule=-",
+            "app.digest.schedule=-",
+            "app.retention.schedule=-"
         })
 @ActiveProfiles("prod")
 class ProductionProfileTest {
@@ -41,6 +49,14 @@ class ProductionProfileTest {
 
     @LocalManagementPort
     private int managementPort;
+
+    @Autowired
+    private ApplicationContext context;
+
+    @Test
+    void noScheduledJobRunsDuringTheTests() {
+        assertThat(SchedulingPoolTest.cronsOf(context)).isNotEmpty().containsOnly("-");
+    }
 
     @Test
     void metricsAreServedOnlyOnTheManagementPort() throws IOException, InterruptedException {
