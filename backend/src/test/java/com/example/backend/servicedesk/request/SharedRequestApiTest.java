@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.request;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -86,6 +87,7 @@ class SharedRequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-13")
     void membersMayReplyButOnlyTheReporterResolves() {
         String key = read(submit(organizationId), "$.key");
         assertThat(get("/api/requests/" + key, bob))
@@ -104,6 +106,7 @@ class SharedRequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-26")
     void requestsCanBeSharedOnlyWithTheReportersOrganizations() {
         String other = read(post("/api/organizations", Map.of("name", organizationName + " 別"), admin), "$.id");
 
@@ -112,6 +115,7 @@ class SharedRequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-25", value = "共有先は報告者だけが、依頼を出すときも出したあとも変えられる")
     void theReporterSharesARequestAfterSubmittingIt() {
         String key = read(submit(null), "$.key");
 
@@ -128,6 +132,7 @@ class SharedRequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-25")
     void onlyTheReporterChangesWhoSeesARequest() {
         String key = read(submit(organizationId), "$.key");
 
@@ -138,6 +143,7 @@ class SharedRequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-26")
     void aRequestIsSharedOnlyWithTheReportersOrganizations() {
         String key = read(submit(null), "$.key");
         String other = read(post("/api/organizations", Map.of("name", organizationName + " 外"), admin), "$.id");
@@ -174,6 +180,7 @@ class SharedRequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-34")
     void membersHearAboutSharedRequests() {
         MvcTestResult bobStream = mvc.get().uri("/api/updates").with(bob).asyncExchange();
         MvcTestResult carolStream = mvc.get().uri("/api/updates").with(carol).asyncExchange();
@@ -190,6 +197,7 @@ class SharedRequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-26", value = "共有先に選べるのは、サービスが扱う報告者の組織と、組織が複数ありサービスが会社全体と契約している報告者の顧客企業だけ")
     void aRequestIsSharedOnlyWithAnOrganizationTheItServiceServes() {
         String other = read(post("/api/organizations", Map.of("name", "経理部 " + itServiceKey), admin), "$.id");
         assertThat(post("/api/organizations/" + other + "/members", Map.of("email", "shared.alice@example.com"), admin))
@@ -211,6 +219,7 @@ class SharedRequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-26")
     void aRequestSharedWithTheWholeCompanyReachesEveryOrganizationOfIt() {
         String company = read(post("/api/customer-companies", Map.of("name", "東西商事 " + itServiceKey), admin), "$.id");
         String head = companyOrganization("本社 " + itServiceKey, company, "shared.alice@example.com");
@@ -245,6 +254,7 @@ class SharedRequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-26")
     void aCompanyIsSharableOnlyWhenTheItServiceServesTheWholeCompany() {
         String company = read(post("/api/customer-companies", Map.of("name", "南北工業 " + itServiceKey), admin), "$.id");
         String head = companyOrganization("南北本社 " + itServiceKey, company, "shared.alice@example.com");
@@ -267,6 +277,7 @@ class SharedRequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-26")
     void aCompanyWithOneOrganizationIsSharedThroughThatOrganization() {
         String company = read(post("/api/customer-companies", Map.of("name", "単独商事 " + itServiceKey), admin), "$.id");
         String only = companyOrganization("単独本社 " + itServiceKey, company, "shared.alice@example.com");

@@ -3,6 +3,7 @@ package com.example.backend.platform.team;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.platform.team.application.TeamDirectory;
 import com.jayway.jsonpath.JsonPath;
 import java.util.HashMap;
@@ -45,6 +46,7 @@ class TeamApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-200", value = "責任者と管理者はチームを作り、名前・メンバー・割り当て方を変え、消せ、その変更は監査ログに残る")
     void adminsKeepTeamsWithStaffMembersAndTheChangesAreAudited() {
         String network = read(
                 create(" ネットワーク ", List.of(idOf("team.agent@example.com"), idOf("team.other@example.com"))), "$.id");
@@ -122,6 +124,7 @@ class TeamApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-201", value = "チームのメンバーは主管部の所属者だけで、所属から外れた人はチームからも外れ、所属に戻ってもチームには戻らない")
     void teamMembersBelongToTheDepartmentOfTheItServiceAndLeaveItForGood() {
         handOnlyTo(itServiceKey, List.of("team.agent@example.com"), admin);
         assertThat(create("部外", List.of(idOf("team.other@example.com")))).hasStatus(HttpStatus.BAD_REQUEST);
@@ -153,6 +156,7 @@ class TeamApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-202", value = "チームの名前は 1〜50 文字で主管部の中で重ならず、1 つの主管部のチームは 50 個、1 つのチームのメンバーは 100 人まで")
     void teamsHaveLimitsAndOnlyAdminsChangeThem() {
         assertThat(create("", List.of())).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(create("あ".repeat(51), List.of())).hasStatus(HttpStatus.BAD_REQUEST);
@@ -177,6 +181,7 @@ class TeamApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-205", value = "古い画面から付けたチームの変更は、その間にほかの人がチームを変えていれば拒む")
     void aTeamChangeMadeFromAStaleViewOfTheTeamIsRefused() {
         String network = read(create("回線", List.of()), "$.id");
         String account = read(create("権限", List.of()), "$.id");
@@ -194,6 +199,7 @@ class TeamApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-204", value = "エージェントは依頼に主管部のチームを付け外しでき、キューをチームで絞れ、チームの変更は活動に残り、お客様には見せない")
     void agentsHandARequestToATeamAndFilterTheQueueByTeam() {
         String network = read(create("ネットワーク", List.of()), "$.id");
         String account = read(create("アカウント", List.of()), "$.id");
@@ -257,6 +263,7 @@ class TeamApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-203", value = "チームは主管部のすべてのサービスの依頼を受け持ち、サービスがほかの主管部に移るとそのサービスでは選べなくなる")
     void aTeamServesEveryServiceOfItsDepartment() {
         String teams = teamsOf(itServiceKey);
         String department = teams.substring("/api/departments/".length(), teams.length() - "/teams".length());
@@ -288,6 +295,7 @@ class TeamApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-206", value = "サービスをほかの主管部に移すと、終わっていない依頼とタスクから元のチームを外し、終わった依頼とタスクには残す")
     void movingAServiceToAnotherDepartmentTakesTheOldTeamOnlyOffUnfinishedWork() {
         String team = read(
                 post(

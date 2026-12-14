@@ -3,6 +3,7 @@ package com.example.backend.analytics.csvexport;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.shared.domain.CsvTable;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -41,6 +42,7 @@ class QueueExportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-282", value = "スタッフはキューの依頼を、いまの絞り込みのまま、日時を自分のタイムゾーンにした CSV で書き出せ、式に見える値は式として開かれないようにする")
     void agentsDownloadTheFilteredQueueAsCsvInTheirTimeZone() {
         String company = "書き出し商事 " + itService;
         String organization = read(post("/api/organizations", Map.of("name", company), admin), "$.id");
@@ -91,6 +93,7 @@ class QueueExportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-284", value = "キューとレポートの CSV を書き出せるのはスタッフだけ")
     void onlyStaffDownloadTheQueueAndTheTimeZoneIsChecked() {
         assertThat(get("/api/queue/export?itService=" + itService, alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get("/api/queue/export?itService=" + itService, anonymous())).hasStatus(HttpStatus.UNAUTHORIZED);

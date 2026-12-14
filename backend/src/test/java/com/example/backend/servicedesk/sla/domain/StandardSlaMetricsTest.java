@@ -2,6 +2,7 @@ package com.example.backend.servicedesk.sla.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.department.domain.BusinessCalendar;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
@@ -40,6 +41,7 @@ class StandardSlaMetricsTest {
     private StatusCategory status = StatusCategory.WAITING_FOR_SUPPORT;
 
     @Test
+    @Requirement(id = "R69-0-102")
     void bothClocksRunDuringWorkingHoursFromSubmission() {
         assertThat(measure(Priority.MEDIUM, at(1, 12, 0)))
                 .containsExactly(
@@ -48,6 +50,7 @@ class StandardSlaMetricsTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-103", value = "「初回応答」はスタッフの最初の公開の返信で止まり、お客様の返信・社内メモ・自動の返信では止まらず、解決の後の返信でも変わらない")
     void firstPublicReplyOfStaffStopsTheFirstResponseClock() {
         comment(REPORTER, false, at(1, 10, 15));
         comment(PARTICIPANT, false, at(1, 10, 18));
@@ -67,6 +70,7 @@ class StandardSlaMetricsTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-104")
     void waitingForTheCustomerPausesTheResolutionClock() {
         move(StatusCategory.WAITING_FOR_CUSTOMER, at(1, 11, 0));
 
@@ -79,6 +83,7 @@ class StandardSlaMetricsTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-104", value = "「解決」はお客様の返信待ちの間止まり、解決で止まって、再オープンすると「解決」だけが進み直す")
     void resolvingStopsBothClocksAndReopeningResumesOnlyResolution() {
         move(StatusCategory.RESOLVED, at(1, 11, 0));
 
@@ -102,6 +107,7 @@ class StandardSlaMetricsTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-103")
     void replyAfterResolvingDoesNotMoveTheFirstResponse() {
         move(StatusCategory.RESOLVED, at(1, 11, 0));
         comment(AGENT, false, at(1, 12, 0));
@@ -111,6 +117,7 @@ class StandardSlaMetricsTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-106")
     void goalsFollowTheCurrentPriorityAndMissingGoalsHaveNoClock() {
         assertThat(measure(Priority.HIGHEST, at(1, 12, 0)))
                 .extracting(SlaClock::goal)
@@ -130,6 +137,7 @@ class StandardSlaMetricsTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-102")
     void standardGoalsTightenWithPriority() {
         assertThat(SlaMetric.standard()).extracting(SlaMetric::name).containsExactly("初回応答", "解決");
         assertThat(SlaMetric.standard().getFirst().orderedGoals())

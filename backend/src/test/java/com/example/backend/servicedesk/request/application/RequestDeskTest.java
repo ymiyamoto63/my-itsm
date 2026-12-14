@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.Role;
@@ -51,6 +52,7 @@ class RequestDeskTest {
             mock());
 
     @Test
+    @Requirement(id = "R69-0-12")
     void statusChangedBySomeoneElseInTheMeantimeIsAConflict() {
         User agent = new User(new UserId(UUID.randomUUID()), new EmailAddress("agent@example.com"), "担当者", Role.AGENT);
         RequestKey key = new RequestKey(new ItServiceKey("IT"), 1);

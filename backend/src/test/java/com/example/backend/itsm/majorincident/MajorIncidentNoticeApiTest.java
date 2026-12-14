@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.Requirement;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -42,6 +43,7 @@ class MajorIncidentNoticeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-347", value = "重大インシデントを宣言すると、依頼の担当者と影響するサービスの責任者のうち依頼を見られる人に、宣言した人を除いてメールで知らせる")
     void declaringTellsTheAssigneeAndTheOwnersOfTheAffectedServices() {
         signedIn(email("owner"), "メールの責任者", "AGENT");
         signedIn(email("assignee"), "担当者", "AGENT");
@@ -76,6 +78,7 @@ class MajorIncidentNoticeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-347")
     void ownersWhoCannotSeeTheRequestAreNotTold() {
         signedIn(email("closed"), "扱わない人", "AGENT");
         String other = "MW" + run;
@@ -108,6 +111,7 @@ class MajorIncidentNoticeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-347")
     void anIncidentWithoutServicesSaysSo() {
         signedIn(email("assignee"), "担当者", "AGENT");
         String key = submit("何かが遅い");

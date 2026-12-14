@@ -3,6 +3,7 @@ package com.example.backend.selfservice.knowledge.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.shared.domain.ImageFormat;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.nio.charset.StandardCharsets;
@@ -17,6 +18,7 @@ class ThumbnailTest {
     static final byte[] WEBP = ascii("RIFF\0\0\0\0WEBPVP8 ");
 
     @Test
+    @Requirement(id = "R69-0-368")
     void recognisesImagesByTheirFirstBytes() {
         assertThat(Thumbnail.of(PNG).format()).isEqualTo(ImageFormat.PNG);
         assertThat(Thumbnail.of(JPEG).format()).isEqualTo(ImageFormat.JPEG);
@@ -29,6 +31,7 @@ class ThumbnailTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-368")
     void rejectsAnythingElse() {
         assertThat(ImageFormat.of(new byte[0])).isEmpty();
         assertThat(ImageFormat.of(Arrays.copyOf(JPEG, 2))).isEmpty();
@@ -47,6 +50,7 @@ class ThumbnailTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-368")
     void isAtMostTwoMegabytes() {
         assertThat(Thumbnail.of(Arrays.copyOf(PNG, Thumbnail.MAX_BYTES)).image())
                 .hasSize(2 * 1024 * 1024);
@@ -56,6 +60,7 @@ class ThumbnailTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-368")
     void keepsItsOwnCopyOfTheImage() {
         byte[] given = PNG.clone();
         Thumbnail thumbnail = Thumbnail.of(given);

@@ -53,6 +53,7 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-30")
     void anApproverLetsTheRequestThrough() {
         MvcTestResult submitted = submit();
         String key = read(submitted, "$.key");
@@ -81,6 +82,7 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-30")
     void aDeclinedRequestMovesToTheDeclinedStatus() {
         String key = read(submit(), "$.key");
 
@@ -94,6 +96,7 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-33", value = "お客様の承認者は、決める前に依頼に返信して報告者に尋ねられる")
     void aCustomerApproverCanAskTheReporterBeforeDeciding() {
         String key = read(submit(), "$.key");
         assertThat(readAll(get("/api/requests/" + key, manager), "$.reporterActions[*]"))
@@ -109,6 +112,7 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-32", value = "承認・却下できるのはまだ決めていない承認者だけで、スタッフの承認者はサービスの主管部の責任者か社員である間だけ決められる")
     void onlyApproversDecide() {
         String key = read(submit(), "$.key");
 
@@ -120,6 +124,7 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-32")
     void theFirstDecisionSettlesTheApproval() {
         String key = read(submit(), "$.key");
         assertThat(decide(key, "APPROVED", manager)).hasStatusOk();
@@ -129,6 +134,7 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-30", value = "承認が必要な数に達すると依頼は承認後のステータスへ、承認者の誰か 1 人が却下すると却下後のステータスへ進み、決定は履歴に残る")
     void aBoardNeedsEnoughApprovalsAndAnyDeclineStopsTheRequest() {
         assertThat(askForApprovalOnArrival(itServiceKey, List.of(managerEmail, agentEmail), "EVERY_REQUEST", 3, admin))
                 .isEqualTo(400);
@@ -176,6 +182,7 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-30")
     void approversDecidingAtOnceStillLetTheRequestThrough() {
         assertThat(askForApprovalOnArrival(itServiceKey, List.of(managerEmail, agentEmail), "EVERY_REQUEST", 2, admin))
                 .isEqualTo(200);
@@ -212,6 +219,7 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-372")
     void addingTheSameApproverAtOnceAddsThemOnce() {
         String extraEmail = "approval" + RUNS.get() + ".twice@example.com";
         signedIn(extraEmail, "係長", "CUSTOMER");
@@ -227,6 +235,7 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-372", value = "スタッフは依頼ごとに承認者を足し外しでき、足した承認者には承認の依頼が届き、お客様は足し外しできない")
     void agentsAddAndRemoveApproversOfOneRequest() {
         String key = read(submit(), "$.key");
         String extraEmail = "approval" + RUNS.get() + ".extra@example.com";
@@ -261,6 +270,7 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-373", value = "承認した承認者と、承認に要る数を保つのに要る承認者は外せない")
     void approversWhoApprovedAndTheLastNeededOnesStay() {
         assertThat(askForApprovalOnArrival(itServiceKey, List.of(managerEmail, agentEmail), "EVERY_REQUEST", 2, admin))
                 .isEqualTo(200);
@@ -289,6 +299,7 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-374")
     void anAgentApproverMustHandleTheItService() {
         String key = read(submit(), "$.key");
         String outsiderEmail = "approval" + RUNS.get() + ".outsider@example.com";
@@ -304,6 +315,7 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-374", value = "依頼ごとに足す承認者は有効なアカウントの 10 人までで、エージェントはそのサービスを扱う人、お客様はそのサービスを使える人に限る")
     void addedApproversHaveAnActiveAccountAndAreAtMostTen() {
         String key = read(submit(), "$.key");
         String deactivatedEmail = "approval" + RUNS.get() + ".left@example.com";
@@ -330,6 +342,7 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-374")
     void approversAreCustomersTheItServiceServes() {
         openPortalOnlyTo(itServiceKey, List.of("approval.reporter@example.com", managerEmail), List.of(), admin);
         String key = read(submit(), "$.key");
@@ -389,6 +402,7 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-32")
     void onlyLeadsAndRegularMembersOfTheDepartmentApproveForTheStaff() {
         String contractorEmail = "approval" + RUNS.get() + ".contractor@example.com";
         signedIn(contractorEmail, "委託先", "AGENT");
@@ -416,6 +430,7 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-31", value = "依頼が承認を求めるステータスに入るたびに承認者へメールと画面で承認を頼み、ほかのステータスへ移すと承認待ちから外れる")
     void movingARequestAwayWithdrawsTheApprovalAndMovingItBackAsksAgain() {
         String key = read(submit(), "$.key");
 
@@ -456,6 +471,7 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-216")
     void theWorkflowShowsWhoApprovesAndWhereRequestsGo() {
         MvcTestResult workflow = get("/api/services/" + itServiceKey + "/workflow", admin);
 
@@ -475,6 +491,7 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-216")
     void approversNeedAnAccount() {
         String uri = "/api/services/" + itServiceKey + "/workflow";
         Map<String, Object> unknown = Map.of(

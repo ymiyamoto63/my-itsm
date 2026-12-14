@@ -3,6 +3,7 @@ package com.example.backend.selfservice.knowledge;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -44,6 +45,9 @@ class ArticleAudienceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(
+            id = "R69-0-363",
+            value = "お客様は公開した記事のうち公開範囲に入るものだけを読め、一般公開は誰でも、サービスを契約している顧客と指定した顧客は契約の間だけ読め、スタッフだけと下書きは読めない")
     void customersSeeOnlyArticlesWithinTheirAudience() {
         String everyone = write(word + " 一般公開", "PUBLIC", List.of());
         String contracted = write(word + " 契約者", "CONTRACTED", List.of());
@@ -79,6 +83,7 @@ class ArticleAudienceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-363")
     void anEndedContractHidesTheArticlesOfTheService() {
         write(word + " 契約者", "CONTRACTED", List.of());
         write(word + " A だけ", "CUSTOMERS", List.of(Map.of("kind", "ORGANIZATION", "id", organizationA)));
@@ -91,6 +96,7 @@ class ArticleAudienceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-364", value = "指定した顧客の記事には存在する顧客を 1〜50 件選び、契約に限るサービスではその契約のある顧客に限り、ほかの公開範囲では顧客を選べない")
     void namedCustomersMustHaveAContractForTheService() {
         MvcTestResult named = post(
                 articles,
@@ -128,6 +134,7 @@ class ArticleAudienceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-363")
     void rewritingTheNamedCustomersHandsTheArticleOver() {
         String article =
                 write(word + " 引き継ぎ", "CUSTOMERS", List.of(Map.of("kind", "ORGANIZATION", "id", organizationA)));
@@ -146,6 +153,7 @@ class ArticleAudienceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-364")
     void aServiceOpenToEveryoneStillNeedsNamedCustomersThatExist() {
         String openKey = uniqueItServiceKey();
         assertThat(post("/api/services", Map.of("key", openKey, "name", "誰でも", "description", ""), admin))

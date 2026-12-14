@@ -2,6 +2,7 @@ package com.example.backend.integration.intake.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.servicedesk.request.domain.RequestKey;
@@ -14,6 +15,7 @@ class InboundMailTest {
     private static final ItServiceKey IT = new ItServiceKey("IT");
 
     @Test
+    @Requirement(id = "R69-0-243")
     void findsTheRequestOfTheReceivingItServiceInTheSubject() {
         assertThat(mail("Re: [GA-3] [IT-12] PC が動かない", "").referencedRequestIn(IT))
                 .contains(new RequestKey(IT, 12));
@@ -22,6 +24,7 @@ class InboundMailTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-242")
     void summaryIsTheSubjectCutToTheLimit() {
         assertThat(mail("  PC が動かない  ", "").summary()).isEqualTo("PC が動かない");
         assertThat(mail("   ", "").summary()).isEqualTo("(件名なし)");
@@ -30,12 +33,14 @@ class InboundMailTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-242")
     void detailsAreTheWholeTextCutToTheLimit() {
         assertThat(mail("件名", "\n本文\n> 引用\n").details()).isEqualTo("本文\n> 引用");
         assertThat(mail("件名", "あ".repeat(10_001)).details()).isEqualTo("あ".repeat(10_000));
     }
 
     @Test
+    @Requirement(id = "R69-0-248")
     void replyDropsTheQuotedMailAndTheLineIntroducingIt() {
         assertThat(mail("Re: [IT-1]", "まだ動きません\n\n2026/11/28 担当者 wrote:\n> 再起動してください\n")
                         .reply())
@@ -46,6 +51,7 @@ class InboundMailTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-248")
     void replyKeepsTheWholeTextWhenNothingIsQuoted() {
         assertThat(mail("Re: [IT-1]", "試したこと:\n再起動\n").reply()).isEqualTo("試したこと:\n再起動");
         assertThat(mail("Re: [IT-1]", "次の手順:").reply()).isEqualTo("次の手順:");

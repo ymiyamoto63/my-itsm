@@ -3,6 +3,7 @@ package com.example.backend.configuration.asset;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.configuration.asset.application.SupportingAssets;
 import java.util.HashMap;
 import java.util.List;
@@ -37,6 +38,7 @@ class ServiceAssetApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-309", value = "スタッフはサービスを支える資産を 100 件まで記録でき、資産からそれが支えるサービスを見られる")
     void agentsRecordTheAssetsAServiceRestsOn() {
         String mail = service("支えるメール " + run, "TIER_1", admin);
         String portal = service("支えるポータル " + run, "TIER_3", admin);
@@ -66,6 +68,7 @@ class ServiceAssetApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-309")
     void onlyKnownAssetsOfKnownServicesAreLinked() {
         String mail = service("支えるメール " + run, "TIER_1", admin);
         String mx = asset("MX-" + run, agent);
@@ -89,6 +92,7 @@ class ServiceAssetApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-309")
     void aServiceCanRestOnAsManyAssetsAsTheLimit() {
         String mail = service("支えるメール " + run, "TIER_1", admin);
         List<String> many = IntStream.range(0, SupportingAssets.MAX_PER_SERVICE)

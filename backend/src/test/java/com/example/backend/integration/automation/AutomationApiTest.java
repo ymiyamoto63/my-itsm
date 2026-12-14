@@ -61,6 +61,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-228", value = "管理者とサービスの主管部の責任者は、自動化ルールを作り、変え、止め、消せる")
     void adminsCreateUpdateAndDeleteRules() {
         MvcTestResult created = post(
                 rules,
@@ -92,6 +93,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-229", value = "担当者は自動化ルールを見られるが作れず、お客様も作れない")
     void staffSeeRulesAndOnlyAdminsAndLeadsChangeThem() {
         Map<String, Object> body = rule("受付", "REQUEST_CREATED", conditions(), comment("受付"));
         assertThat(get(rules, agent)).hasStatusOk();
@@ -100,6 +102,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-230", value = "自動化ルールは名前と 1〜5 個のアクションが要り、そのサービスのステータス・リクエストタイプ・チームと、サービスを扱うスタッフだけを使える")
     void rulesNameOnlyThingsOfTheirItService() {
         String otherItService = "AU" + SERVICES.incrementAndGet();
         assertThat(post("/api/services", Map.of("key", otherItService, "name", "別", "description", ""), admin))
@@ -141,6 +144,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-231", value = "人が依頼を作るか変えると、トリガーと条件の合う有効なルールが、ルールの名前で依頼を変え、実行記録に成功を残す")
     void newRequestsThatMatchAreAssignedPrioritisedAndAnswered() {
         String otherType = requestType("申請");
         String ruleId = read(
@@ -178,6 +182,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-231")
     void customerRepliesGetTheRequestAnAssignee() {
         post(rules, rule("返信を拾う", "CUSTOMER_REPLIED", conditions(), assign("auto.agent@example.com")), admin);
         String key = submit(typeId);
@@ -194,6 +199,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-231")
     void commentsPriorityAndAssigneeChangesSetOffRules() {
         post(rules, rule("コメントを拾う", "COMMENT_ADDED", conditions(), assign("auto.agent@example.com")), admin);
         post(rules, rule("優先度の記録", "PRIORITY_CHANGED", conditions(), internalComment("優先度が変わりました")), admin);
@@ -216,6 +222,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-231")
     void rulesCanWaitForALabelAWorkCategoryAndNoAssignee() {
         Map<String, Object> conditions = narrowed(
                 List.of(), List.of(), List.of(), List.of("SERVICE_REQUEST"), List.of("ＶＰＮ", "至急"), "UNASSIGNED");
@@ -266,6 +273,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-231")
     void rulesLabelRequestsAndHandThemToATeam() {
         String team = read(
                 post(
@@ -311,6 +319,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-230")
     void labelAndTeamActionsNeedARealLabelAndATeamOfTheItService() {
         assertThat(post(
                         rules,
@@ -334,6 +343,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-230")
     void rulesAssignOnlyAgentsWhoHandleTheItService() {
         signedIn("auto.outsider@example.com", "部外", "AGENT");
         handOnlyTo(itServiceKey, List.of("auto.agent@example.com"), admin);
@@ -347,6 +357,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-231")
     void movesToTheCurrentStatusAreSkipped() {
         String ruleId = read(
                 post(
@@ -370,6 +381,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-232", value = "ルールが行った変更では、別のルールは動かない")
     void changesMadeByRulesDoNotSetOffRules() {
         post(rules, rule("記録", "STATUS_CHANGED", conditions(), comment("ステータスが変わりました")), admin);
         post(
@@ -390,6 +402,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-233", value = "失敗したルールはその依頼への変更をすべて取り消し、実行記録に失敗と理由を残す")
     void aFailingRuleUndoesItsChangesAndRecordsWhy() {
         String ruleId = read(
                 post(
@@ -415,6 +428,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-234", value = "時間で動くトリガーだけが待つ時間を持ち、時間と営業時間は 1 分から 30 日、営業日は 1 から 30 営業日で、SLA の期限は時間でだけ数える")
     void timedTriggersAndOnlyTheyNeedADelay() {
         Map<String, Object> idle = rule("放置", "REQUEST_IDLE", conditions(), comment("x"));
         assertThat(post(rules, idle, admin)).hasStatus(HttpStatus.BAD_REQUEST);
@@ -453,6 +467,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-235")
     void requestsLeftWaitingForTheCustomerAreResolvedOnce() {
         Map<String, Object> body = rule(
                 "返信がなければ解決",
@@ -482,6 +497,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-235", value = "お客様とのやり取りがないまま、または同じステータスのまま指定の時間がたった未完了の依頼に、数え始めが変わるまで 1 度だけルールが動く")
     void idleRulesActOncePerQuietSpell() {
         Map<String, Object> body = rule("放置の確認", "REQUEST_IDLE", conditions(), internalComment("放置されています"));
         body.putAll(minutes(60));
@@ -504,6 +520,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-235")
     void idleRulesCountOnlyWhatTheCustomerSees() {
         Map<String, Object> body = rule("やり取りが途絶えた", "REQUEST_IDLE", conditions(), internalComment("催促してください"));
         body.putAll(minutes(60));
@@ -529,6 +546,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-235")
     void statusRulesCountFromTheLastChangeOfStatus() {
         Map<String, Object> body = rule(
                 "返信待ちのまま",
@@ -556,6 +574,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-236", value = "営業時間と営業日で待つルールは、サービスの主管部の営業時間カレンダーで数え、営業日は最後の営業日の始業時刻に動く")
     void businessDaysAndWorkingHoursFollowTheCalendarOfTheService() {
         Map<String, Object> days = rule("5 営業日", "STATUS_UNCHANGED", conditions(), internalComment("5 営業日"));
         days.putAll(Map.of("delayAmount", 5, "delayUnit", "BUSINESS_DAYS"));
@@ -581,6 +600,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-237", value = "SLA の期限が近づいたときのルールは、動いている SLA の残りが指定の時間以下になった未解決の依頼に 1 度だけ動く")
     void requestsAboutToMissTheirSlaGetAnAssigneeOnce() {
         Map<String, Object> body =
                 rule("SLA の期限が近い", "SLA_NEARLY_BREACHED", conditions(), assign("auto.agent@example.com"));
@@ -605,6 +625,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-237")
     void requestsAboutToMissAMetricOfTheItServiceAreDueToo() {
         assertThat(put(
                         "/api/services/" + itServiceKey + "/sla-metrics",
@@ -640,6 +661,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-238", value = "ルールは報告者・担当者・指定のアドレスへのメールと、Slack と Teams への投稿で、依頼へのリンクを付けて知らせる")
     void rulesMailTheReporterTheAssigneeAndOtherAddresses() {
         String team = itServiceKey.toLowerCase(Locale.ROOT) + ".team@example.com";
         post(
@@ -673,6 +695,9 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(
+            id = "R69-0-239",
+            value = "ルールのメールの宛先と Webhook とチャット投稿の URL は正しくないと保存できず、本番では https 以外と社内向けのアドレスには送らない")
     void mailsAndWebhooksNameWhereTheyGo() {
         assertThat(post(rules, rule("x", "REQUEST_CREATED", conditions(), notify("ADDRESS", null, "件名", "本文")), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
@@ -707,6 +732,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-238")
     void chatMessagesReachSlackAndTeamsInTheirOwnShape() throws IOException {
         Map<String, String> received = new java.util.concurrent.ConcurrentHashMap<>();
         HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
@@ -749,6 +775,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-239")
     void aChatMessageNeedsAWebUrlAndText() {
         for (Map<String, Object> action : List.of(
                 chat("SLACK", "ftp://example.com/hook", "本文"),
@@ -899,6 +926,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-231")
     void disabledRulesDoNothing() {
         Map<String, Object> body = rule("受付", "REQUEST_CREATED", conditions(), comment("受け付けました"));
         body.put("enabled", false);

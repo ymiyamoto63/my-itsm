@@ -3,6 +3,7 @@ package com.example.backend.itsm.problem;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -36,6 +37,7 @@ class ProblemRecordApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-348", value = "スタッフは問題の依頼に根本原因と回避策を記録し、既知のエラーにできる")
     void agentsRecordTheRootCauseAndAWorkaround() {
         assertThat(get(recordOf(problem), agent)).bodyJson().isStrictlyEqualTo("""
                 {"rootCause": "", "workaround": "", "knownError": false}""");
@@ -56,6 +58,7 @@ class ProblemRecordApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-349", value = "既知のエラーには回避策が要り、根本原因と回避策はそれぞれ 10000 文字まで")
     void aKnownErrorNeedsAWorkaround() {
         assertThat(put(recordOf(problem), Map.of("rootCause", "不明", "workaround", " ", "knownError", true), agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
@@ -71,6 +74,7 @@ class ProblemRecordApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-350", value = "問題の記録はスタッフだけが扱え、問題でない依頼には無い")
     void onlyStaffRecordProblemsAndOnlyProblemsHaveARecord() {
         Map<String, Object> record = Map.of("rootCause", "", "workaround", "", "knownError", false);
         assertThat(get(recordOf(incident), agent)).hasStatus(HttpStatus.NOT_FOUND);
@@ -81,6 +85,7 @@ class ProblemRecordApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-351", value = "スタッフは既知のエラーを語で探し、恒久対策の変更とそのステータスとともに見られ、担当しないサービスのものは出ない")
     void agentsFindKnownErrorsByTheirWords() {
         String change = submit(type("変更", "CHANGE"), agent);
         String unknown = submit(type("問題 2", "PROBLEM"), agent);

@@ -3,6 +3,7 @@ package com.example.backend.platform.organization;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -32,6 +33,7 @@ class OrganizationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-191", value = "管理者は組織を作り、名前を変え、消せる")
     void adminManagesOrganizations() {
         MvcTestResult created = create(" " + name + " ");
         assertThat(created).hasStatus(HttpStatus.CREATED);
@@ -51,6 +53,7 @@ class OrganizationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-193", value = "組織と顧客企業の名前は 1〜100 文字で、大文字と小文字を区別せずに重ならない")
     void namesAreRequiredAndUniqueIgnoringCase() {
         String id = read(create(name), "$.id");
         String other = read(create(name + " 別"), "$.id");
@@ -64,6 +67,7 @@ class OrganizationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-194", value = "組織と顧客企業を扱えるのは管理者だけで、エージェントは組織の一覧だけを見られ、お客様は見られない")
     void onlyAdminsManageOrganizationsAndStaffListThem() {
         String id = read(create(name), "$.id");
         assertThat(post(
@@ -80,6 +84,7 @@ class OrganizationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-192", value = "管理者は登録済みのお客様だけを組織に足し外しでき、お客様は自分の組織を見られる")
     void adminAddsAndRemovesCustomers() {
         String id = read(create(name), "$.id");
         String aliceId = idOf("org.alice@example.com");
@@ -99,6 +104,7 @@ class OrganizationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-192")
     void onlyKnownCustomersCanJoin() {
         String id = read(create(name), "$.id");
 

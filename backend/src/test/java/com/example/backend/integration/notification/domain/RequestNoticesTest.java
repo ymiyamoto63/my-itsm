@@ -2,6 +2,7 @@ package com.example.backend.integration.notification.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
@@ -40,6 +41,7 @@ class RequestNoticesTest {
     private final RequestNotices notices = new RequestNotices(URI.create("https://desk.example.com/"));
 
     @Test
+    @Requirement(id = "R69-0-259")
     void reporterHearsTheRequestWasReceived() {
         assertThat(notices.forSubmission(request(null), STANDARD))
                 .singleElement()
@@ -54,6 +56,7 @@ class RequestNoticesTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-259")
     void reporterHearsPublicRepliesFromOthers() {
         assertThat(notices.forActivity(request(AGENT), comment(AGENT, false), STANDARD))
                 .singleElement()
@@ -70,6 +73,7 @@ class RequestNoticesTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-259")
     void repliesNameTheirAttachments() {
         List<Attachment> files = List.of(file("画面.png"), file("ログ.txt"));
         Activity withText = new Activity(
@@ -96,6 +100,7 @@ class RequestNoticesTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-259")
     void reporterHearsRepliesFromRulesAsSupport() {
         Activity reply = new Activity(
                 new ActivityId(UUID.randomUUID()),
@@ -112,6 +117,7 @@ class RequestNoticesTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-260")
     void assigneeHearsTheReportersReplies() {
         assertThat(notices.forActivity(request(AGENT), comment(ALICE, false), STANDARD))
                 .singleElement()
@@ -130,6 +136,7 @@ class RequestNoticesTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-259")
     void reporterHearsStatusChangesMadeByOthers() {
         assertThat(notices.forActivity(request(AGENT), statusChange(AGENT, "解決済み"), STANDARD))
                 .singleElement()
@@ -151,6 +158,7 @@ class RequestNoticesTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-259")
     void participantsHearRepliesAndStatusChangesLikeTheReporter() {
         ServiceRequest request = TestRequests.withParticipants(request(AGENT), List.of(BOB));
 
@@ -166,6 +174,7 @@ class RequestNoticesTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-260")
     void aParticipantsReplyReachesTheAssigneeAndTheOtherCustomers() {
         ServiceRequest request = TestRequests.withParticipants(request(AGENT), List.of(BOB));
 
@@ -185,6 +194,7 @@ class RequestNoticesTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-260")
     void newAssigneeHearsTheyWereAssignedBySomeoneElse() {
         assertThat(notices.forActivity(request(null), assign(ADMIN, AGENT), STANDARD))
                 .singleElement()
@@ -203,6 +213,7 @@ class RequestNoticesTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-261", value = "優先度の変更と承認の結果はメールで知らせない")
     void priorityChangesAreNotMailed() {
         Activity change = new Activity(
                 new ActivityId(UUID.randomUUID()),
@@ -214,6 +225,7 @@ class RequestNoticesTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-262", value = "承認者と代理人には承認の依頼を、回答を承認する人には回答の本文を、却下された回答を書いた人には却下した人と理由をメールで知らせる")
     void approversAreAskedToDecide() {
         assertThat(notices.forApproval(
                         request(null),
@@ -242,6 +254,7 @@ class RequestNoticesTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-262")
     void approversOfAHeldReplyReadTheReplyInTheMail() {
         assertThat(notices.forReplyApproval(request(AGENT), comment(AGENT, false), List.of(ADMIN)))
                 .singleElement()
@@ -256,6 +269,7 @@ class RequestNoticesTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-262")
     void theAuthorOfADeclinedReplyHearsWhoDeclinedItAndWhy() {
         Activity declined = new Activity(
                 new ActivityId(UUID.randomUUID()),
@@ -275,6 +289,7 @@ class RequestNoticesTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-261")
     void decisionsAreNotMailedOnTheirOwn() {
         Activity decision = new Activity(
                 new ActivityId(UUID.randomUUID()),
@@ -286,6 +301,7 @@ class RequestNoticesTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-263")
     void customersGetTheItServicesOwnWordingAndNothingForATurnedOffEvent() {
         CustomerTemplates templates = new CustomerTemplates(Map.of(
                 CustomerEvent.SUBMITTED,
@@ -307,6 +323,7 @@ class RequestNoticesTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-260")
     void turningCustomerRepliesOffStillTellsTheAssignee() {
         NoticeTemplate standard = CustomerEvent.REPLIED.standard();
         CustomerTemplates templates = new CustomerTemplates(

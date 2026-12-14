@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.request.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.itservice.domain.FieldDefinition;
 import com.example.backend.platform.itservice.domain.FieldId;
 import com.example.backend.platform.itservice.domain.FieldKind;
@@ -38,6 +39,7 @@ class RequestContentTest {
                             new FieldDefinition("システム", FieldKind.SELECT, false, List.of("メール", "Wiki"), null))));
 
     @Test
+    @Requirement(id = "R69-0-2")
     void answersFollowTheFormOrderAndSkipBlankOptionalFields() {
         RequestContent content =
                 RequestContent.fill(TYPE, " 申請 ", " 詳細 ", Map.of(SYSTEM, "Wiki", REASON, " 入社 ", NOTE, " "));
@@ -51,6 +53,7 @@ class RequestContentTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-2")
     void requiredFieldMustBeAnswered() {
         assertThatThrownBy(() -> RequestContent.fill(TYPE, "申請", "", Map.of(REASON, "  ")))
                 .isInstanceOf(InvalidInputException.class)
@@ -58,6 +61,7 @@ class RequestContentTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-2")
     void selectAnswerMustBeAnOption() {
         assertThatThrownBy(() -> RequestContent.fill(TYPE, "申請", "", Map.of(REASON, "x", SYSTEM, "Slack")))
                 .isInstanceOf(InvalidInputException.class)
@@ -65,6 +69,7 @@ class RequestContentTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-2")
     void answerForAFieldNotOnTheFormIsRejected() {
         FieldId stranger = new FieldId(UUID.randomUUID());
 
@@ -87,6 +92,7 @@ class RequestContentTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-2")
     void summaryIsRequiredAndDetailsAreOptional() {
         assertThatThrownBy(() -> RequestContent.fill(TYPE, " ", "", Map.of(REASON, "x")))
                 .isInstanceOf(InvalidInputException.class);
@@ -95,6 +101,7 @@ class RequestContentTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-2")
     void aFieldShowsWhenItsOptionIsAmongTheChoicesOfAMultiSelect() {
         FieldId sites = new FieldId(UUID.randomUUID());
         FieldId room = new FieldId(UUID.randomUUID());
@@ -126,6 +133,7 @@ class RequestContentTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-2")
     void fieldsHiddenByTheirConditionAreNeitherRequiredNorKept() {
         FieldId os = new FieldId(UUID.randomUUID());
         FieldId version = new FieldId(UUID.randomUUID());

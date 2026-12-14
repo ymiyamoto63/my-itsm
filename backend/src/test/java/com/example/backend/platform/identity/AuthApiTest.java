@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import jakarta.servlet.http.HttpSession;
 import java.util.Objects;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,6 +41,7 @@ class AuthApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-165", value = "メールアドレスとパスワードでログインし、間違ったパスワードと無いアドレスは同じく拒み、ログアウトするとセッションが終わる")
     void signInThenReadCurrentUser() {
         HttpSession session = signIn("  Agent.Test@Example.com ", PASSWORD);
 
@@ -52,16 +54,19 @@ class AuthApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-165")
     void wrongPasswordIsRejected() {
         assertThat(postSignIn(EMAIL, "wrong")).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
+    @Requirement(id = "R69-0-165")
     void unknownEmailIsRejected() {
         assertThat(postSignIn("nobody@example.com", PASSWORD)).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
+    @Requirement(id = "R69-0-166")
     void signInWithoutCsrfTokenIsForbidden() {
         assertThat(mvc.post()
                         .uri("/api/auth/login")
@@ -72,6 +77,7 @@ class AuthApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-165")
     void signOutEndsTheSession() {
         MockHttpSession session = (MockHttpSession) signIn(EMAIL, PASSWORD);
 
@@ -82,6 +88,7 @@ class AuthApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-166", value = "画面のセッションでログインやデータの変更をするには CSRF のトークンが要り、セッションでは MCP サーバーを使えない")
     void aSessionChangesDataOnlyWithACsrfTokenAndNeverReachesTheTokenOnlyPaths() {
         MockHttpSession session = (MockHttpSession) signIn(EMAIL, PASSWORD);
 

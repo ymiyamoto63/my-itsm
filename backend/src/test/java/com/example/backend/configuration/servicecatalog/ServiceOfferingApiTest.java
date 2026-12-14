@@ -3,6 +3,7 @@ package com.example.backend.configuration.servicecatalog;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOffering;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOptionDraft;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanDraft;
@@ -41,6 +42,7 @@ class ServiceOfferingApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-323", value = "新しいサービスはプラン「標準」1 つで始まり、プランとオプションはスタッフが見られ、お客様は見られない")
     void aNewServiceOffersAStandardPlanThatStaffCanSee() {
         assertThat(get(offeringOf(service), agent))
                 .hasStatusOk()
@@ -64,6 +66,7 @@ class ServiceOfferingApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-324", value = "サービスの責任者と管理者はプランとオプションを足し、変えられ、プランにはオプションを含められ、その変更は監査ログに残る")
     void adminsAddPlansThatIncludeOptionsFromTheLowestToTheHighest() {
         String archive = option(service, "アーカイブ復元", "削除したメールを 1 年前まで戻す");
         String storage = option(service, "大容量", "");
@@ -92,6 +95,7 @@ class ServiceOfferingApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-324")
     void adminsChangePlansAndOptions() {
         String archive = option(service, "アーカイブ復元", "");
         String premium = addPlan(service, "プレミアム", List.of(archive));
@@ -117,6 +121,7 @@ class ServiceOfferingApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-326", value = "プランの稼働率の目標は、0% より大きく 100% 以下で、小数 3 桁まで")
     void plansTargetAnAvailabilityOfAtMostOneHundredPercentWithThreeDecimals() {
         String premium = addPlan(service, "プレミアム", List.of());
 
@@ -159,6 +164,9 @@ class ServiceOfferingApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(
+            id = "R69-0-327",
+            value = "プランとオプションはサービスの中で名前が重ならず、プランは 10 件・オプションは 20 件までで、プランに含められるのはそのサービスのオプションだけ")
     void namesAreUniqueWithinAServiceAndPlansIncludeOnlyItsOwnOptions() {
         String other = createService(stamp + " 別", "TIER_2", admin);
         String foreign = option(other, "アーカイブ復元", "");
@@ -204,6 +212,7 @@ class ServiceOfferingApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-325", value = "プランは下位から上位の順に並べ替えられ、並べ替えにはサービスのすべてのプランを 1 回ずつ挙げる")
     void adminsOrderThePlansFromTheLowestToTheHighest() {
         String standard = planIds(service).getFirst();
         String premium = addPlan(service, "プレミアム", List.of());
@@ -234,6 +243,7 @@ class ServiceOfferingApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-328", value = "サービスの最後のプランと、プランが含むオプションは消せない")
     void theLastPlanAndOptionsInUseCannotBeDeleted() {
         String standard = planIds(service).getFirst();
         String archive = option(service, "アーカイブ復元", "");
@@ -252,6 +262,7 @@ class ServiceOfferingApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-327")
     void aServiceHasAtMostTenPlansAndTwentyOptions() {
         IntStream.range(1, ServiceOffering.MAX_PLANS).forEach(n -> addPlan(service, "プラン" + n, List.of()));
         IntStream.range(0, ServiceOffering.MAX_OPTIONS).forEach(n -> option(service, "オプション" + n, ""));
@@ -263,6 +274,7 @@ class ServiceOfferingApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-324")
     void changesToPlansAndOptionsAreAudited() {
         String archive = option(service, "アーカイブ復元", "1 年前まで");
         String storage = option(service, "大容量", "");

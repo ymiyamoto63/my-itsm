@@ -3,6 +3,7 @@ package com.example.backend.configuration.asset;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.configuration.asset.application.ImpactAnalysis;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -38,6 +39,7 @@ class ImpactApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-308", value = "資産の影響範囲は、その資産の依存元を関係をたどって 10 段・200 件まで出し、それらが支えるサービスを並べる")
     void aFailingAssetReachesEveryAssetAndServiceThatRestsOnIt() {
         String host = asset("HOST-" + run, agent);
         String db = asset("DB-" + run, agent);
@@ -73,6 +75,7 @@ class ImpactApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-308")
     void impactStopsAtTheDepthAndTheListedLimit() {
         List<String> chain = new ArrayList<>();
         chain.add(asset("CHAIN-" + run + "-0", agent));
@@ -117,6 +120,7 @@ class ImpactApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-331", value = "依頼に結び付けた資産の影響範囲にあるサービスのうち、まだ結び付けていないものを影響するサービスの候補として出す")
     void aRequestOnAFailingAssetSuggestsTheServicesItAffects() {
         String host = asset("HOST-" + run, agent);
         String app = asset("APP-" + run, agent);

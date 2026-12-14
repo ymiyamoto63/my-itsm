@@ -3,6 +3,7 @@ package com.example.backend.configuration.asset;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.configuration.asset.application.AssetRelationBook;
 import java.util.HashMap;
 import java.util.List;
@@ -36,6 +37,9 @@ class AssetRelationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(
+            id = "R69-0-307",
+            value = "スタッフは資産の関係 (依存する・上で動く・一部である) を記録して外せ、2 つの資産の関係は 1 つだけで、自分自身とは結べず、1 つの資産に 50 件まで")
     void agentsRecordWhatAnAssetDependsOn() {
         String app = asset(servers, "APP-" + run, agent);
         String db = asset(servers, "DB-" + run, agent);
@@ -64,6 +68,7 @@ class AssetRelationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-307")
     void aRelationJoinsTwoDifferentAssetsOnce() {
         String app = asset(servers, "APP-" + run, agent);
         String db = asset(servers, "DB-" + run, agent);
@@ -85,6 +90,7 @@ class AssetRelationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-307")
     void anAssetHoldsALimitedNumberOfRelations() {
         String hub = asset(servers, "HUB-" + run, agent);
         for (int i = 1; i < AssetRelationBook.MAX_PER_ASSET; i++) {

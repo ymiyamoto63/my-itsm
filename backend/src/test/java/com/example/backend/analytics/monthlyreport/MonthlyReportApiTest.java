@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.Requirement;
 import com.example.backend.analytics.monthlyreport.application.MonthlyReportClock;
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
@@ -72,6 +73,7 @@ class MonthlyReportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-285", value = "管理者は顧客企業ごとに、月次の報告を送る日と宛先のお客様を決め、止められ、変更は監査ログに残る")
     void anAdminChoosesTheDayAndTheRecipientsAmongTheCustomersOfTheCompany() {
         MvcTestResult empty = get(uri(), admin);
         assertThat(empty).hasStatusOk().bodyJson().extractingPath("$.schedule").isNull();
@@ -115,6 +117,7 @@ class MonthlyReportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-286", value = "月次の報告を決められるのは管理者だけで、送る日は 1〜28 日、宛先はその顧客企業の止められていないお客様 1〜20 人")
     void onlyAdminsChooseADayFromOneToTwentyEightAndActiveCustomersOfTheCompany() {
         String alice = idOf(aliceEmail);
         assertThat(get(uri(), agent)).hasStatus(HttpStatus.FORBIDDEN);
@@ -153,6 +156,7 @@ class MonthlyReportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-287", value = "送る日が来ると、前の月の契約ごとの依頼・SLA・稼働率を宛先のお客様に 1 度だけメールで送り、止められた人には送らない")
     void theClockSendsTheLastMonthOnceToEachActiveRecipient() {
         assertThat(put(uri(), Map.of("sendDay", 1, "recipientIds", List.of(idOf(aliceEmail), idOf(carolEmail))), admin))
                 .hasStatusOk();

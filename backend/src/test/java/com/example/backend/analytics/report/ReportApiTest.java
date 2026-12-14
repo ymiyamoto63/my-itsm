@@ -3,6 +3,7 @@ package com.example.backend.analytics.report;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -45,6 +46,9 @@ class ReportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(
+            id = "R69-0-288",
+            value = "スタッフはサービスのレポートで、期間の日ごとの作成と解決の件数、SLA の達成と超過、満足度、担当者・作業の種類・リクエストタイプごとの件数を見られる")
     void theReportCountsTheRequestsOfThePeriod() {
         String answered = submit(question);
         String waiting = submit(question);
@@ -120,6 +124,7 @@ class ReportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-288")
     void theReportCountsEveryMetricOfTheService() {
         assertThat(put(
                         "/api/services/" + itServiceKey + "/sla-metrics",
@@ -151,6 +156,7 @@ class ReportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-289", value = "レポートの SLA は、止まった指標の結果を残し、名前を変えた指標は新しい名前で数え、再オープンした依頼の解決は測り直す")
     void theReportKeepsTheResultOfAMetricOnceItStops() {
         String answered = submit(question);
         assign(answered);
@@ -184,6 +190,7 @@ class ReportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-289")
     void aRenamedMetricKeepsItsResultsUnderItsNewName() {
         String answered = submit(question);
         assertThat(transition(answered, "RESOLVED", agent)).hasStatusOk();
@@ -203,6 +210,7 @@ class ReportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-289")
     void reopeningARequestLetsItsResolutionBeMeasuredAgain() {
         String reopened = submit(question);
         assertThat(transition(reopened, "RESOLVED", agent)).hasStatusOk();
@@ -216,6 +224,7 @@ class ReportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-292", value = "レポートは期間の変更の依頼を、実施後のレビューの結果 (成功・一部失敗・失敗) ごとに数える")
     void theReportCountsChangesByTheResultOfTheirReview() {
         String change = createType("サーバーの更新", "CHANGE");
         String succeeded = submit(change);
@@ -243,6 +252,7 @@ class ReportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-288")
     void anEmptyPeriodHasZeroesForEveryDay() {
         MvcTestResult report = report(today.minusDays(2), today.minusDays(1));
 
@@ -266,6 +276,7 @@ class ReportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-293", value = "サービスのレポートはスタッフだけが見られ、期間は 92 日までで、直近の日数で選ぶとサービスのタイムゾーンの今日で終わる")
     void theLastDaysEndTodayInTheTimeZoneOfTheItService() {
         var _ = calendarOf(itServiceKey);
         for (String zone : List.of("Pacific/Kiritimati", "Pacific/Pago_Pago")) {
@@ -296,6 +307,7 @@ class ReportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-293")
     void theReportIsForStaffAndSpansUpToAQuarter() {
         assertThat(report(today, today.minusDays(1))).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(report(today.minusDays(91), today)).hasStatusOk();

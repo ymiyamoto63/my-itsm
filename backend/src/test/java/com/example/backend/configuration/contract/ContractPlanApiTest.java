@@ -3,6 +3,7 @@ package com.example.backend.configuration.contract;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.jayway.jsonpath.JsonPath;
 import java.util.HashMap;
 import java.util.List;
@@ -53,6 +54,9 @@ class ContractPlanApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(
+            id = "R69-0-316",
+            value = "契約はプランを選ばなければサービスのいちばん下位のプランになり、選べるのはそのサービスのプランとオプションだけで、プランに含まれないオプションを足せる")
     void aContractChoosesTheLowestPlanUnlessTheAdminChoosesOne() {
         assertThat(create(Map.of()))
                 .hasStatus(HttpStatus.CREATED)
@@ -77,6 +81,7 @@ class ContractPlanApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-316")
     void adminsChangeThePlanAndOptionsOfAContract() {
         String id = read(create(Map.of()), "$.id");
 
@@ -100,6 +105,7 @@ class ContractPlanApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-316")
     void aContractChoosesOnlyThePlanAndOptionsOfItsService() {
         String other = createService(stamp + " 別", "TIER_2", admin);
         String otherPlan = readAll(get("/api/service-catalog/" + other + "/offering", admin), "$.plans[*].id")
@@ -122,6 +128,7 @@ class ContractPlanApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-317", value = "契約が選んでいるプランとオプションと、リクエストタイプの必要なオプションは消せない")
     void plansAndOptionsChosenByAContractCannotBeDeleted() {
         String id = read(create(Map.of("planId", premium, "optionIds", List.of(storage))), "$.id");
 
@@ -134,6 +141,7 @@ class ContractPlanApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-313")
     void customersSeeThePlanAndOptionsOfTheirContracts() {
         String branch =
                 read(post("/api/organizations", Map.of("name", stamp + " 本社", "companyId", company), admin), "$.id");
@@ -150,6 +158,7 @@ class ContractPlanApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-315")
     void changesToThePlanAndOptionsOfAContractAreAudited() {
         String id = read(create(Map.of("optionIds", List.of(storage))), "$.id");
         assertThat(put(termsOf(id), terms(premium, List.of(archive, storage)), admin))

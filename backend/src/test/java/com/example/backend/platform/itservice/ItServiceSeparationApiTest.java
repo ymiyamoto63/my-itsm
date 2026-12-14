@@ -3,6 +3,7 @@ package com.example.backend.platform.itservice;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.configuration.asset.application.ImpactAnalysis;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -86,6 +87,7 @@ class ItServiceSeparationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-190", value = "エージェントが見て選べる組織とお客様は担当するサービスを使える相手だけで、誰にでも開いたサービスを担当するとすべてになる")
     void agentsListOnlyTheOrganizationsTheirItServicesServe() {
         assertThat(readAll(get("/api/organizations", agentA), "$[*].id"))
                 .contains(organizationA, organizationB)
@@ -99,6 +101,7 @@ class ItServiceSeparationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-190")
     void anAgentServingAnOpenItServiceSeesEveryOrganization() {
         openToEveryone(deskA);
 
@@ -108,6 +111,7 @@ class ItServiceSeparationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-190")
     void agentsFindOnlyTheCustomersTheirItServicesServe() {
         assertThat(customers(agentA)).containsExactlyInAnyOrder(customer("a"), customer("b"));
         assertThat(customers(agentB)).containsExactlyInAnyOrder(customer("b"), customer("c"));
@@ -168,6 +172,7 @@ class ItServiceSeparationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-382", value = "エージェントは担当するサービスを使う顧客の資産だけを見られ、担当しない顧客には資産を渡せない")
     void agentsSeeOnlyTheAssetsOfCustomersTheyServe() {
         String server = asset("共用サーバー", null);
         String ownedByA = asset("A の端末", customer("a"));
@@ -197,6 +202,7 @@ class ItServiceSeparationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-382")
     void agentsCannotGiveAnAssetToACustomerTheyDoNotServe() {
         assertThat(post("/api/assets", assetBody("C の新しい端末 " + run, customer("c")), agentA))
                 .hasStatus(HttpStatus.BAD_REQUEST);
@@ -210,6 +216,7 @@ class ItServiceSeparationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-382")
     void agentsSeeOnlyTheAssetsOfCustomerCompaniesAndOrganizationsTheyServe() {
         String company = read(post("/api/customer-companies", Map.of("name", "資産の企業 " + run), admin), "$.id");
         signedIn(customer("asset-head"), "資産の本社の人", "CUSTOMER");
@@ -250,6 +257,7 @@ class ItServiceSeparationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-381", value = "お客様は自分の顧客企業・組織・自分の資産を見られ、依頼を出すときに選べる")
     void customersSeeTheAssetsOfTheirCompaniesOrganizationsAndOwnAndPickThemInARequest() {
         String company = read(post("/api/customer-companies", Map.of("name", "お客様の資産の企業 " + run), admin), "$.id");
         organization("お客様の資産の本社 " + run, company, customer("a"));
@@ -295,6 +303,7 @@ class ItServiceSeparationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-383", value = "顧客の資産を使う人は、その顧客に属する人に限る")
     void theUserOfACustomerAssetBelongsToTheCustomer() {
         Map<String, @Nullable Object> usedByA = customerAssetBody("A の人の端末", "ORGANIZATION", organizationA);
         usedByA.put("owner", customer("a"));
@@ -318,6 +327,7 @@ class ItServiceSeparationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-384", value = "資産の関係と影響範囲には見られない顧客の資産を出さず、隠れた資産の先にある見える資産は出す")
     void relationsAndImpactLeaveOutAssetsOfOtherCustomers() {
         String server = asset("共用サーバー", null);
         String ownedByA = asset("A の端末", customer("a"));
@@ -353,6 +363,7 @@ class ItServiceSeparationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-384")
     void impactListsTheVisibleAssetsBehindMoreHiddenOnesThanTheListedLimit() {
         String server = asset("影響の共用サーバー", null);
         String ownedByA = asset("ん A の端末", customer("a"));
@@ -382,6 +393,7 @@ class ItServiceSeparationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-385", value = "依頼の資産を結び直しても、エージェントが見られない資産の結び付きは残る")
     void linkingAssetsKeepsTheOnesTheAgentCannotSee() {
         String ownedByA = asset("A の端末", customer("a"));
         String ownedByB = asset("B の端末", customer("b"));

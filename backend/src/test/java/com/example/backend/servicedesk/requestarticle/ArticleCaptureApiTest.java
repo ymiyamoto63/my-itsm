@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.requestarticle;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.servicedesk.requestarticle.application.ArticleCapture;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +41,7 @@ class ArticleCaptureApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-75", value = "スタッフは解決した依頼から、症状と最後の公開の返信を載せた非公開の記事の下書きを作れ、社内メモとお客様の返信は載せない")
     void aResolvedRequestBecomesAnUnpublishedArticleWithItsSymptomAndTheLastPublicReply() {
         String key = submit("VPN に繋がらない", "在宅で VPN のアプリがタイムアウトする");
         assertThat(comment(key, "最初の案内です", false)).hasStatus(HttpStatus.CREATED);
@@ -89,6 +91,7 @@ class ArticleCaptureApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-77", value = "長い件名と本文は、記事の題名 120 文字・各節 9,000 文字に、末尾を「…」にして切り詰める")
     void theLongestRequestAndReplyStillMakeAnArticle() {
         String key = submit("要".repeat(255), "詳".repeat(10_000));
         assertThat(comment(key, "返".repeat(10_000), false)).hasStatus(HttpStatus.CREATED);
@@ -105,6 +108,7 @@ class ArticleCaptureApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-75")
     void withoutDetailsOrAReplyTheOutlineLeavesPlaceholders() {
         String key = submit("プリンターが詰まる", "");
         assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
@@ -117,6 +121,7 @@ class ArticleCaptureApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-76", value = "記事を作れるのは解決した依頼からだけで、1 つの依頼から 10 件までで、お客様は作れない")
     void onlyStaffMakeArticlesFromResolvedRequestsTheySee() {
         String key = submit("メールが遅い", "");
         assertThat(post(path(key), Map.of(), agent)).hasStatus(HttpStatus.BAD_REQUEST);

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.Requirement;
 import com.jayway.jsonpath.JsonPath;
 import java.time.Instant;
 import java.util.HashMap;
@@ -44,6 +45,9 @@ class AnnouncementMailApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(
+            id = "R69-0-358",
+            value = "メールで送れるのはサービスのお知らせだけで、そのサービスを使えるお客様 (見せる顧客を選んでいればその顧客のお客様だけ) に届き、送った人数が監査ログに残る")
     void mailingAnAnnouncementTellsTheCustomersWhoCanUseTheService() {
         String id = create(body(itService, "回線が切れています", "OUTAGE"));
 
@@ -76,6 +80,7 @@ class AnnouncementMailApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-358")
     void anAnnouncementNamingCustomersIsMailedOnlyToTheirMembers() {
         Map<String, @Nullable Object> narrowed = body(itService, "A の拠点の工事", "MAINTENANCE");
         narrowed.put("customers", List.of(Map.of("kind", "ORGANIZATION", "id", organizationA)));
@@ -92,6 +97,7 @@ class AnnouncementMailApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-358")
     void onlyStewardsMailAnnouncementsOfAService() {
         String everywhere = create(body(null, "全体のお知らせ", "INFO"));
         String ofService = create(body(itService, "サービスのお知らせ", "INFO"));

@@ -3,6 +3,7 @@ package com.example.backend.platform.identity.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.net.URI;
 import java.util.Collections;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test;
 class OAuthClientTest {
 
     @Test
+    @Requirement(id = "R69-0-174")
     void acceptsHttpsLoopbackAndPrivateUseRedirects() {
         assertThat(OAuthClient.redirectUrisOf(List.of(
                         "https://copilot.example.com/redirect",
@@ -23,6 +25,7 @@ class OAuthClientTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-174")
     void refusesRedirectsThatCouldLeakTheCode() {
         for (String uri : List.of(
                 "http://evil.example/cb",
@@ -40,6 +43,7 @@ class OAuthClientTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-174")
     void needsOneToFiveRedirects() {
         assertThatThrownBy(() -> OAuthClient.redirectUrisOf(List.of())).isInstanceOf(InvalidInputException.class);
         assertThatThrownBy(() -> OAuthClient.redirectUrisOf(Collections.nCopies(6, "https://example.com/cb")))
@@ -59,6 +63,7 @@ class OAuthClientTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-174")
     void redirectsOnlyToARegisteredUriExactly() {
         var client =
                 new OAuthClient(new OAuthClientId("c"), "アプリ", List.of(URI.create("http://localhost:3000/cb")), null);
@@ -68,6 +73,7 @@ class OAuthClientTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-173")
     void aClientWithASecretIsAuthenticatedOnlyByThatSecret() {
         var secret = SecretToken.generate();
         var confidential = new OAuthClient(new OAuthClientId("c"), "アプリ", List.of(), secret.hash());

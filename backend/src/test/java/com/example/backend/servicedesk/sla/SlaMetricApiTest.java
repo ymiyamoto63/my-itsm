@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.sla;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.jayway.jsonpath.JsonPath;
 import java.util.HashMap;
 import java.util.List;
@@ -43,6 +44,7 @@ class SlaMetricApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-102", value = "新しいサービスは、優先度ごとの目標を持つ「初回応答」と「解決」の SLA の指標で、受け付けからの営業時間を測る")
     void aNewServiceMeasuresTheFirstResponseAndTheResolution() {
         assertThat(get(metricsPath(), admin)).hasStatusOk().bodyJson().isLenientlyEqualTo("""
                 {"metrics": [
@@ -62,6 +64,7 @@ class SlaMetricApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-105", value = "管理者は SLA の指標ごとに始める時・止める時・一時止める状態・優先度ごとの目標を決め、スタッフは依頼の画面でその時計を見られる")
     void anAdminDefinesMetricsAndAgentsSeeTheirClocksOnARequest() {
         Map<String, Object> untilWork = metric(
                 null,
@@ -115,6 +118,7 @@ class SlaMetricApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-108", value = "リクエストタイプの SLA の目標は指標のその優先度の目標だけを置き換え、指標を変えても残した指標の目標は残り、外した指標の目標は消える")
     void aKeptMetricKeepsTheGoalsOfRequestTypesAndARemovedOneLosesThem() {
         String resolution = metricIdOf("解決");
         String firstResponse = metricIdOf("初回応答");
@@ -153,6 +157,9 @@ class SlaMetricApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(
+            id = "R69-0-107",
+            value = "SLA の指標は 1 つのサービスに 7 件までで名前は重ならず、目標は 1 分から 1,000 時間までの分単位で、始めと止めが同じ時の指標は作れない")
     void metricsMustBeFewUniqueAndKeepOnlyTheirOwnIds() {
         Map<String, Object> valid =
                 metric(null, "指標", "REQUEST_CREATED", "RESOLVED", List.of(), List.of(goal("LOW", 60)));
@@ -219,6 +226,7 @@ class SlaMetricApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-109", value = "SLA の指標を変えられるのは管理者で、エージェントは見るだけ、お客様は依頼の SLA の時計を見られない")
     void onlyAdminsAndLeadsDefineMetricsAndOnlyStaffSeeClocks() {
         String key = submit();
         assertThat(get(metricsPath(), agent)).hasStatusOk();

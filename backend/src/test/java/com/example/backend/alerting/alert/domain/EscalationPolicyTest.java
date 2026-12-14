@@ -3,6 +3,7 @@ package com.example.backend.alerting.alert.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.util.List;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 class EscalationPolicyTest {
 
     @Test
+    @Requirement(id = "R69-0-274")
     void aStepWaitsBetweenOneMinuteAndOneDay() {
         assertThat(new EscalationStep(1, EscalationTarget.ADMINS, null).afterMinutes())
                 .isEqualTo(1);
@@ -25,6 +27,7 @@ class EscalationPolicyTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-274")
     void onlyAStepToAPersonNamesThatPerson() {
         UserId someone = new UserId(UUID.randomUUID());
 
@@ -36,6 +39,7 @@ class EscalationPolicyTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-274")
     void aPolicyHasAtMostFiveStepsThatEachWaitLonger() {
         assertThat(new EscalationPolicy(steps(EscalationPolicy.MAX_STEPS)).steps())
                 .hasSize(5);

@@ -2,6 +2,7 @@ package com.example.backend.analytics.report.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
@@ -34,6 +35,7 @@ class FirstContactTest {
     private final Map<RequestId, List<Activity>> histories = new HashMap<>();
 
     @Test
+    @Requirement(id = "R69-0-291", value = "一次解決は、スタッフの返信が 1 回以下で、再オープンされずに解決した依頼として数える")
     void aResolvedRequestCountsWhenStaffRepliedAtMostOnceAndItWasNeverReopened() {
         ServiceRequest oneReply = request(1, StatusCategory.RESOLVED, at(1, 10, 0));
         history(
@@ -65,6 +67,7 @@ class FirstContactTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-291")
     void movesBetweenOpenStatusesAreNotReopeningAndReopeningIsNotOutweighedByThem() {
         ServiceRequest handedOver = request(1, StatusCategory.RESOLVED, at(1, 10, 0));
         history(

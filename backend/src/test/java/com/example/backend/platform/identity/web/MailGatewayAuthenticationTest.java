@@ -2,6 +2,7 @@ package com.example.backend.platform.identity.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,7 @@ class MailGatewayAuthenticationTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-251")
     void theConfiguredBearerTokenSignsInTheMailGateway() throws Exception {
         Authentication authentication = authenticate("secret", "Bearer secret");
 

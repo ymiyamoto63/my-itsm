@@ -3,6 +3,7 @@ package com.example.backend.configuration.contract;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.jayway.jsonpath.JsonPath;
 import java.util.HashMap;
 import java.util.List;
@@ -64,6 +65,7 @@ class RequestTypeOptionApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-318", value = "サービスの責任者と管理者は、リクエストタイプにそのサービスのオプションを必要なオプションとして決められ、変更は監査ログに残る")
     void anAdminMakesARequestTypeNeedAnOptionOfItsService() {
         assertThat(get(optionPath(restoreType), agent))
                 .bodyJson()
@@ -88,6 +90,7 @@ class RequestTypeOptionApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-317")
     void aRequestTypeThatNeedsAnOptionKeepsTheOptionFromBeingDeleted() {
         assertThat(delete("/api/service-options/" + archive, admin)).hasStatus(HttpStatus.CONFLICT);
         assertThat(assign(restoreType, null, admin)).hasStatusOk();
@@ -95,6 +98,7 @@ class RequestTypeOptionApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-318")
     void theChangeOfTheNeededOptionIsAudited() {
         assertThat(assign(restoreType, null, admin)).hasStatusOk();
 
@@ -108,6 +112,7 @@ class RequestTypeOptionApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-319", value = "契約に限るサービスでは、必要なオプションのあるリクエストタイプは、契約でそのオプションを使えるお客様にだけ出て、依頼を出せる")
     void aContractedPortalOffersARequestTypeOnlyToCustomersWithItsOption() {
         limitToContracts();
 
@@ -124,6 +129,7 @@ class RequestTypeOptionApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-319")
     void anOptionThePlanIncludesOpensTheRequestType() {
         limitToContracts();
         String premium = JsonPath.<List<String>>read(
