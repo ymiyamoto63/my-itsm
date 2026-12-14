@@ -1,6 +1,6 @@
 ---
 name: verify-approval
-description: 依頼の承認 (決裁、承認者の追加・削除、代理) を変えたときに、承認のモデル検査でどの順に割り込んでも承認待ちのまま進めなくならないことを確かめる。Approvals、ApproverRoster、PendingApproval、AbsenceDelegation、RequestApprovals や承認の表に触れる変更で使う。
+description: 依頼の承認 (決裁、承認者の追加・削除、代理) や顧客の会社・組織の所属を変えたときに、承認のモデル検査と Alloy の検査で、どの順に割り込んでも承認待ちのまま進めなくならないことを確かめる。Approvals、ApproverRoster、PendingApproval、AbsenceDelegation、RequestApprovals、ApproverScope や承認・組織の表に触れる変更で使う。
 ---
 
 # 承認のモデル検査
@@ -49,6 +49,32 @@ node --test scripts/approval-model.test.mjs
 2. 検査が効いていることを確かめる: 守りを 1 つ外したモデル (例: `locked: false`) で問題が見つかるテストが残っていること。
 3. `COVERED` と上の表を直し、モデルがコードを表していると確かめたうえで、同期のコミットをいまのコミットに進める。確かめずに進めない。
 4. `scripts/checks.json` の「承認のモデル検査」の説明を直し、`node scripts/verify.mjs` で `docs/checks.md` を作り直す。
+
+## 顧客の会社の境界 (Alloy)
+
+`scripts/approval-scope.als` は、ロックの順ではなく「誰が決められるか」を調べる。承認が開いた後に、承認、承認者の追加・削除、顧客が組織を抜ける・入る、スタッフが承認の権限を失う、依頼の共有がどの順に起きても、承認待ちの依頼に決められる人が残るかを見る。
+
+| コード | モデル (`scripts/approval-scope.als`) |
+| --- | --- |
+| `ApproverScope` の `MAY_DECIDE` | `mayDecide`、`deciding` |
+| `JdbcServiceRequests` の `'needed', LEAST(...)` | `needed` |
+| `PendingApproval.outcome` (`approvedBy.size() + 1 >= needed`) | `approve` |
+| `Approvals.decide` の `reach.mayApprove` (`ItServiceReach`) | `mayApprove`、`ApprovingStaff` |
+| `ApproverRoster.add` / `remove` | `addApprover`、`removeApprover` |
+| `ApprovalSteps.entered`、`Workflows.checkApprovers` | `approvalOpens` (開いたときに決められる承認者がいるかは確かめない) |
+| `organization_members`、`department_members` の変更 | `leaveOrganization`、`joinOrganization`、`staffLosesApproval` |
+| `RequestPortal` の共有 | `shareWithOrganization`、`shareWithCompany` |
+
+```
+node --test scripts/approval-scope.test.mjs
+```
+
+Java 11 以上が要る (Alloy 6.2.0 の jar は初回に Maven Central から取る)。3 秒ほど。
+
+- いまは止まる例が 4 つあり、`expect 1` (反例あり) として記録している。直したら、そのコマンドの `expect` と `EXPECTED` を 0 (見つからない) にする。例の中身は `java -jar <jar> exec -c <コマンド名> -t text scripts/approval-scope.als` で手順として読める。
+- `waitingApprovalCanMoveOnWhenNobodyMoves` (`expect 0`) は対照。これが見つかるようになったら、モデルかコードに新しい穴がある。
+- `codeProblems` の失敗は、モデルの前提にした文がコードから消えたことを表す。意図した変更なら、モデルを直してから `COVERED` を直す。
+- 範囲 (利用者 3 人・会社 2 つ・依頼 1 件・承認 1 件・6 手) を広げると数分かかる。CI の範囲は広げない。
 
 ## 範囲と前提
 
