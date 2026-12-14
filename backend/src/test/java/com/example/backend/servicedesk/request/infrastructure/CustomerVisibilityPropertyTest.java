@@ -96,14 +96,26 @@ class CustomerVisibilityPropertyTest {
         }
     }
 
-    record Person(boolean staff, boolean active, int delegate) {}
+    record Person(boolean staff, boolean active, int delegate, int company) {}
 
     record ApproverSpec(int person, boolean approved, boolean byDelegate) {}
 
     record ApprovalSpec(int reporter, boolean current, List<ApproverSpec> approvers) {
 
-        Set<Integer> voters(List<Person> people) {
+        List<ApproverSpec> decidingWith(List<Person> people) {
+            Person reporting = people.get(reporter);
             return approvers.stream()
+                    .filter(a -> {
+                        Person approver = people.get(a.person());
+                        return approver.staff()
+                                || reporting.staff()
+                                || (approver.company() >= 0 && reporting.company() == approver.company());
+                    })
+                    .toList();
+        }
+
+        Set<Integer> voters(List<Person> people) {
+            return decidingWith(people).stream()
                     .filter(ApproverSpec::approved)
                     .map(a -> a.byDelegate() && people.get(a.person()).delegate() >= 0
                             ? people.get(a.person()).delegate()
@@ -125,7 +137,7 @@ class CustomerVisibilityPropertyTest {
 
         boolean involves(int person, ApprovalSpec request) {
             return request.current()
-                    && request.approvers().stream()
+                    && request.decidingWith(people).stream()
                             .anyMatch(a -> a.person() == person || activeDelegateOf(a.person()) == person);
         }
 
@@ -133,8 +145,9 @@ class CustomerVisibilityPropertyTest {
             if (!request.current() || request.voters(people).contains(person)) {
                 return false;
             }
-            boolean approver = request.approvers().stream().anyMatch(a -> a.person() == person);
-            return request.approvers().stream()
+            List<ApproverSpec> deciding = request.decidingWith(people);
+            boolean approver = deciding.stream().anyMatch(a -> a.person() == person);
+            return deciding.stream()
                     .filter(a -> !a.approved())
                     .anyMatch(a -> approver ? a.person() == person : activeDelegateOf(a.person()) == person);
         }
@@ -270,7 +283,8 @@ class CustomerVisibilityPropertyTest {
         Arbitrary<Person> people = Combinators.combine(
                         Arbitraries.of(true, false),
                         Arbitraries.of(true, true, false),
-                        Arbitraries.integers().between(-1, size - 1))
+                        Arbitraries.integers().between(-1, size - 1),
+                        Arbitraries.integers().between(-1, COMPANIES - 1))
                 .as(Person::new);
         Arbitrary<ApproverSpec> approvers = Combinators.combine(
                         Arbitraries.integers().between(0, size - 1),
@@ -290,7 +304,8 @@ class CustomerVisibilityPropertyTest {
                                         ? new Person(
                                                 chosen.get(i).staff(),
                                                 chosen.get(i).active(),
-                                                -1)
+                                                -1,
+                                                chosen.get(i).company())
                                         : chosen.get(i))
                                 .toList(),
                         specs));
@@ -438,6 +453,26 @@ class CustomerVisibilityPropertyTest {
                     .query(UUID.class)
                     .single();
             people.add(new User(new UserId(id), email, "person", role));
+        }
+        List<UUID> companies = IntStream.range(0, COMPANIES)
+                .mapToObj(company -> JDBC.sql("""
+                                WITH company AS (
+                                    INSERT INTO customer_companies (name) VALUES (:name) RETURNING id)
+                                INSERT INTO organizations (name, company_id) SELECT :name, id FROM company
+                                RETURNING id
+                                """)
+                        .param("name", UUID.randomUUID().toString())
+                        .query(UUID.class)
+                        .single())
+                .toList();
+        for (int person = 0; person < people.size(); person++) {
+            Person spec = world.people().get(person);
+            if (!spec.staff() && spec.company() >= 0) {
+                JDBC.sql("INSERT INTO organization_members (organization_id, user_id) VALUES (:organization, :user)")
+                        .param("organization", companies.get(spec.company()))
+                        .param("user", people.get(person).id().value())
+                        .update();
+            }
         }
         for (int person = 0; person < people.size(); person++) {
             int delegate = world.people().get(person).delegate();

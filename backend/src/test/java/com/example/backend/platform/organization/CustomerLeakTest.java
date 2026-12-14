@@ -6,13 +6,17 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import com.example.backend.ApiTest;
 import com.example.backend.Requirement;
 import com.example.backend.platform.organization.EndpointSweep.Endpoint;
+import com.example.backend.platform.organization.ReferenceSweep.Outcome;
+import com.example.backend.platform.organization.ReferenceSweep.Reference;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -22,18 +26,25 @@ import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 class CustomerLeakTest extends ApiTest {
 
     private static final String MARK = "othercompanymark";
     private static final String SERVICE = "ORGLEAK";
+    private static final String THEIR_CUSTOMER = "leak.customer@example.com";
+    private static final String NO_TEAM = UUID.randomUUID().toString();
+    private static final String COLLEAGUE = "leak.other2@example.com";
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
     private RequestMappingHandlerMapping mappings;
 
     private final Map<String, String> ids = new HashMap<>();
+    private final Map<String, String> owned = new HashMap<>();
+    private final Map<Reference, String> theirs = new EnumMap<>(Reference.class);
+    private final Map<Reference, String> ours = new EnumMap<>(Reference.class);
     private String typeId = "";
     private String service = "";
 
@@ -41,14 +52,22 @@ class CustomerLeakTest extends ApiTest {
     @Requirement(id = "I1")
     void nothingOfAnotherCustomerOrganizationCanBeReadOrChanged() {
         RequestPostProcessor admin = signedIn("leak.admin@example.com", "管理者", "ADMIN");
-        RequestPostProcessor theirCustomer = signedIn("leak.customer@example.com", "取引先のお客様", "CUSTOMER");
+        RequestPostProcessor theirCustomer = signedIn(THEIR_CUSTOMER, "取引先のお客様", "CUSTOMER");
         RequestPostProcessor customer = signedIn("leak.other@example.com", "別の会社のお客様", "CUSTOMER");
-        String theirs = read(created(post("/api/organizations", Map.of("name", MARK + "商事"), admin)), "$.id");
-        String ours = read(created(post("/api/organizations", Map.of("name", "別の会社"), admin)), "$.id");
-        created(post("/api/organizations/" + theirs + "/members", Map.of("email", "leak.customer@example.com"), admin));
-        created(post("/api/organizations/" + ours + "/members", Map.of("email", "leak.other@example.com"), admin));
-        ids.put("organization", theirs);
+        String theirOrganization =
+                read(created(post("/api/organizations", Map.of("name", MARK + "商事"), admin)), "$.id");
+        String ourOrganization = read(created(post("/api/organizations", Map.of("name", "別の会社"), admin)), "$.id");
+        created(post("/api/organizations/" + theirOrganization + "/members", Map.of("email", THEIR_CUSTOMER), admin));
+        created(post(
+                "/api/organizations/" + ourOrganization + "/members",
+                Map.of("email", "leak.other@example.com"),
+                admin));
+        signedIn(COLLEAGUE, "別の会社の同僚", "CUSTOMER");
+        created(post("/api/organizations/" + ourOrganization + "/members", Map.of("email", COLLEAGUE), admin));
+        ids.put("organization", theirOrganization);
+        owned.put("organization", ourOrganization);
         fillTheCompany(admin, theirCustomer);
+        fillTheReferences(admin, customer);
         String before = fingerprint(admin);
 
         List<String> leaks = new ArrayList<>();
@@ -68,8 +87,130 @@ class CustomerLeakTest extends ApiTest {
             }
         }
 
+        Outcome references = ReferenceSweep.exercise(
+                mvc,
+                ReferenceSweep.calls(mappings, this::ownValueFor, ours, theirs, json::writeValueAsString),
+                customer,
+                this::shows,
+                body -> renewed(body, customer));
+        leaks.addAll(references.leaks());
+        for (Endpoint endpoint : EndpointSweep.endpoints(mappings, this::ownValueFor)) {
+            if (endpoint.verb() == RequestMethod.GET) {
+                MvcTestResult result = EndpointSweep.call(mvc, endpoint, customer);
+                if (result.getUnresolvedException() == null && shows(result)) {
+                    leaks.add(endpoint + " showed after the references " + body(result));
+                }
+            }
+        }
+
         assertThat(leaks).isEmpty();
+        assertThat(references.accepted()).isEqualTo(ACCEPTED.keySet());
+        assertThat(references.unexercised()).isEqualTo(UNEXERCISED.keySet());
         assertThat(fingerprint(admin)).isEqualTo(before);
+    }
+
+    private static final Map<String, String> ACCEPTED = new TreeMap<>(
+            Map.of("POST /api/password-reset", "answers the same whether or not the address belongs to anyone"));
+
+    private static final Map<String, String> UNEXERCISED = new TreeMap<>(Map.ofEntries(
+            Map.entry("POST /api/contracts", "a contract names a service, which the body generator leaves empty"),
+            Map.entry(
+                    "POST /api/legal-holds", "a hold names a company or a request, and the body generator names both"),
+            Map.entry("POST /api/queue/bulk", "the change is one of several shapes the body generator does not pick"),
+            Map.entry("POST /api/services", "the body generator fills the new service's key with a request key")));
+
+    private String renewed(String body, RequestPostProcessor as) {
+        String attachment = owned.getOrDefault("attachment", "");
+        return body.contains(attachment) ? body.replace(attachment, attachment(as, "renewed")) : body;
+    }
+
+    private boolean shows(MvcTestResult result) {
+        return result.getResponse().getStatus() != HttpStatus.NOT_FOUND.value()
+                && body(result).contains(MARK);
+    }
+
+    private void fillTheReferences(RequestPostProcessor admin, RequestPostProcessor customer) {
+        String ownOrganization = owned.getOrDefault("organization", "");
+        owned.put(
+                "company",
+                jdbc.sql("SELECT company_id::text FROM organizations WHERE id = :id::uuid")
+                        .param("id", ownOrganization)
+                        .query(String.class)
+                        .single());
+        owned.put("request", submitOwn(customer));
+        owned.put("other-request", submitOwn(customer));
+        owned.put("attachment", attachment(customer, "ours"));
+        String assetType = read(
+                created(post("/api/asset-types", Map.of("name", "別の会社の PC", "attributes", List.of()), admin)), "$.id");
+        Map<String, @Nullable Object> asset = new HashMap<>();
+        asset.put("typeId", assetType);
+        asset.put("name", "OURS-001");
+        asset.put("owner", null);
+        asset.put("attributes", Map.of());
+        asset.put("customer", Map.of("kind", "ORGANIZATION", "id", ownOrganization));
+        owned.put("asset", read(created(post("/api/assets", asset, admin)), "$.id"));
+        asset.put("name", "OURS-002");
+        owned.put("other-asset", read(created(post("/api/assets", asset, admin)), "$.id"));
+        theirs.put(Reference.REQUEST, ids.getOrDefault("request", ""));
+        theirs.put(Reference.REQUEST_TYPE, typeId);
+        theirs.put(Reference.SERVICE, SERVICE);
+        theirs.put(Reference.ORGANIZATION, ids.getOrDefault("organization", ""));
+        theirs.put(Reference.COMPANY, ids.getOrDefault("company", ""));
+        theirs.put(Reference.CUSTOMER, idOf(THEIR_CUSTOMER));
+        theirs.put(Reference.CUSTOMER_EMAIL, THEIR_CUSTOMER);
+        theirs.put(Reference.ATTACHMENT, ids.getOrDefault("attachment", ""));
+        theirs.put(Reference.ASSET, ids.getOrDefault("customer-asset", ""));
+        theirs.put(Reference.ASSET_TYPE, assetType);
+        theirs.put(Reference.TEAM, NO_TEAM);
+        ours.put(Reference.REQUEST, owned.getOrDefault("other-request", ""));
+        ours.put(Reference.REQUEST_TYPE, typeId);
+        ours.put(Reference.SERVICE, SERVICE);
+        ours.put(Reference.ORGANIZATION, ownOrganization);
+        ours.put(Reference.COMPANY, owned.getOrDefault("company", ""));
+        ours.put(Reference.CUSTOMER, idOf(COLLEAGUE));
+        ours.put(Reference.CUSTOMER_EMAIL, COLLEAGUE);
+        ours.put(Reference.ATTACHMENT, owned.getOrDefault("attachment", ""));
+        ours.put(Reference.ASSET, owned.getOrDefault("other-asset", ""));
+        ours.put(Reference.ASSET_TYPE, assetType);
+        ours.put(Reference.TEAM, NO_TEAM);
+    }
+
+    private String submitOwn(RequestPostProcessor customer) {
+        return read(
+                created(post(
+                        "/api/services/" + SERVICE + "/requests",
+                        Map.of(
+                                "requestTypeId",
+                                typeId,
+                                "summary",
+                                "別の会社の依頼",
+                                "details",
+                                "別の会社の依頼",
+                                "answers",
+                                Map.of()),
+                        customer)),
+                "$.key");
+    }
+
+    private String ownValueFor(String name, String before) {
+        if (name.equals("key") || name.equals("itServiceKey") || name.equals("requestKey")) {
+            return before.startsWith("/api/services/") ? SERVICE : owned.getOrDefault("request", "");
+        }
+        if (name.equals("typeId")) {
+            return typeId;
+        }
+        if (name.equals("token") || name.equals("secret")) {
+            return "not-a-secret";
+        }
+        return switch (EndpointSweep.ownerOf(before)) {
+            case "request-types" -> typeId;
+            case "assets" -> owned.getOrDefault("asset", "");
+            case "attachments" -> owned.getOrDefault("attachment", "");
+            case "organizations" -> owned.getOrDefault("organization", "");
+            case "customer-companies" -> owned.getOrDefault("company", "");
+            case "request-keys" -> owned.getOrDefault("request", "");
+            default -> UUID.randomUUID().toString();
+        };
     }
 
     private void fillTheCompany(RequestPostProcessor admin, RequestPostProcessor customer) {
@@ -110,7 +251,7 @@ class CustomerLeakTest extends ApiTest {
                 read(
                         created(post("/api/requests/" + ids.get("request") + "/tasks", Map.of("title", MARK), admin)),
                         "$.id"));
-        ids.put("attachment", attachment(admin));
+        ids.put("attachment", attachment(admin, MARK));
         ok(post(
                 "/api/requests/" + ids.get("request") + "/comments",
                 Map.of("body", MARK, "internal", false, "attachmentIds", List.of(ids.get("attachment"))),
@@ -214,13 +355,13 @@ class CustomerLeakTest extends ApiTest {
                 "$.key");
     }
 
-    private String attachment(RequestPostProcessor as) {
+    private String attachment(RequestPostProcessor as, String name) {
         return read(
                 created(mvc.post()
                         .uri("/api/attachments")
                         .multipart()
                         .file(new MockMultipartFile(
-                                "file", MARK + ".txt", "text/plain", MARK.getBytes(StandardCharsets.UTF_8)))
+                                "file", name + ".txt", "text/plain", name.getBytes(StandardCharsets.UTF_8)))
                         .with(as)
                         .with(csrf())
                         .exchange()),
