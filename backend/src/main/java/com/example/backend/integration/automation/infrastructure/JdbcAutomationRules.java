@@ -153,12 +153,13 @@ class JdbcAutomationRules implements AutomationRules {
                         WITH waiting AS (
                             SELECT p.key AS service_key, r.number, r.id, r.service_id, rule.delay_amount, rule.delay_unit,
                                    COALESCE((SELECT max(a.created_at) FROM request_activity a
+                                              LEFT JOIN request_comments c ON c.activity_id = a.id
                                               WHERE a.request_id = r.id
                                                 AND (a.kind IN ('STATUS_CHANGED', 'MOVED')
                                                      OR (rule.fires_on = 'REQUEST_IDLE' AND a.kind = 'COMMENTED'
-                                                         AND NOT a.internal
-                                                         AND a.reply_review IS DISTINCT FROM 'PENDING'
-                                                         AND a.reply_review IS DISTINCT FROM 'DECLINED'))),
+                                                         AND NOT c.internal
+                                                         AND c.reply_review IS DISTINCT FROM 'PENDING'
+                                                         AND c.reply_review IS DISTINCT FROM 'DECLINED'))),
                                             r.created_at) AS since
                               FROM automation_rules rule
                               JOIN service_requests r ON r.service_id = rule.service_id

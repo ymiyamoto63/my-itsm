@@ -87,7 +87,7 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("workflow_statuses_category_is_known", namesOf(StatusCategory.values())),
             Map.entry("service_requests_priority_is_known", namesOf(Priority.values())),
             Map.entry("request_activity_kind_is_known", activityKinds()),
-            Map.entry("request_activity_reply_review_is_known", namesOf(ReplyReview.State.values())),
+            Map.entry("request_comments_reply_review_is_known", namesOf(ReplyReview.State.values())),
             Map.entry("department_working_hours_day_of_week_is_known", namesOf(DayOfWeek.values())),
             Map.entry("maintenance_windows_day_of_week_is_known", namesOf(DayOfWeek.values())),
             Map.entry("recurring_works_weekday_is_known", namesOf(DayOfWeek.values())),
