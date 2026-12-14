@@ -124,7 +124,7 @@ class ConcurrentChangeApiTest extends ApiTest {
     }
 
     @Test
-    @Requirement(id = "I13", value = "同じ依頼への操作は依頼の行をロックして順に動き、同時のステータスの変更でお客様の返信が取り消されない")
+    @Requirement(id = "I14", value = "同じ依頼への操作は依頼の行をロックして順に動き、同時のステータスの変更でお客様の返信が取り消されない")
     void aReplySentWhileTheStatusChangesIsKept() throws InterruptedException {
         assertThat(transition(key, "WAITING_FOR_CUSTOMER", first)).hasStatusOk();
         UUID inProgress = statusOf(StatusCategory.IN_PROGRESS);
