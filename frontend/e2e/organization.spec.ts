@@ -77,8 +77,9 @@ test(
     await expect(colleague.getByRole('link', { name: new RegExp(summary) })).toContainText(
       '顧客 一郎',
     )
-    await expect(colleague.getByRole('radio', { name: /すべて/ })).toContainText('1')
-    await expect(colleague.getByRole('radio', { name: /完了/ })).toContainText('0')
+    const progress = colleague.getByRole('radiogroup', { name: '対応状況' })
+    await expect(progress.getByRole('radio', { name: /すべて/ })).toContainText('1')
+    await expect(progress.getByRole('radio', { name: /完了/ })).toContainText('0')
 
     const otherCompanyContext = await browser.newContext()
     const otherCompany = await otherCompanyContext.newPage()
