@@ -503,21 +503,18 @@ class JdbcServiceRequests implements ServiceRequests {
         return statement.query(this::map).list();
     }
 
-    private static String matchesTerm(int term) {
+    static String matchesTerm(int term) {
         String like = " LIKE :term" + term + " ESCAPE '\\'";
         return """
                  AND (lower(p.key || '-' || r.number)%1$s
-                      OR lower(normalize(r.summary, NFKC))%1$s
-                      OR lower(normalize(r.details, NFKC))%1$s
-                      OR lower(normalize(r.original_key, NFKC))%1$s
-                      OR lower(normalize(r.original_reporter, NFKC))%1$s
-                      OR lower(normalize(r.original_customer, NFKC))%1$s
-                      OR lower(normalize(r.original_assignee, NFKC))%1$s
-                      OR EXISTS (
-                          SELECT 1 FROM request_activity a
+                      OR r.id IN (
+                          SELECT s.id FROM service_requests s
+                          WHERE request_search_text(s.summary, s.details, s.original_key, s.original_reporter,
+                                                    s.original_customer, s.original_assignee)%1$s
+                          UNION
+                          SELECT a.request_id FROM request_activity a
                           JOIN request_comments c ON c.activity_id = a.id
-                          WHERE a.request_id = r.id
-                            AND lower(normalize(c.body, NFKC))%1$s))
+                          WHERE lower(normalize(c.body, NFKC))%1$s))
                 """.formatted(like);
     }
 

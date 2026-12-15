@@ -69,7 +69,7 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V4__split_request_comments.sql` |
+| 最新のマイグレーション | `V5__search_requests_by_trigram.sql` |
 | 表の数 | 104 |
 | 列の数 | 554 |
 | 外部キーの数 | 178 |

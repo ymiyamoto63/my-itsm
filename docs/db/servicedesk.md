@@ -812,6 +812,7 @@ erDiagram
 | `service_requests_plan` |  |  | `btree (plan_id)` |
 | `service_requests_reporter` |  |  | `btree (reporter_id, created_at DESC)` |
 | `service_requests_request_type_in_same_service_idx` |  |  | `btree (request_type_id, service_id)` |
+| `service_requests_search_idx` |  |  | `gin (request_search_text(summary, details, original_key, original_reporter, original_customer, original_assignee) gin_trgm_ops)` |
 | `service_requests_service_number_key` | 一意 |  | `btree (service_id, number)` |
 | `service_requests_shared_with` |  |  | `btree (shared_with, updated_at DESC)` |
 | `service_requests_shared_with_company` |  |  | `btree (shared_with_company)` |
@@ -901,6 +902,7 @@ erDiagram
 | `request_comments_pending_replies_idx` |  |  | `btree (activity_id) WHERE (reply_review = 'PENDING'::text)` |
 | `request_comments_pkey` | 一意 | 制約 | `btree (activity_id)` |
 | `request_comments_reviewer_id_idx` |  |  | `btree (reviewer_id)` |
+| `request_comments_search_idx` |  |  | `gin (lower(NORMALIZE(body, NFKC)) gin_trgm_ops)` |
 
 #### activity_mentions
 
