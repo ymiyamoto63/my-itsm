@@ -218,6 +218,23 @@ class AssetApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-391", value = "依頼を出すときに付けられる資産は 20 件まで")
+    void aCustomerRaisesARequestWithAtMostTwentyOfTheirAssets() {
+        List<String> twenty = IntStream.range(0, 20)
+                .mapToObj(index -> read(createAsset(laptops, "持ち物 " + index, aliceEmail, Map.of()), "$.id"))
+                .toList();
+        String typeId = createRequestType();
+
+        MvcTestResult created = raise(typeId, twenty);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        assertThat(readAll(get("/api/requests/" + read(created, "$.key") + "/assets", agent), "$[*].id"))
+                .containsExactlyInAnyOrderElementsOf(twenty);
+        List<String> twentyOne = new ArrayList<>(twenty);
+        twentyOne.add(read(createAsset(laptops, "持ち物 20", aliceEmail, Map.of()), "$.id"));
+        assertThat(raise(typeId, twentyOne)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     @Requirement(id = "R69-0-380", value = "お客様は依頼の資産を変えられず、資産を使う依頼も見られない")
     void customersCannotChangeTheAssetsOfARequestNorSeeTheRequestsOfAnAsset() {
         String asset = read(createAsset(laptops, "PC-300", aliceEmail, Map.of()), "$.id");
@@ -265,18 +282,34 @@ class AssetApiTest extends ApiTest {
     }
 
     private String submitRequest() {
-        String itService = "AS" + run;
-        String typeId = read(
+        MvcTestResult created = raise(createRequestType(), List.of());
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        return read(created, "$.key");
+    }
+
+    private String createRequestType() {
+        return read(
                 post(
-                        "/api/services/" + itService + "/request-types",
+                        "/api/services/AS" + run + "/request-types",
                         Map.of("name", "故障", "description", "", "workCategory", "INCIDENT", "fields", List.of()),
                         admin),
                 "$.id");
-        MvcTestResult created = post(
-                "/api/services/" + itService + "/requests",
-                Map.of("requestTypeId", typeId, "summary", "PC が起動しない", "details", "", "answers", Map.of()),
+    }
+
+    private MvcTestResult raise(String typeId, List<String> assets) {
+        return post(
+                "/api/services/AS" + run + "/requests",
+                Map.of(
+                        "requestTypeId",
+                        typeId,
+                        "summary",
+                        "PC が起動しない",
+                        "details",
+                        "",
+                        "answers",
+                        Map.of(),
+                        "assetIds",
+                        assets),
                 alice);
-        assertThat(created).hasStatus(HttpStatus.CREATED);
-        return read(created, "$.key");
     }
 }

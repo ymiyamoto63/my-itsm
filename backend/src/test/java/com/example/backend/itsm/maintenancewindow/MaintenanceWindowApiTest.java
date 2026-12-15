@@ -162,6 +162,46 @@ class MaintenanceWindowApiTest extends ApiTest {
                 .hasStatus(HttpStatus.FORBIDDEN);
     }
 
+    @Test
+    @Requirement(id = "R69-0-404", value = "変更の影響を受ける会社のメンテナンスの時間帯は、エージェントには、自分が扱うサービスのお客様の会社の分だけを見せる")
+    void anAgentSeesOnlyTheWindowsOfTheCompaniesTheirServicesServe() {
+        String limitedEmail = "window.limited." + run + "@example.com";
+        RequestPostProcessor limited = signedIn(limitedEmail, "限られた担当者", "AGENT");
+        jdbc.sql("DELETE FROM department_members m USING users u WHERE u.id = m.user_id AND u.email = :email")
+                .param("email", limitedEmail)
+                .update();
+        String catalogService = createService("基幹網 " + run, "TIER_1", admin);
+        String outside = read(post("/api/customer-companies", Map.of("name", "西部電機 " + run), admin), "$.id");
+        assertThat(post("/api/organizations", Map.of("name", "東西物産 本社 " + run, "companyId", company), admin))
+                .hasStatus(HttpStatus.CREATED);
+        for (String party : List.of(company, outside)) {
+            assertThat(post(
+                            "/api/contracts",
+                            Map.of("serviceId", catalogService, "companyId", party, "startsOn", "2000-01-01"),
+                            admin))
+                    .hasStatus(HttpStatus.CREATED);
+            assertThat(put(
+                            "/api/customer-companies/" + party + "/maintenance-windows",
+                            Map.of("windows", List.of(window("SUNDAY", "22:00", "02:00"))),
+                            admin))
+                    .hasStatusOk();
+        }
+        handOnlyTo(itService, List.of(limitedEmail), admin);
+        assertThat(post(
+                        "/api/contracts",
+                        Map.of("serviceId", serviceIdOf(itService), "companyId", company, "startsOn", "2000-01-01"),
+                        admin))
+                .hasStatus(HttpStatus.CREATED);
+        String change = submit();
+        assertThat(put("/api/requests/" + change + "/services", Map.of("serviceIds", List.of(catalogService)), admin))
+                .hasStatusOk();
+
+        assertThat(readAll(get("/api/requests/" + change + "/maintenance-windows", limited), "$[*].name"))
+                .containsExactly(companyName);
+        assertThat(readAll(get("/api/requests/" + change + "/maintenance-windows", admin), "$[*].name"))
+                .containsExactly(companyName, "西部電機 " + run);
+    }
+
     private void plan(String change, String start, String end) {
         assertThat(put(
                         "/api/requests/" + change + "/change-record",

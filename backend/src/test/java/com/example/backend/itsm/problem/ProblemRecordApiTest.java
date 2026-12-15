@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.Requirement;
+import com.example.backend.itsm.problem.application.ProblemDesk;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -128,6 +131,28 @@ class ProblemRecordApiTest extends ApiTest {
                 .extractingPath("$[*].key")
                 .asArray()
                 .containsExactly(problem);
+    }
+
+    @Test
+    @Requirement(id = "R69-0-409", value = "既知のエラーの一覧は新しい問題から 50 件まで")
+    void theKnownErrorsListShowsTheNewestFifty() {
+        String typeId = type("問題 一覧", "PROBLEM");
+        String word = "一覧語" + itServiceKey;
+        List<String> created = new ArrayList<>();
+        for (int i = 0; i <= ProblemDesk.KNOWN_ERROR_LIMIT; i++) {
+            time.advance(Duration.ofSeconds(1));
+            String key = submit(typeId, agent);
+            assertThat(put(recordOf(key), record("原因 " + i, word + " の回避策 " + i, true), agent))
+                    .hasStatusOk();
+            created.add(key);
+            if (i == ProblemDesk.KNOWN_ERROR_LIMIT - 1) {
+                assertThat(readAll(get("/api/known-errors?q=" + word, agent), "$[*].key"))
+                        .containsExactlyElementsOf(created.reversed());
+            }
+        }
+
+        assertThat(readAll(get("/api/known-errors?q=" + word, agent), "$[*].key"))
+                .containsExactlyElementsOf(created.reversed().subList(0, ProblemDesk.KNOWN_ERROR_LIMIT));
     }
 
     private static Map<String, Object> record(String rootCause, String workaround, boolean knownError) {

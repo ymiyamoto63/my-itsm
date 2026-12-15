@@ -322,6 +322,18 @@ class ClaudeAgentTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-398", value = "サービスの配布ファイルは、題名やファイル名に無い、ファイルの中身の言葉でもスタッフが AI アシスタントで探せる")
+    void findsAServiceFileByAWordOnlyInItsContent() {
+        serviceFile("routes.csv", "application/octet-stream", ("拠点,回線の切替手順 " + stamp).getBytes(StandardCharsets.UTF_8));
+        AssistantTools.Toolbox toolbox = tools.forAsker(signIn(email("agent")).user());
+
+        assertThat(toolbox.searchServiceFiles("切替手順 " + stamp))
+                .startsWith("[1] routes.csv (サービス " + itServiceKey)
+                .contains("回線の切替手順 " + stamp);
+        assertThat(toolbox.searchServiceFiles("撤去手順 " + stamp)).isEqualTo("該当する配布ファイルはありません。");
+    }
+
+    @Test
     void searchesServiceFilesWithNormalizedLiteralTermsAndAtMostTheResultLimit() {
         for (int i = 0; i <= AssistantTools.RESULT_LIMIT; i++) {
             serviceFile("vpn" + i + ".txt", "text/plain", ("ＶＰＮ_手順 " + stamp).getBytes(StandardCharsets.UTF_8));

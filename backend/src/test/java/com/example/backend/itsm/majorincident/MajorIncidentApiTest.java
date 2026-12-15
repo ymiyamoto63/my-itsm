@@ -6,6 +6,7 @@ import com.example.backend.ApiTest;
 import com.example.backend.Requirement;
 import com.example.backend.itsm.majorincident.application.MajorIncidentDesk;
 import com.example.backend.itsm.majorincident.domain.ReviewDraft;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -146,6 +147,22 @@ class MajorIncidentApiTest extends ApiTest {
         RequestPostProcessor outsider = signedIn("major.outsider@example.com", "別の担当", "AGENT");
         List<String> seen = readAll(get("/api/major-incidents", outsider), "$[*].key");
         assertThat(seen).contains(visible).noneMatch(key -> key.startsWith(itService + "-"));
+    }
+
+    @Test
+    @Requirement(id = "R69-0-410", value = "重大インシデントの一覧は、重大と宣言した日時の新しい順に並ぶ")
+    void majorIncidentsAreListedNewestDeclaredFirst() {
+        String first = submit(incidentType, "1 件目に起きた障害");
+        String second = submit(incidentType, "2 件目に起きた障害");
+        String third = submit(incidentType, "3 件目に起きた障害");
+
+        for (String key : List.of(second, third, first)) {
+            time.advance(Duration.ofMinutes(1));
+            assertThat(put("/api/requests/" + key + "/major-incident", Map.of(), agent))
+                    .hasStatusOk();
+        }
+
+        assertThat(mine()).extracting(each -> each.get("key")).containsExactly(first, third, second);
     }
 
     private List<Map<String, String>> mine() {

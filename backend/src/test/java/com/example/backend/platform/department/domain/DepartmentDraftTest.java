@@ -24,6 +24,16 @@ class DepartmentDraftTest {
                 .isInstanceOf(InvalidInputException.class);
     }
 
+    @Test
+    @Requirement(id = "R69-0-399", value = "主管部の名前は 100 文字まで")
+    void aDepartmentNameHasAtMostOneHundredCharacters() {
+        String longest = "部".repeat(100);
+
+        assertThat(new DepartmentDraft(longest, null, Map.of()).name()).isEqualTo(longest);
+        assertThatThrownBy(() -> new DepartmentDraft(longest + "部", null, Map.of()))
+                .isInstanceOf(InvalidInputException.class);
+    }
+
     private static Map<UserId, DepartmentRole> members(int count) {
         return Stream.generate(() -> new UserId(UUID.randomUUID()))
                 .limit(count)

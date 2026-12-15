@@ -123,6 +123,27 @@ class VendorApiTest extends ApiTest {
                 .hasStatusOk();
     }
 
+    @Test
+    @Requirement(id = "R69-0-397", value = "依頼に記録された委託先は消せない")
+    void aVendorRecordedOnARequestCannotBeRemoved() {
+        String vendor = read(post("/api/vendors", vendor("記録済みの業者 " + run, ""), admin), "$.id");
+        String key = submit();
+        assertThat(put("/api/requests/" + key + "/vendor", Map.of("vendorId", vendor, "reference", "T-1"), agent))
+                .hasStatusOk();
+
+        assertThat(delete("/api/vendors/" + vendor, admin)).hasStatus(HttpStatus.CONFLICT);
+
+        assertThat(readAll(get("/api/vendors", agent), "$[*].id")).contains(vendor);
+        assertThat(get("/api/requests/" + key + "/vendor", agent))
+                .bodyJson()
+                .extractingPath("$.vendor.name")
+                .isEqualTo("記録済みの業者 " + run);
+        assertThat(readAll(
+                        get("/api/audit-log?area=SERVICES", admin),
+                        "$.entries[?(@.action == 'VENDOR_REMOVED')].subject"))
+                .doesNotContain("記録済みの業者 " + run);
+    }
+
     private static Map<String, String> vendor(String name, String contact) {
         return Map.of("name", name, "contact", contact);
     }

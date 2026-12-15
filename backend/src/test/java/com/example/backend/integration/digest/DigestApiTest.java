@@ -136,6 +136,41 @@ class DigestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-403", value = "毎朝のまとめは、エージェントが扱わなくなったサービスの依頼を含めない")
+    void aDigestLeavesOutTheRequestsOfServicesTheAgentNoLongerHandles() {
+        assertThat(put("/api/me/digest", setting("08:30", true, false, false), me))
+                .hasStatusOk();
+        String own = submit("扱い続けるサービスの依頼", meEmail);
+        String elsewhere = read(
+                post(
+                        "/api/services/" + otherKey + "/requests",
+                        Map.of(
+                                "requestTypeId",
+                                otherTypeId,
+                                "summary",
+                                "手を離れるサービスの依頼",
+                                "details",
+                                "",
+                                "answers",
+                                Map.of()),
+                        alice),
+                "$.key");
+        assertThat(put("/api/requests/" + elsewhere + "/assignee", Map.of("assigneeId", idOf(meEmail)), admin))
+                .hasStatusOk();
+        LocalDate handled = nextWorkingDay();
+        moveTo(handled, LocalTime.of(8, 40));
+        digests.tick();
+        assertThat(digestOn(handled).text()).contains(own, elsewhere);
+
+        handOnlyTo(otherKey, List.of(mateEmail), admin);
+        LocalDate closed = nextWorkingDay();
+        moveTo(closed, LocalTime.of(8, 40));
+        digests.tick();
+
+        assertThat(digestOn(closed).text()).contains(own).doesNotContain(elsewhere);
+    }
+
+    @Test
     @Requirement(id = "R63-1-2", value = "毎朝のまとめは、決めた時刻の前と、未完了の依頼が 0 件の日には送らない")
     void noDigestBeforeTheTimeOrWithoutOpenRequests() {
         assertThat(put("/api/me/digest", setting("09:00", true, true, false), me))
@@ -295,6 +330,15 @@ class DigestApiTest extends ApiTest {
         return mailpit.receivedBy(email).stream()
                 .filter(mail -> mail.subject().startsWith("[未完了の依頼のまとめ]"))
                 .toList();
+    }
+
+    private ReceivedMail digestOn(LocalDate day) {
+        String subject = "[未完了の依頼のまとめ] " + day.getMonthValue() + " 月 " + day.getDayOfMonth() + " 日";
+        List<ReceivedMail> sent = digestsTo(meEmail).stream()
+                .filter(mail -> mail.subject().equals(subject))
+                .toList();
+        assertThat(sent).hasSize(1);
+        return sent.getFirst();
     }
 
     private Map<String, Object> setting(String sendAt, boolean assigned, boolean teamUnassigned, boolean sla) {

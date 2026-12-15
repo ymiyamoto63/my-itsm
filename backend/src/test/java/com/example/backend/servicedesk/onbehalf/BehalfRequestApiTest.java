@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.onbehalf;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Mailpit.ReceivedMail;
 import com.example.backend.Requirement;
 import java.util.List;
 import java.util.Map;
@@ -77,6 +78,47 @@ class BehalfRequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-392", value = "代理で起票した依頼では、依頼者に受付のメールが届く")
+    void theCustomerIsToldThatTheRequestRaisedForThemArrived() {
+        MvcTestResult created = post(
+                "/api/services/" + itService + "/requests/on-behalf",
+                Map.of(
+                        "customerId",
+                        idOf("behalf.alice@example.com"),
+                        "requestTypeId",
+                        typeId,
+                        "summary",
+                        "電話で頼まれたプリンターの設定",
+                        "details",
+                        "",
+                        "answers",
+                        Map.of(fieldId, "5678")),
+                agent);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        String key = read(created, "$.key");
+
+        assertThat(mailpit.receivedBy("behalf.alice@example.com"))
+                .extracting(ReceivedMail::subject)
+                .contains("[" + key + "] 依頼を受け付けました: 電話で頼まれたプリンターの設定");
+        assertThat(mailpit.receivedBy("behalf.agent@example.com"))
+                .extracting(ReceivedMail::subject)
+                .noneMatch(subject -> subject.startsWith("[" + key + "] 依頼を受け付けました"));
+    }
+
+    @Test
+    @Requirement(id = "R69-0-393", value = "代理の起票で依頼者を探すと、結果は 20 件まで")
+    void aSearchForTheCustomerShowsAtMostTwentyPeople() {
+        String name = "依頼者探し" + RUNS.incrementAndGet();
+        addCustomers(name, 1, 20);
+        assertThat(readAll(get("/api/customers?text=" + name, admin), "$[*].email"))
+                .hasSize(20);
+
+        addCustomers(name, 21, 21);
+        List<String> found = readAll(get("/api/customers?text=" + name, admin), "$[*].displayName");
+        assertThat(found).hasSize(20).doesNotContain(name + " 21");
+    }
+
+    @Test
     @Requirement(id = "R69-0-57", value = "エージェントは名前かメールアドレスで有効なお客様を探せ、止めたお客様とスタッフは出ない")
     void agentsFindActiveCustomersByNameOrEmail() {
         MvcTestResult found = get("/api/customers?text=代理", agent);
@@ -148,5 +190,18 @@ class BehalfRequestApiTest extends ApiTest {
         assertThat(post("/api/services/" + itService + "/requests/on-behalf", forAgent, alice))
                 .hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get("/api/customers?text=代理", alice)).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    private void addCustomers(String name, int from, int to) {
+        jdbc.sql("""
+                        INSERT INTO users (email, display_name, role)
+                        SELECT :prefix || n || '@example.com', :name || ' ' || lpad(n::text, 2, '0'), 'CUSTOMER'
+                        FROM generate_series(:from, :to) AS n
+                        """)
+                .param("prefix", "behalf.search." + name.hashCode() + ".")
+                .param("name", name)
+                .param("from", from)
+                .param("to", to)
+                .update();
     }
 }

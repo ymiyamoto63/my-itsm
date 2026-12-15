@@ -19,6 +19,17 @@ test('picks the requirement tests that the base commit does not have', () => {
   )
 })
 
+test('leaves out new tests of behavior that the code had before the change', () => {
+  const picked = newRequirementTests(
+    [declared('R69-0-1', 'CTest#keeps'), declared('R69-1-1', 'CTest#adds'), declared('R69-0-1x', 'CTest#odd')],
+    new Set(),
+  )
+  assert.deepEqual(
+    picked.map(({ test }) => test),
+    ['CTest#adds', 'CTest#odd'],
+  )
+})
+
 test('runs the picked tests and the canary in one surefire selection', () => {
   assert.equal(surefireSelector(tests), `ATest#adds+limits,BTest#holds,${CANARY}`)
 })

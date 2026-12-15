@@ -119,6 +119,17 @@ class ApiTokenApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-402", value = "API トークンの名前は 100 文字まで")
+    void aTokenNameHasAtMostOneHundredCharacters() {
+        String longest = "名".repeat(100);
+
+        assertThat(post("/api/account/tokens", Map.of("name", longest + "名"), agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post("/api/account/tokens", Map.of("name", longest), agent)).hasStatus(HttpStatus.CREATED);
+        assertThat(readAll(get("/api/account/tokens", agent), "$[*].name")).containsExactly(longest);
+    }
+
+    @Test
     @Requirement(id = "R69-0-168", value = "API トークンの有効期間は 1〜365 日から選べ、既定は 90 日で、期限が来ると使えない")
     void aTokenLastsTheChosenNumberOfDays() {
         MvcTestResult issued = post("/api/account/tokens", Map.of("name", "30 日", "lifetimeDays", 30), agent);

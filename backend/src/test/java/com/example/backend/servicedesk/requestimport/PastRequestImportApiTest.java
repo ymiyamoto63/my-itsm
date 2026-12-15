@@ -412,6 +412,25 @@ class PastRequestImportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-394", value = "過去の依頼の取り込みは 1 回 10,000 行まで")
+    void anImportTakesAtMostTenThousandRows() {
+        String past = daysAgo(2);
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (int index = 1; index <= 10_000; index++) {
+            rows.add(row("MANY-" + index, "記録 " + index, past, ""));
+        }
+
+        assertThat(post(checkUri(), body(rows), admin))
+                .hasStatusOk()
+                .bodyJson()
+                .isLenientlyEqualTo("{\"rows\": 10000, \"imported\": false, \"problems\": []}");
+        rows.add(row("MANY-10001", "記録 10001", past, ""));
+        assertThat(post(checkUri(), body(rows), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post(importUri(), body(rows), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(countImported()).isZero();
+    }
+
+    @Test
     @Requirement(id = "R69-0-84", value = "取り込んだ問い合わせの報告者「旧システムから移行」のアカウントは、管理者もユーザーとして変えたり招待したりできない")
     void theMigrationAccountIsNotAUserAdminsManage() {
         String migration = UserId.MIGRATION_ACCOUNT.value().toString();

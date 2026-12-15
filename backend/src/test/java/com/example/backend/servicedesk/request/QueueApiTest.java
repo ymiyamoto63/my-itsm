@@ -191,6 +191,24 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-390", value = "依頼の担当者にできるのは、管理者と、そのサービスを扱うエージェントだけ")
+    void onlyAdminsAndAgentsWhoHandleTheServiceAreAssigned() {
+        String key = read(submit("PC が動かない"), "$.key");
+        signedIn("queue.outsider@example.com", "別の担当者", "AGENT");
+        String outsiderId = idOf("queue.outsider@example.com");
+        handOnlyTo(itServiceKey, List.of("queue.agent@example.com"), admin);
+
+        assertThat(update(key, "assignee", assignee(outsiderId), agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(update(key, "assignee", assignee(outsiderId), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(update(key, "assignee", assignee(aliceId), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(read(update(key, "assignee", assignee(agentId), admin), "$.assignee.id"))
+                .isEqualTo(agentId);
+        assertThat(read(update(key, "assignee", assignee(adminId), agent), "$.assignee.id"))
+                .isEqualTo(adminId);
+        assertThat(activityTypes(key, admin)).containsExactly("ASSIGNEE_CHANGED", "ASSIGNEE_CHANGED");
+    }
+
+    @Test
     void finishedRequestsLeaveTheAssigneesQueue() {
         String key = read(submit("PC が動かない"), "$.key");
         assertThat(update(key, "assignee", assignee(agentId), agent)).hasStatusOk();
