@@ -249,6 +249,43 @@ class RetentionApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-395", value = "依頼の保存期間の設定を外すと、何も消されない")
+    void withoutARetentionSettingNothingIsDeleted() {
+        String old = closed("設定を外した後の古い依頼");
+        String open = submit("設定を外した後の会社の依頼");
+        age(old, 6);
+        String oldAttachment = attach(old, 4);
+        String expired = serviceFile(31);
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Tokyo"));
+        String ended = contract(serviceIdOf(itServiceKey), today.minusYears(1), today.minusDays(200));
+        assertThat(put("/api/settings/retention", FIVE_YEARS, admin)).hasStatusOk();
+
+        assertThat(delete("/api/settings/retention", admin)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(get("/api/settings/retention", admin))
+                .bodyJson()
+                .extractingPath("$.policy")
+                .isNull();
+        int purgesBefore = readAll(
+                        get("/api/audit-log?area=USERS", admin), "$.entries[?(@.action == 'DATA_PURGED')].id")
+                .size();
+        retention.tick();
+
+        for (String kept : List.of(old, open)) {
+            assertThat(get("/api/requests/" + kept, admin)).hasStatusOk();
+        }
+        assertThat(exists("attachments", oldAttachment)).isTrue();
+        assertThat(exists("service_files", expired)).isTrue();
+        assertThat(jdbc.sql("SELECT count(*) FROM users WHERE email = :email")
+                        .param("email", email("alice"))
+                        .query(Integer.class)
+                        .single())
+                .isOne();
+        assertThat(readAll(get("/api/audit-log?area=USERS", admin), "$.entries[?(@.action == 'DATA_PURGED')].id"))
+                .hasSize(purgesBefore);
+        assertThat(delete("/api/contracts/" + ended, admin)).hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
     @Requirement(id = "R59-1-4", value = "削除の保留は、ある顧客企業か依頼のどちらか 1 つに付ける")
     void aHoldNamesExactlyOneThingThatExists() {
         assertThat(post("/api/legal-holds", Map.of(), admin)).hasStatus(HttpStatus.BAD_REQUEST);
@@ -396,13 +433,15 @@ class RetentionApiTest extends ApiTest {
                 .isOne();
     }
 
-    private void contract(String service, LocalDate startsOn, @Nullable LocalDate endsOn) {
+    private String contract(String service, LocalDate startsOn, @Nullable LocalDate endsOn) {
         Map<String, @Nullable Object> body = new HashMap<>();
         body.put("serviceId", service);
         body.put("companyId", company);
         body.put("startsOn", startsOn.toString());
         body.put("endsOn", endsOn == null ? null : endsOn.toString());
-        assertThat(post("/api/contracts", body, admin)).hasStatus(HttpStatus.CREATED);
+        MvcTestResult created = post("/api/contracts", body, admin);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        return read(created, "$.id");
     }
 
     private int dueRequests() {

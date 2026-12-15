@@ -3,11 +3,13 @@ package com.example.backend.selfservice.announcement;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.selfservice.announcement.application.AnnouncementBoard;
 import com.example.backend.selfservice.announcement.domain.AnnouncementDraft;
 import com.jayway.jsonpath.JsonPath;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -203,6 +205,24 @@ class AnnouncementApiTest extends ApiTest {
                 .contains(
                         Map.of("field", "customers", "before", "", "after", organizationName),
                         Map.of("field", "customers", "before", organizationName, "after", ""));
+    }
+
+    @Test
+    @Requirement(id = "R69-0-411", value = "1 つのお知らせの対象にできる顧客は 50 件まで")
+    void anAnnouncementNamesAtMostFiftyCustomers() {
+        String suffix = " " + UUID.randomUUID();
+        List<Map<String, String>> customers = new ArrayList<>();
+        for (int i = 0; i <= AnnouncementDraft.MAX_CUSTOMERS; i++) {
+            String id = read(post("/api/organizations", Map.of("name", "対象の組織 " + i + suffix), admin), "$.id");
+            customers.add(Map.of("kind", "ORGANIZATION", "id", id));
+        }
+        Map<String, Object> fifty = body(itServiceKey, stamp, "INFO", now, null);
+        fifty.put("customers", customers.subList(0, AnnouncementDraft.MAX_CUSTOMERS));
+        Map<String, Object> fiftyOne = body(itServiceKey, stamp, "INFO", now, null);
+        fiftyOne.put("customers", customers);
+
+        assertThat(readAll(create(fifty), "$.customers[*].id")).hasSize(AnnouncementDraft.MAX_CUSTOMERS);
+        assertThat(create(fiftyOne)).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test

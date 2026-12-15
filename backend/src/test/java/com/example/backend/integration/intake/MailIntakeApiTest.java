@@ -6,9 +6,12 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
 import com.example.backend.Requirement;
+import com.example.backend.servicedesk.request.domain.Attachment;
+import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -94,6 +97,46 @@ class MailIntakeApiTest extends ApiTest {
                 .hasStatus(HttpStatus.TOO_MANY_REQUESTS);
         assertThat(read(receive(mail(otherEmail, address, "別の人のメール", "本文")), "$.outcome"))
                 .isEqualTo("CREATED");
+    }
+
+    @Test
+    @Requirement(id = "R69-0-407", value = "メールの受け口が受け取るメールは、届けてくる IP アドレスごとに 1 時間に 3,000 通までで、超えると 429 を返す")
+    void oneAddressDeliversThreeThousandMailsAnHour() {
+        jdbc.sql("""
+                        INSERT INTO limited_attempts (kind, account, client_address, attempted_at)
+                        SELECT 'MAIL_INTAKE', 'someone-' || n || '@example.com', '127.0.0.1', :now
+                        FROM generate_series(1, 2999) AS n
+                        """).param("now", OffsetDateTime.now(time)).update();
+
+        assertThat(read(receive(mail(customerEmail, address, "3,000 通目", "本文")), "$.outcome"))
+                .isEqualTo("CREATED");
+        assertThat(receive(mail(otherEmail, address, "3,001 通目", "本文"))).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(read(receive(mail(otherEmail, address, "別の送り元", "本文"), "198.51.100.25"), "$.outcome"))
+                .isEqualTo("CREATED");
+    }
+
+    @Test
+    @Requirement(id = "R69-0-408", value = "メールで受け取った添付のうち 10 MB を超えるものは取り込まない")
+    void aMailedFileOverTenMegabytesIsLeftOut() {
+        String raw = header(customerEmail, address, "大きなファイル")
+                + "MIME-Version: 1.0\r\n"
+                + "Content-Type: multipart/mixed; boundary=outer\r\n\r\n"
+                + "--outer\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n本文\r\n"
+                + file("ten.bin", Attachment.MAX_BYTES)
+                + file("over.bin", Attachment.MAX_BYTES + 1)
+                + "--outer--\r\n";
+
+        String key = read(receive(raw), "$.request");
+
+        MvcTestResult attached = get("/api/requests/" + key + "/attachments", customer);
+        assertThat(readAll(attached, "$[*].fileName")).containsExactly("ten.bin");
+        assertThat(JsonPath.<List<Integer>>read(body(attached), "$[*].size")).containsExactly(Attachment.MAX_BYTES);
+    }
+
+    private static String file(String name, int size) {
+        return "--outer\r\nContent-Type: application/octet-stream\r\nContent-Transfer-Encoding: base64\r\n"
+                + "Content-Disposition: attachment; filename=" + name + "\r\n\r\n"
+                + Base64.getMimeEncoder().encodeToString(new byte[size]) + "\r\n";
     }
 
     @Test
@@ -758,8 +801,16 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     private MvcTestResult receive(String raw) {
+        return receive(raw, "127.0.0.1");
+    }
+
+    private MvcTestResult receive(String raw, String from) {
         return mvc.post()
                 .uri("/api/inbound-mail")
+                .with(request -> {
+                    request.setRemoteAddr(from);
+                    return request;
+                })
                 .header("Authorization", "Bearer " + INBOUND_MAIL_TOKEN)
                 .contentType("message/rfc822")
                 .content(raw.getBytes(StandardCharsets.UTF_8))
@@ -793,6 +844,6 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     private static String base64(String value) {
-        return java.util.Base64.getEncoder().encodeToString(value.getBytes(StandardCharsets.UTF_8));
+        return Base64.getEncoder().encodeToString(value.getBytes(StandardCharsets.UTF_8));
     }
 }

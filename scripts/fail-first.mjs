@@ -1,7 +1,11 @@
 export const CANARY = 'DatabaseUserTest#theApplicationConnectsAsAUserThatOwnsNothing'
 
+export const EXISTING_BEHAVIOR = /^R\d+-0-\d+$/
+
 export function newRequirementTests(declarations, baseTestMethods) {
-  return declarations.filter(({ test }) => /^\w+#\w+$/.test(test) && !baseTestMethods.has(test))
+  return declarations.filter(
+    ({ id, test }) => /^\w+#\w+$/.test(test) && !baseTestMethods.has(test) && !EXISTING_BEHAVIOR.test(id),
+  )
 }
 
 export function surefireSelector(tests) {

@@ -202,6 +202,40 @@ class RecurringWorkApiTest extends ApiTest {
         assertThat(post(uri(), daily("点検 50", idOf(memberEmail)), lead)).hasStatus(HttpStatus.CONFLICT);
     }
 
+    @Test
+    @Requirement(id = "R69-0-396", value = "定期作業を止めると依頼が作られなくなり、止めたことが監査ログに残る")
+    void aStoppedWorkRaisesNoRequestAndTheStopIsAudited() {
+        LocalDate today = LocalDate.now(TOKYO);
+        MvcTestResult added = post(uri(), daily("止める点検", idOf(memberEmail)), lead);
+        assertThat(added).hasStatus(HttpStatus.CREATED);
+        String id = read(added, "$.id");
+        jdbc.sql("UPDATE recurring_works SET next_run_at = :at::timestamptz WHERE id = :id::uuid")
+                .param("at", at(today))
+                .param("id", id)
+                .update();
+
+        Map<String, Object> stopped = daily("止める点検", idOf(memberEmail));
+        stopped.put("enabled", false);
+        assertThat(put(uri() + "/" + id, stopped, lead)).hasStatusOk();
+        clock.tick();
+        jdbc.sql("UPDATE recurring_works SET next_run_at = :at::timestamptz WHERE id = :id::uuid")
+                .param("at", at(today))
+                .param("id", id)
+                .update();
+        clock.tick();
+
+        assertThat(jdbc.sql("""
+                        SELECT count(*) FROM service_requests r JOIN services s ON s.id = r.service_id
+                        WHERE s.key = :key
+                        """).param("key", itServiceKey).query(Integer.class).single())
+                .isZero();
+        String changed = "$.entries[?(@.action == 'RECURRING_WORK_CHANGED' && @.subject == '" + itServiceKey
+                + " / 止める点検')].changes[0]";
+        MvcTestResult log = get("/api/audit-log?area=SERVICES", admin);
+        assertThat(readAll(log, changed + ".before")).singleElement().asString().doesNotContain("停止中");
+        assertThat(readAll(log, changed + ".after")).singleElement().asString().contains(" / 停止中 / ");
+    }
+
     private String typeIn(String key) {
         return read(
                 post(

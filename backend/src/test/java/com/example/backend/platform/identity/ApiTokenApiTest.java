@@ -3,6 +3,7 @@ package com.example.backend.platform.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
@@ -110,6 +111,17 @@ class ApiTokenApiTest extends ApiTest {
         }
         assertThat(post("/api/account/tokens", Map.of("name", "11 本目"), agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(get("/api/account/tokens", anonymous())).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    @Requirement(id = "R69-0-402", value = "API トークンの名前は 100 文字まで")
+    void aTokenNameHasAtMostOneHundredCharacters() {
+        String longest = "名".repeat(100);
+
+        assertThat(post("/api/account/tokens", Map.of("name", longest + "名"), agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post("/api/account/tokens", Map.of("name", longest), agent)).hasStatus(HttpStatus.CREATED);
+        assertThat(readAll(get("/api/account/tokens", agent), "$[*].name")).containsExactly(longest);
     }
 
     @Test

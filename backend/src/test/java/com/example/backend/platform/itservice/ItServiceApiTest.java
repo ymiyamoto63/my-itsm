@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.platform.itservice.domain.RequestTypeDraft;
 import com.jayway.jsonpath.JsonPath;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.Nullable;
@@ -73,6 +75,27 @@ class ItServiceApiTest extends ApiTest {
         assertThat(post("/api/services", itService("it", "x"), admin)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(post("/api/services", itService(key, "x"), admin)).hasStatus(HttpStatus.CREATED);
         assertThat(post("/api/services", itService(key, "y"), admin)).hasStatus(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    @Requirement(id = "R69-0-400", value = "サービスのキーは、英大文字で始まり英大文字と数字だけの 2 文字から 10 文字でなければ拒まれる")
+    void itServiceKeyMustBeTwoToTenUppercaseLettersOrDigitsStartingWithALetter() {
+        String stamp = "000000000" + Long.toString(System.nanoTime(), 36).toUpperCase(Locale.ROOT);
+        String longest = "L" + stamp.substring(stamp.length() - 9);
+        String shortest = unusedTwoCharacterKey();
+
+        assertThat(longest).hasSize(10);
+        assertThat(post("/api/services", itService("T", "1 文字"), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post("/api/services", itService(longest + "A", "11 文字"), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post("/api/services", itService("1" + shortest, "数字で始まる"), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post("/api/services", itService(shortest.charAt(0) + "-" + shortest.charAt(1), "記号"), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post("/api/services", itService(shortest.toLowerCase(Locale.ROOT), "小文字"), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post("/api/services", itService(shortest, "2 文字"), admin)).hasStatus(HttpStatus.CREATED);
+        assertThat(post("/api/services", itService(longest, "10 文字"), admin)).hasStatus(HttpStatus.CREATED);
     }
 
     @Test
@@ -203,6 +226,31 @@ class ItServiceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-401", value = "リクエストタイプの項目は、ほかのリクエストタイプに使い回せない")
+    void aFieldOfOneRequestTypeCannotBeUsedInAnother() {
+        String key = createItService();
+        String types = "/api/services/" + key + "/request-types";
+        MvcTestResult first =
+                post(types, requestType("アカウント申請", List.of(field(null, "理由", "LONG_TEXT", List.of()))), admin);
+        String firstId = read(first, "$.id");
+        String reasonId = read(first, "$.fields[0].id");
+        String secondId = read(
+                post(types, requestType("権限の申請", List.of(field(null, "対象", "SHORT_TEXT", List.of()))), admin), "$.id");
+
+        assertThat(post(types, requestType("パスワードの再設定", List.of(field(reasonId, "理由", "LONG_TEXT", List.of()))), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put(
+                        types + "/" + secondId,
+                        requestType("権限の申請", List.of(field(reasonId, "理由", "LONG_TEXT", List.of()))),
+                        admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(readAll(get(types + "/" + secondId, agent), "$.fields[*].label"))
+                .containsExactly("対象");
+        assertThat(readAll(get(types + "/" + firstId, agent), "$.fields[*].id")).containsExactly(reasonId);
+        assertThat(readAll(get(types, agent), "$[*].name")).containsExactly("アカウント申請", "権限の申請");
+    }
+
+    @Test
     void agentsCannotChangeRequestTypes() {
         String key = createItService();
 
@@ -315,6 +363,22 @@ class ItServiceApiTest extends ApiTest {
         String key = newKey();
         assertThat(post("/api/services", itService(key, "テスト"), admin)).hasStatus(HttpStatus.CREATED);
         return key;
+    }
+
+    private String unusedTwoCharacterKey() {
+        for (char first = 'A'; first <= 'Z'; first++) {
+            for (char second : "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ".toCharArray()) {
+                String candidate = "" + first + second;
+                boolean taken = jdbc.sql("SELECT EXISTS (SELECT 1 FROM services WHERE key = :key)")
+                        .param("key", candidate)
+                        .query(Boolean.class)
+                        .single();
+                if (!taken) {
+                    return candidate;
+                }
+            }
+        }
+        throw new IllegalStateException("every two-character key is taken");
     }
 
     private static String newKey() {

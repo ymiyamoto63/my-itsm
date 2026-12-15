@@ -6,9 +6,12 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import com.example.backend.ApiTest;
 import com.example.backend.Requirement;
+import com.example.backend.integration.assistant.application.ScreenReader;
 import com.example.backend.integration.assistant.domain.ConversationTurn;
 import com.example.backend.integration.assistant.domain.Proposal;
+import com.example.backend.integration.assistant.domain.ScreenContext;
 import com.example.backend.integration.assistant.domain.SearchResult;
+import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.itservice.domain.FieldId;
 import com.example.backend.platform.itservice.domain.FieldKind;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
@@ -20,10 +23,13 @@ import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +39,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
@@ -45,6 +54,12 @@ class AssistantApiTest extends ApiTest {
 
     @Autowired
     private ScriptedAssistantAgent agentScript;
+
+    @Autowired
+    private ScreenReader screens;
+
+    @Autowired
+    private UserDetailsService accountDetails;
 
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
@@ -369,6 +384,53 @@ class AssistantApiTest extends ApiTest {
                         .content("{\"history\": [], \"text\": \"VPN\", \"context\": null}")
                         .exchange(STREAM_WAIT))
                 .hasStatusOk();
+    }
+
+    @Test
+    @Requirement(id = "R69-0-405", value = "アシスタントへの質問に添えられる会話の履歴は 100 発言までで、超えると受け付けない")
+    void aQuestionCarriesAtMostOneHundredTurnsOfTheConversation() {
+        List<Map<String, String>> hundred = IntStream.range(0, 100)
+                .mapToObj(index -> Map.of("from", index % 2 == 0 ? "USER" : "ASSISTANT", "text", "発言 " + index))
+                .toList();
+        List<Map<String, String>> tooMany = Stream.concat(
+                        hundred.stream(), Stream.of(Map.of("from", "USER", "text", "発言 100")))
+                .toList();
+
+        assertThat(stream(Map.of("history", hundred, "text", "続き"), alice)).hasStatusOk();
+        assertThat(stream(Map.of("history", tooMany, "text", "続き"), alice)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    @Requirement(id = "R69-0-406", value = "アシスタントに見せる画面の内容は 20,000 文字まで、そのうち添付の中身は 1 つにつき 4,000 文字までで、超えた分は切り捨てる")
+    void theScreenIsCutAtTwentyThousandCharactersAndEachAttachmentAtFourThousand() {
+        List<String> files = new ArrayList<>();
+        files.add(upload("whole.txt", "text/plain", "a".repeat(ScreenReader.ATTACHMENT_LIMIT), agent));
+        for (int n = 0; n < 5; n++) {
+            time.advance(Duration.ofSeconds(1));
+            String letter = String.valueOf((char) ('b' + n));
+            files.add(
+                    upload("long" + n + ".txt", "text/plain", letter.repeat(ScreenReader.ATTACHMENT_LIMIT + 1), agent));
+        }
+        String key = submit();
+        assertThat(comment(key, INTERNAL, true, files)).hasStatus(HttpStatus.CREATED);
+
+        SignedInUser viewer =
+                (SignedInUser) accountDetails.loadUserByUsername("assistant.agent." + stamp + "@example.com");
+        String screen;
+        SecurityContextHolder.getContext()
+                .setAuthentication(
+                        UsernamePasswordAuthenticationToken.authenticated(viewer, null, viewer.getAuthorities()));
+        try {
+            screen = screens.describe(viewer.user(), new ScreenContext(ScreenContext.Kind.REQUEST, key, null));
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+
+        assertThat(screen)
+                .hasSize(ScreenReader.SCREEN_LIMIT)
+                .contains("添付 whole.txt:\n" + "a".repeat(ScreenReader.ATTACHMENT_LIMIT) + "\n\n添付 long0.txt:\n"
+                        + "b".repeat(ScreenReader.ATTACHMENT_LIMIT) + "\n\n添付 long1.txt:\n")
+                .doesNotContain("b".repeat(ScreenReader.ATTACHMENT_LIMIT + 1));
     }
 
     private MvcTestResult ask(String text, @Nullable Map<String, Object> context, RequestPostProcessor as) {
