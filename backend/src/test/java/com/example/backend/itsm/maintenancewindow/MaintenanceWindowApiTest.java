@@ -50,6 +50,7 @@ class MaintenanceWindowApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-340", value = "管理者は顧客企業ごとに、作業してよい曜日と時刻をメンテナンスの時間帯として決められ、変更は監査ログに残る")
     void anAdminKeepsTheWeeklyWindowsOfACompany() {
         assertThat(readAll(get(uri(), admin), "$.windows")).isEmpty();
 
@@ -80,6 +81,7 @@ class MaintenanceWindowApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-341", value = "メンテナンスの時間帯を扱えるのは管理者だけで、1 つの顧客企業に 14 件まで、同じ曜日と開始時刻のものは 1 つだけ")
     void onlyAdminsKeepWindowsAndEachStartsOnceADayUpToFourteen() {
         assertThat(get(uri(), agent)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(put(uri(), Map.of("windows", List.of()), agent)).hasStatus(HttpStatus.FORBIDDEN);
@@ -105,6 +107,7 @@ class MaintenanceWindowApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-342", value = "変更の依頼には、影響するサービスを契約する顧客企業のメンテナンスの時間帯を出し、日をまたぐ時間帯も含めて実施の時間帯が収まるかを示す")
     void aChangeShowsTheWindowsOfTheContractedCompaniesOfTheServicesItAffects() {
         String catalogService = createService("基幹網 " + run, "TIER_1", admin);
         String branch = read(

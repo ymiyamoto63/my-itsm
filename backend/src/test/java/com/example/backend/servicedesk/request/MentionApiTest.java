@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.Requirement;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -43,6 +44,7 @@ class MentionApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-20", value = "コメントでメンションできるのはエージェントと管理者の 20 人までで、メンションされた人には書いた本人を除き、本文と依頼へのリンク付きのメールが届く")
     void aMentionedAgentIsToldAndTheNoteKeepsWhoWasMentioned() {
         String key = submit();
         String adminId = idOf(email("admin"));
@@ -65,6 +67,7 @@ class MentionApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-20")
     void onlyStaffCanBeMentionedAndOnlyAFew() {
         String key = submit();
 

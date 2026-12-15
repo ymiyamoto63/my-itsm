@@ -36,6 +36,7 @@ class ChangeRecordApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-332")
     void agentsRecordTheKindOfAChangeAndHowToRollItBack() {
         assertThat(get(recordOf(change), agent)).bodyJson().isStrictlyEqualTo("""
                 {"type": "NORMAL", "plan": null, "rollbackPlan": "", "review": null}""");
@@ -81,6 +82,7 @@ class ChangeRecordApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-333", value = "解決にした変更には、実施後のレビューとして結果 (成功・一部失敗・失敗) と振り返りを残せ、成功でなければ振り返りが要る")
     void aResolvedChangeIsReviewedWithItsResult() {
         assertThat(put(recordOf(change), Map.of("type", "NORMAL", "rollbackPlan", "前の版に戻す"), agent))
                 .hasStatusOk();
@@ -109,6 +111,7 @@ class ChangeRecordApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-333")
     void aReviewAloneStartsTheRecord() {
         assertThat(transition(change, "RESOLVED", agent)).hasStatusOk();
 
@@ -120,6 +123,7 @@ class ChangeRecordApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-332", value = "標準変更のリクエストタイプの変更だけが種類「標準」になり、承認を待たずに対応中から始まる")
     void aStandardChangeIsApprovedBeforehand() {
         askForApprovalOnArrival(itServiceKey, List.of("change.admin@example.com"), admin);
         String standardType = type("証明書の更新", "CHANGE", true);
@@ -164,6 +168,7 @@ class ChangeRecordApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-332")
     void onlyAChangeRequestTypeIsAStandardChange() {
         assertThat(post(typesPath(), typeBody("相談", "SERVICE_REQUEST", true), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
@@ -173,6 +178,7 @@ class ChangeRecordApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-334", value = "変更の記録はスタッフだけが扱え、変更でない依頼には無い")
     void onlyStaffRecordChangesAndOnlyChangesHaveARecord() {
         String incident = submit(type("障害", "INCIDENT", false));
         Map<String, Object> record = Map.of("type", "NORMAL", "rollbackPlan", "");

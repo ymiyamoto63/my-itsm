@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 class DepartmentDraftTest {
 
     @Test
+    @Requirement(id = "R69-0-139")
     void aDepartmentHasAtMostFiveHundredMembers() {
         assertThat(new DepartmentDraft("回線部", null, members(DepartmentDraft.MAX_MEMBERS)).members())
                 .hasSize(DepartmentDraft.MAX_MEMBERS);

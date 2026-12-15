@@ -50,6 +50,7 @@ class AnnouncementApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-355")
     void theStatusPageShowsAnItServiceAboutThisSystemOnlyWhileItHasAnAnnouncement() {
         String keys = "$.services[*].itServiceKey";
 
@@ -61,6 +62,7 @@ class AnnouncementApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-353", value = "お客様には、期間の間だけ、ヘルプセンター全体のお知らせと使えるサービスのお知らせが出る")
     void customersSeeTheAnnouncementsShownNowForTheHelpCenterAndTheirItService() {
         create(body(null, stamp + " 全体", "OUTAGE", now.minus(1, ChronoUnit.HOURS), null));
         create(body(
@@ -88,6 +90,7 @@ class AnnouncementApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-353")
     void customersDoNotSeeTheAnnouncementsOfAItServiceTheyCannotUse() {
         signedIn("news.bob@example.com", "ボブ", "CUSTOMER");
         openPortalOnlyTo(otherKey, List.of("news.bob@example.com"), List.of(), admin);
@@ -100,6 +103,9 @@ class AnnouncementApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(
+            id = "R69-0-355",
+            value = "稼働状況は、使えるサービスごとに、出ているお知らせからいまの状態 (正常・メンテナンス中・障害) と 30 日以内の障害とメンテナンスの予定を出し、障害から順に並べる")
     void theStatusPageShowsTheConditionAndTheComingWorkOfTheItServicesTheViewerCanUse() {
         create(body(null, stamp + " 全体", "INFO", now.minus(1, ChronoUnit.HOURS), null));
         create(body(itServiceKey, stamp + " 作業中", "MAINTENANCE", now.minus(1, ChronoUnit.MINUTES), null));
@@ -129,6 +135,7 @@ class AnnouncementApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-355")
     void theStatusPageLeavesOutTheItServicesTheViewerCannotUse() {
         signedIn("news.bob@example.com", "ボブ", "CUSTOMER");
         openPortalOnlyTo(itServiceKey, List.of("news.alice@example.com"), List.of(), admin);
@@ -146,6 +153,7 @@ class AnnouncementApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-354", value = "見せる顧客を選んだサービスのお知らせは、その顧客企業か組織のお客様にだけ出て、選べるのは存在する顧客だけ")
     void anAnnouncementNamingCustomersIsShownOnlyToTheirMembers() {
         RequestPostProcessor bob = signedIn("news.bob@example.com", "ボブ", "CUSTOMER");
         String suffix = " " + UUID.randomUUID();
@@ -176,6 +184,7 @@ class AnnouncementApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-354")
     void theCustomersOfAnAnnouncementAreChecked() {
         Map<String, Object> unknown = body(itServiceKey, stamp, "OUTAGE", now, null);
         unknown.put(
@@ -226,6 +235,7 @@ class AnnouncementApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-356", value = "管理者はお知らせを作り、変え、消せ、その変更は監査ログに残る")
     void adminsChangeAndDeleteAnnouncementsAndTheChangesAreAudited() {
         Instant start = Instant.parse("2026-12-01T00:00:00Z");
         String id = read(create(body(null, stamp, "MAINTENANCE", start, null)), "$.id");
@@ -271,6 +281,7 @@ class AnnouncementApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-357", value = "お知らせの件名は 100 文字、本文は 2000 文字までで、終わりは始まりより後にし、お知らせは全部で 200 件まで")
     void announcementsAreChecked() {
         assertThat(create(body(null, "", "INFO", now, null))).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(create(body(null, "あ".repeat(AnnouncementDraft.TITLE_LIMIT + 1), "INFO", now, null)))
@@ -289,6 +300,7 @@ class AnnouncementApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-357")
     void thereAreAtMostTwoHundredAnnouncements() {
         int existing = jdbc.sql("SELECT count(*) FROM announcements")
                 .query(Integer.class)

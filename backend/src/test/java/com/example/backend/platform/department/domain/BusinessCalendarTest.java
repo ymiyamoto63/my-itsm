@@ -3,6 +3,7 @@ package com.example.backend.platform.department.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.time.DayOfWeek;
 import java.time.Duration;
@@ -22,6 +23,7 @@ class BusinessCalendarTest {
     private static final WorkingDay FRIDAY = day(DayOfWeek.FRIDAY, 10, 17);
 
     @Test
+    @Requirement(id = "R69-0-146")
     void standardIsWeekdaysNineToSixInTokyo() {
         assertThat(BusinessCalendar.standard().zone()).isEqualTo(TOKYO);
         assertThat(BusinessCalendar.standard().workingDays())
@@ -46,12 +48,14 @@ class BusinessCalendarTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-147")
     void needsAWorkingDay() {
         assertThatThrownBy(() -> new BusinessCalendar(TOKYO, List.of(), List.of()))
                 .isInstanceOf(InvalidInputException.class);
     }
 
     @Test
+    @Requirement(id = "R69-0-147")
     void dayAndHolidayAppearOnce() {
         Holiday holiday = new Holiday(LocalDate.of(2026, 12, 25), "休み");
 
@@ -63,6 +67,7 @@ class BusinessCalendarTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-147")
     void holdsUpToFourHundredHolidays() {
         assertThat(new BusinessCalendar(TOKYO, List.of(MONDAY), holidays(BusinessCalendar.MAX_HOLIDAYS)).holidays())
                 .hasSize(BusinessCalendar.MAX_HOLIDAYS);
@@ -72,6 +77,7 @@ class BusinessCalendarTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-147")
     void workingHoursStartBeforeTheyEnd() {
         assertThat(new WorkingDay(DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(9, 1)).end())
                 .isEqualTo(LocalTime.of(9, 1));
@@ -80,6 +86,7 @@ class BusinessCalendarTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-147")
     void holidayNeedsAName() {
         assertThat(new Holiday(LocalDate.of(2026, 12, 25), " 休み ").name()).isEqualTo("休み");
         assertThatThrownBy(() -> new Holiday(LocalDate.of(2026, 12, 25), " "))
@@ -87,6 +94,7 @@ class BusinessCalendarTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-147")
     void acceptsOnlyNamedTimeZones() {
         assertThat(BusinessCalendar.zoneNamed("Europe/London")).isEqualTo(ZoneId.of("Europe/London"));
         assertThatThrownBy(() -> BusinessCalendar.zoneNamed("+09:00")).isInstanceOf(InvalidInputException.class);
@@ -94,6 +102,7 @@ class BusinessCalendarTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-149", value = "2 つの時刻の間の営業時間は、主管部のタイムゾーンで営業時間に入る分だけを数え、営業時間の無い曜日と休日を数えない")
     void countsOnlyTheWorkingHoursBetweenTwoInstants() {
         BusinessCalendar calendar = BusinessCalendar.standard();
 
@@ -108,6 +117,7 @@ class BusinessCalendarTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-149")
     void skipsClosedDaysAndHolidays() {
         Holiday monday = new Holiday(LocalDate.of(2026, 12, 7), "休み");
         BusinessCalendar calendar =
@@ -121,6 +131,7 @@ class BusinessCalendarTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-149")
     void nothingPassesWhenTheEndIsNotAfterTheStart() {
         BusinessCalendar calendar = BusinessCalendar.standard();
 
@@ -131,6 +142,7 @@ class BusinessCalendarTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-149")
     void readsWorkingHoursInTheCalendarsZone() {
         BusinessCalendar london = new BusinessCalendar(
                 ZoneId.of("Europe/London"), BusinessCalendar.standard().workingDays(), List.of());
@@ -151,6 +163,7 @@ class BusinessCalendarTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-150", value = "何営業日か後は、営業時間の無い曜日と休日を飛ばして数えた営業日の始業の時刻になる")
     void theWorkingDayAfterSkipsDaysOffAndHolidaysAndOpensOnTime() {
         BusinessCalendar calendar = new BusinessCalendar(
                 TOKYO, List.of(MONDAY, FRIDAY), List.of(new Holiday(LocalDate.of(2026, 12, 14), "休み")));

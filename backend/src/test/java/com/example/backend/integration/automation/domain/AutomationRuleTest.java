@@ -3,6 +3,7 @@ package com.example.backend.integration.automation.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
@@ -45,6 +46,7 @@ class AutomationRuleTest {
     private static final List<RuleAction> COMMENT = List.of(new RuleAction.Comment("受付", false));
 
     @Test
+    @Requirement(id = "R69-0-231")
     void peopleChangingRequestsOrCommentingSetOffRules() {
         assertThat(Trigger.of(activity(AGENT, statusChange()), REPORTER)).containsExactly(Trigger.STATUS_CHANGED);
         assertThat(Trigger.of(activity(REPORTER, statusChange()), REPORTER)).containsExactly(Trigger.STATUS_CHANGED);
@@ -56,6 +58,7 @@ class AutomationRuleTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-231")
     void aPublicReplyFromTheReporterIsAlsoACustomerReply() {
         assertThat(Trigger.of(activity(REPORTER, new ActivityChange.Commented("返信", false)), REPORTER))
                 .containsExactly(Trigger.CUSTOMER_REPLIED, Trigger.COMMENT_ADDED);
@@ -66,6 +69,7 @@ class AutomationRuleTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-232")
     void otherChangesAndEverythingRulesDoSetOffNothing() {
         assertThat(Trigger.of(
                         activity(AGENT, new ActivityChange.ApprovalDecided(ApprovalDecision.APPROVED, null)), REPORTER))
@@ -76,11 +80,13 @@ class AutomationRuleTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-231")
     void emptyConditionsMatchEveryRequest() {
         assertThat(ANY.matches(request(null, Priority.LOWEST))).isTrue();
     }
 
     @Test
+    @Requirement(id = "R69-0-231")
     void everyNamedConditionMustMatch() {
         Conditions conditions = conditions(Set.of(TYPE), Set.of(Priority.HIGH), Set.of(IN_PROGRESS.id()));
 
@@ -99,6 +105,7 @@ class AutomationRuleTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-231")
     void workCategoriesLabelsAndTheAssigneeNarrowTheRequests() {
         ServiceRequest unassigned = request(TYPE, Priority.HIGH);
         ServiceRequest assigned = withAssignee(unassigned);
@@ -140,6 +147,7 @@ class AutomationRuleTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-231")
     void enabledRulesFireOnTheirOwnTriggerWhenTheConditionsMatch() {
         ServiceRequest request = request(TYPE, Priority.HIGH);
         AutomationRule rule = rule(true, ANY);
@@ -153,6 +161,7 @@ class AutomationRuleTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-230")
     void draftsNeedANameAndOneToFiveActions() {
         assertThat(new RuleDraft(" 受付 ", true, Trigger.REQUEST_CREATED, null, ANY, COMMENT).name())
                 .isEqualTo("受付");
@@ -176,6 +185,7 @@ class AutomationRuleTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-234")
     void onlyTimedTriggersWaitAndSlaRulesWaitInPlainTime() {
         Delay hour = new Delay.Elapsed(Duration.ofHours(1));
         Delay days = new Delay.BusinessDays(5);
@@ -204,6 +214,7 @@ class AutomationRuleTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-237")
     void slaRulesAreDueWhenARunningClockHasNoMoreThanTheirDelayLeft() {
         AutomationRule rule = new AutomationRule(
                 new RuleId(UUID.randomUUID()),
@@ -226,6 +237,7 @@ class AutomationRuleTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-239")
     void mailsNameAnAddressOnlyWhenTheyGoToOne() {
         EmailAddress team = new EmailAddress("team@example.com");
         assertThat(new RuleAction.Notify(RuleAction.Recipient.ADDRESS, team, " 件名 ", " 本文 "))
@@ -243,6 +255,7 @@ class AutomationRuleTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-239")
     void webhooksCallAbsoluteHttpUrlsOfAtMostTwoThousandCharacters() {
         assertThat(new RuleAction.CallWebhook(URI.create("https://hooks.example.com/a")).url())
                 .hasToString("https://hooks.example.com/a");

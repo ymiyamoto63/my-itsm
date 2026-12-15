@@ -3,6 +3,7 @@ package com.example.backend.configuration.contract;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.jayway.jsonpath.JsonPath;
 import java.util.HashMap;
 import java.util.List;
@@ -40,6 +41,7 @@ class ContractApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-312")
     void adminsContractServicesWithCompaniesAndTheirOrganizations() {
         MvcTestResult created = create(contract("companyId", company, "2026-04-01", null));
         assertThat(created).hasStatus(HttpStatus.CREATED);
@@ -68,6 +70,7 @@ class ContractApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-313", value = "お客様は自分に効く契約を、プランとオプションとともに見られる")
     void customersSeeOnlyTheContractsThatApplyToThem() {
         String tokyo =
                 read(post("/api/organizations", Map.of("name", stamp + " 東京支店", "companyId", company), admin), "$.id");
@@ -88,6 +91,7 @@ class ContractApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-312")
     void theContractPeriodChangesAndContractsCanBeDeleted() {
         String id = read(create(contract("companyId", company, "2026-04-01", null)), "$.id");
 
@@ -108,6 +112,7 @@ class ContractApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-312", value = "契約は 1 つのサービスと、顧客企業か組織のどちらか 1 つとの間で、開始日と省ける終了日で結び、終了日は開始日より前にできない")
     void aContractNamesOneKnownPartyAndAKnownService() {
         Map<String, Object> both = contract("companyId", company, "2026-04-01", null);
         both.put("organizationId", branch);
@@ -131,6 +136,7 @@ class ContractApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-314", value = "組織を消すと、その組織の契約も無くなる")
     void contractsGoAwayWithTheirParty() {
         create(contract("organizationId", branch, "2026-04-01", null));
         String companyContract = read(create(contract("companyId", company, "2026-04-01", null)), "$.id");
@@ -159,6 +165,7 @@ class ContractApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-315", value = "契約の作成、期間・プラン・オプションの変更、削除は監査ログに残る")
     void contractChangesAreAudited() {
         String id = read(create(contract("companyId", company, "2026-04-01", null)), "$.id");
         put("/api/contracts/" + id, Map.of("startsOn", "2026-04-01", "endsOn", "2026-09-30"), admin);

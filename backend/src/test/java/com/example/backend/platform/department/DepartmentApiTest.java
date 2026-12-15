@@ -3,6 +3,7 @@ package com.example.backend.platform.department;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.jayway.jsonpath.JsonPath;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +37,7 @@ class DepartmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-137", value = "管理者は主管部を作り、名前と所属者のロールを変え、消せて、スタッフは主管部を見られる")
     void adminsKeepDepartmentsWithMembersInRoles() {
         String agentId = idOf("department.agent@example.com");
         MvcTestResult created = save(null, " ネットワーク部 " + run, List.of(member(agentId, "CONTRACT")), admin);
@@ -63,6 +65,7 @@ class DepartmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-142", value = "主管部の作成・変更・削除は、ロールごとの所属者の変化とともに監査ログに残る")
     void changesToDepartmentsAreRecordedWithTheMembersOfEachRole() {
         String agentId = idOf("department.agent@example.com");
         String leadId = idOf("department.lead@example.com");
@@ -100,6 +103,7 @@ class DepartmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-139")
     void customersCannotJoinADepartmentLater() {
         String id = read(save(null, "あとから " + run, List.of(), admin), "$.id");
         assertThat(save(id, "あとから " + run, List.of(member(idOf("department.customer@example.com"), "REGULAR")), admin))
@@ -107,6 +111,7 @@ class DepartmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-179", value = "無い主管部を選んだサービスは作れない")
     void itServicesNeedADepartmentThatExists() {
         assertThat(post(
                         "/api/services",
@@ -128,6 +133,7 @@ class DepartmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-138", value = "主管部の責任者は自部門の所属者とロールを変えられるが、主管部の名前の変更、作成と削除、ほかの主管部の変更は管理者だけ")
     void leadsChangeTheMembersOfTheirOwnDepartmentOnly() {
         String leadId = idOf("department.lead@example.com");
         String agentId = idOf("department.agent@example.com");
@@ -145,6 +151,7 @@ class DepartmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-139", value = "主管部の所属者はスタッフだけで、同じ人は 1 回だけ、500 人まで並び、主管部の名前は重ならない")
     void membersAreStaffListedOnce() {
         String agentId = idOf("department.agent@example.com");
         assertThat(save(null, "部 " + run, List.of(member(idOf("department.customer@example.com"), "REGULAR")), admin))
@@ -158,6 +165,7 @@ class DepartmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-140", value = "所属者に加わったエージェントはその主管部のサービスを扱えるようになり、サービスのある主管部は消せない")
     void onlyMembersOfTheDepartmentHandleItsItServices() {
         String owning = read(save(null, "担当の部 " + run, List.of(), admin), "$.id");
         String key = "DP" + run;
@@ -179,6 +187,7 @@ class DepartmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-141", value = "システム管理部は「管理者」と「社員」だけを持ち、その管理者がアプリ全体の管理者になり、管理者は 1 人以上要り、消せない")
     void theLeadsOfTheSystemDepartmentAreTheAdmins() {
         String system = readAll(get("/api/departments", admin), "$[?(@.administersSystem == true)].id")
                 .getFirst();
@@ -240,6 +249,7 @@ class DepartmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-143", value = "管理者とその主管部の責任者は、主管部のポータルの URL を 1 つ登録して外せ、スタッフはそれを見られる")
     void adminsAndLeadsOfTheDepartmentKeepOnePortalUrl() {
         String leadId = idOf("department.lead@example.com");
         String agentId = idOf("department.agent@example.com");
@@ -278,6 +288,7 @@ class DepartmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-145", value = "お客様には、使えるサービスの主管部のポータルの URL だけを見せ、主管部そのものは見せない")
     void customersOfAServiceSeeOnlyThePortalUrlOfItsDepartment() {
         String name = "お客様のポータル " + run;
         String owning = read(save(null, name, List.of(), admin), "$.id");
@@ -311,6 +322,7 @@ class DepartmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-144", value = "主管部のポータルの URL は 2000 文字までの、ホストのある http か https のアドレスで、ユーザー名とパスワードを含められない")
     void portalUrlsAreWebAddresses() {
         String name = "検証の部 " + run;
         String id = read(save(null, name, List.of(), admin), "$.id");
@@ -334,6 +346,7 @@ class DepartmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-146", value = "新しい主管部の営業時間は東京の平日 9 時から 18 時で休日が無く、タイムゾーン・曜日ごとの時間・休日を丸ごと置き換えられる")
     void newDepartmentGetsTheDefaultCalendar() {
         assertThat(get("/api/departments/" + createDepartment() + "/calendar", admin))
                 .hasStatusOk()
@@ -351,6 +364,7 @@ class DepartmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-146")
     void adminReplacesTheCalendar() {
         String uri = "/api/departments/" + createDepartment() + "/calendar";
         Map<String, Object> calendar = Map.of(
@@ -372,6 +386,7 @@ class DepartmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-147", value = "営業時間には名前のあるタイムゾーンと 1 日以上の営業日が要り、始まりは終わりより前で、曜日と休日は重ならず、休日は名前付きで 400 日まで")
     void invalidCalendarsAreRejected() {
         String uri = "/api/departments/" + createDepartment() + "/calendar";
         List<Object> monday = List.of(workingDay("MONDAY", "09:00", "18:00"));
@@ -388,6 +403,7 @@ class DepartmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-148")
     void staffSeeTheCalendarAndOnlyAdminsAndLeadsChangeIt() {
         String uri = "/api/departments/" + createDepartment() + "/calendar";
 

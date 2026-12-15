@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.task;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.servicedesk.task.application.TaskBoard;
 import java.util.HashMap;
 import java.util.List;
@@ -40,6 +41,7 @@ class TaskApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-121", value = "エージェントは依頼の作業をタスクに分けてチームと担当者に任せ、未着手・作業中・完了と進め、消せる")
     void agentsSplitARequestIntoTasksForTeams() {
         String key = submit(itServiceKey, typeId, alice);
 
@@ -80,6 +82,7 @@ class TaskApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-122", value = "タスクの題名は 200 文字までで、チームはその依頼のサービスのチーム、新しく選ぶ担当者はその依頼を扱えるエージェントに限る")
     void aTaskGoesToATeamAndAnAgentOfTheRequest() {
         String key = submit(itServiceKey, typeId, alice);
         String elsewhere = "TKX" + run;
@@ -106,6 +109,7 @@ class TaskApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-122")
     void aTaskCanBeFinishedAfterItsAssigneeLeavesTheItService() {
         String key = submit(itServiceKey, typeId, alice);
         String taro = idOf("task.network@example.com");
@@ -122,6 +126,7 @@ class TaskApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-123", value = "1 つの依頼のタスクは 50 件まで")
     void aRequestHoldsALimitedNumberOfTasks() {
         String key = submit(itServiceKey, typeId, alice);
         for (int i = 1; i < TaskBoard.MAX_PER_REQUEST; i++) {
@@ -137,6 +142,7 @@ class TaskApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-124", value = "タスクはその依頼を扱うスタッフだけが見て変えられ、お客様には見えない")
     void onlyStaffWhoHandleTheRequestSeeItsTasks() {
         String key = submit(itServiceKey, typeId, alice);
         String task = read(add(key, "回線", network, null, agent), "$.id");
@@ -162,6 +168,7 @@ class TaskApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-125", value = "スタッフは自分が担当のタスク、自分のチームのタスク、完了したタスクの一覧を見られる")
     void staffSeeTheirOwnTasksAndTheirTeamsTasks() {
         String member = "task.member." + run + "@example.com";
         RequestPostProcessor teamMember = signedIn(member, "チームの " + run, "AGENT");
@@ -198,6 +205,7 @@ class TaskApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-126", value = "タスクの担当者になった人にはメールで知らせ、自分で担当者になったときは知らせない")
     void theAssigneeHearsOfANewTaskUnlessTheyTookItThemselves() {
         String assignee = "task.mail." + run + "@example.com";
         RequestPostProcessor them = signedIn(assignee, "通知の " + run, "AGENT");

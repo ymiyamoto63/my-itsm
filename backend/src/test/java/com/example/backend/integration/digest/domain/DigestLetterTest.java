@@ -2,6 +2,7 @@ package com.example.backend.integration.digest.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import java.net.URI;
 import java.time.LocalDate;
@@ -22,6 +23,7 @@ class DigestLetterTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-240", value = "毎朝のまとめは欄ごとに 30 件まで載せ、残りは件数だけを書き、該当する依頼の無い欄は載せない")
     void aLetterListsOnlyFilledSectionsAndCountsTheLinesItLeavesOut() {
         List<DigestLine> many = IntStream.rangeClosed(1, DigestSection.SHOWN_LINES + 2)
                 .mapToObj(number -> new DigestLine(RequestKey.parse("NET-" + number), "依頼 " + number, SlaMark.NONE))
@@ -50,6 +52,7 @@ class DigestLetterTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-240")
     void aSectionThatFitsHasNoRemainder() {
         List<DigestLine> exactly = IntStream.rangeClosed(1, DigestSection.SHOWN_LINES)
                 .mapToObj(number -> new DigestLine(RequestKey.parse("NET-" + number), "依頼", SlaMark.AT_RISK))

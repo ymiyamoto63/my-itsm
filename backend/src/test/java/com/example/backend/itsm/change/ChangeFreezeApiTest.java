@@ -3,6 +3,7 @@ package com.example.backend.itsm.change;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.jayway.jsonpath.JsonPath;
 import java.time.Duration;
 import java.time.Instant;
@@ -34,6 +35,9 @@ class ChangeFreezeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(
+            id = "R69-0-339",
+            value = "変更の凍結期間は管理者だけが、100 文字までの名前と 92 日までの長さで足して消せ、スタッフは期間に重なる凍結期間を見られ、足し消しは監査ログに残る")
     void anAdminAddsAFreezeThatStaffSeeInTheRangeItOverlaps() {
         String name = "年末年始 " + UUID.randomUUID();
         String id = read(post("/api/change-freezes", freeze(name, base, base.plus(Duration.ofDays(7))), admin), "$.id");
@@ -70,6 +74,7 @@ class ChangeFreezeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-339")
     void onlyAdminsAddOrRemoveAndOnlyStaffSeeFreezes() {
         Map<String, Object> freeze = freeze("凍結", base, base.plus(Duration.ofDays(1)));
         assertThat(post("/api/change-freezes", freeze, agent)).hasStatus(HttpStatus.FORBIDDEN);
@@ -80,6 +85,7 @@ class ChangeFreezeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-339")
     void aFreezeIsNamedAndLastsUpToNinetyTwoDays() {
         Instant end = base.plus(Duration.ofDays(1));
         assertThat(post("/api/change-freezes", freeze(" ", base, end), admin)).hasStatus(HttpStatus.BAD_REQUEST);

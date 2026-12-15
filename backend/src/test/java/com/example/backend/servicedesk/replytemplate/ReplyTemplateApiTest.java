@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.replytemplate;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.servicedesk.replytemplate.application.ReplyTemplateLibrary;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +41,7 @@ class ReplyTemplateApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-70", value = "エージェントはサービスごとに返信のテンプレートを作り・変え・消せ、名前の順に並び、同じサービスで名前は重ならない")
     void agentsKeepTemplatesSortedByNameAndChangeThem() {
         String later = read(create("パスワード", "再設定のリンクを送りました。"), "$.id");
         assertThat(create(" VPN ", "  接続の手順です。  "))
@@ -66,6 +68,7 @@ class ReplyTemplateApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-71", value = "返信のテンプレートは、それを持つサービスからしか変えることも消すこともできない")
     void aTemplateIsChangedOnlyThroughItsOwnItService() {
         String vpn = read(create("VPN", "接続の手順です。"), "$.id");
         String otherKey = itServiceKey + "X";
@@ -79,6 +82,7 @@ class ReplyTemplateApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-72", value = "返信のテンプレートの {報告者}・{担当者}・{自分}・{依頼番号}・{件名} は、貼り付ける依頼の値に置き換わる")
     void aTemplateFillsInTheRequestItIsUsedFor() {
         create("お礼", "{報告者} 様\n{依頼番号}「{件名}」を{担当者}が受け付けました。{自分} {不明}");
         String key = submit("VPN に {自分} で繋がらない");
@@ -101,6 +105,7 @@ class ReplyTemplateApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-73", value = "返信のテンプレートは名前 100 文字・本文 10,000 文字までで、スタッフだけが使える")
     void templatesHaveLimitsAndAreOnlyForStaff() {
         assertThat(create("", "本文")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(create("名前", " ")).hasStatus(HttpStatus.BAD_REQUEST);
@@ -118,6 +123,7 @@ class ReplyTemplateApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-74", value = "1 つのサービスの返信のテンプレートは 200 件まで")
     void aItServiceHoldsALimitedNumberOfTemplates() {
         for (int i = 1; i < ReplyTemplateLibrary.MAX_TEMPLATES; i++) {
             jdbc.sql("""

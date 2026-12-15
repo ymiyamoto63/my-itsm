@@ -42,6 +42,7 @@ class AssetApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-301", value = "資産の種類と属性は管理者だけが決め、スタッフは種類の一覧を見られ、お客様は見られない")
     void adminsDefineAssetTypesThatStaffCanRead() {
         String uri = "/api/asset-types/" + laptops;
 
@@ -62,6 +63,7 @@ class AssetApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-303", value = "スタッフは資産を種類・名前・使う人・属性とともに登録し、変え、消せ、お客様はできない")
     void agentsRecordAssetsWithTheirUserAndAttributes() {
         MvcTestResult created = createAsset(laptops, "PC-001", aliceEmail, Map.of("シリアル番号", "SN-1", "OS", ""));
 
@@ -102,6 +104,7 @@ class AssetApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-304", value = "スタッフは資産を、名前・使う人・属性の値の言葉と種類で探せる")
     void agentsFindAssetsByNameUserOrAttribute() {
         String phones = createType("スマートフォン " + run, List.of("電話番号"));
         String laptop = read(createAsset(laptops, "検索用 PC " + run, aliceEmail, Map.of()), "$.id");
@@ -115,6 +118,7 @@ class AssetApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-305", value = "資産の名前は、同じ資産の顧客の中 (顧客の無い資産どうしも) で、大文字と小文字を区別せずに重ならない")
     void assetNamesAreUniqueWithinEachCustomer() {
         String first = read(post("/api/organizations", Map.of("name", "資産の組織 1-" + run), admin), "$.id");
         String second = read(post("/api/organizations", Map.of("name", "資産の組織 2-" + run), admin), "$.id");
@@ -142,6 +146,7 @@ class AssetApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-306")
     void anOrganizationWithAssetsIsKeptUntilTheAssetsAreGone() {
         String organization = read(post("/api/organizations", Map.of("name", "資産の持ち主 " + run), admin), "$.id");
         String router = read(post("/api/assets", customerAsset("ルーター " + run, organization), agent), "$.id");
@@ -154,6 +159,7 @@ class AssetApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-306", value = "資産のある種類と組織は、その資産が無くなるまで消せない")
     void aTypeWithAssetsCannotBeDeleted() {
         String id = read(createAsset(laptops, "PC-100", null, Map.of()), "$.id");
 
@@ -164,6 +170,7 @@ class AssetApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-379", value = "スタッフは依頼に資産を 20 件まで結び付け、資産からそれを使う依頼を見られる")
     void agentsTieAssetsToRequestsAndSeeTheRequestsOfAnAsset() {
         String first = read(createAsset(laptops, "PC-200", aliceEmail, Map.of()), "$.id");
         String second = read(createAsset(laptops, "PC-201", null, Map.of()), "$.id");
@@ -197,6 +204,7 @@ class AssetApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-379")
     void aRequestUsesAtMostTwentyAssets() {
         List<String> twenty = IntStream.range(0, 20)
                 .mapToObj(index -> read(createAsset(laptops, "台数 " + index, null, Map.of()), "$.id"))
@@ -227,6 +235,7 @@ class AssetApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-380", value = "お客様は依頼の資産を変えられず、資産を使う依頼も見られない")
     void customersCannotChangeTheAssetsOfARequestNorSeeTheRequestsOfAnAsset() {
         String asset = read(createAsset(laptops, "PC-300", aliceEmail, Map.of()), "$.id");
         String request = submitRequest();

@@ -72,12 +72,20 @@ class JdbcRequestActivities implements RequestActivities {
     public Activity record(RequestId request, Actor actor, ActivityChange change) {
         Row row = toRow(change);
         Map.Entry<UUID, OffsetDateTime> recorded = jdbc.sql("""
-                        INSERT INTO request_activity
-                            (request_id, actor_id, rule_name, mail_copy, kind, from_value, to_value, from_name, to_name,
-                             from_user_id, to_user_id, body, internal, reply_review, reviewer_id, decline_reason)
-                        VALUES (:request, :actor, :rule, :mailCopy, :kind, :from, :to, :fromName, :toName,
-                                :fromUser, :toUser, :body, :internal, :review, :reviewer, :declineReason)
-                        RETURNING id, created_at
+                        WITH activity AS (
+                            INSERT INTO request_activity
+                                (request_id, actor_id, rule_name, mail_copy, kind, from_value, to_value, from_name, to_name,
+                                 from_user_id, to_user_id)
+                            VALUES (:request, :actor, :rule, :mailCopy, :kind, :from, :to, :fromName, :toName,
+                                    :fromUser, :toUser)
+                            RETURNING id, kind, created_at),
+                        comment AS (
+                            INSERT INTO request_comments
+                                (activity_id, kind, body, internal, reply_review, reviewer_id, decline_reason)
+                            SELECT id, kind, :body, :internal, :review, :reviewer, :declineReason
+                            FROM activity
+                            WHERE kind = 'COMMENTED')
+                        SELECT id, created_at FROM activity
                         """)
                 .param("request", request.value())
                 .param(
@@ -96,7 +104,7 @@ class JdbcRequestActivities implements RequestActivities {
                 .param("toName", row.toName())
                 .param("fromUser", row.fromUser(), Types.OTHER)
                 .param("toUser", row.toUser(), Types.OTHER)
-                .param("body", row.body())
+                .param("body", row.body(), Types.VARCHAR)
                 .param("internal", row.internal())
                 .param("review", stateOf(row.review()), Types.VARCHAR)
                 .param("reviewer", reviewerOf(row.review()), Types.OTHER)
@@ -174,16 +182,17 @@ class JdbcRequestActivities implements RequestActivities {
                         Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
         return jdbc
                 .sql("""
-                        SELECT a.id, a.request_id, a.kind, a.from_value, a.to_value, a.from_name AS from_status, a.to_name AS to_status, a.body, a.internal, a.edited_at, a.deleted, a.created_at,
-                               a.reply_review, a.reviewer_id, reviewer.display_name AS reviewer_name, a.decline_reason,
+                        SELECT a.id, a.request_id, a.kind, a.from_value, a.to_value, a.from_name AS from_status, a.to_name AS to_status, c.body, c.internal, c.edited_at, c.deleted, a.created_at,
+                               c.reply_review, c.reviewer_id, reviewer.display_name AS reviewer_name, c.decline_reason,
                                a.actor_id, actor.display_name AS actor_name, actor.role AS actor_role, a.rule_name, a.mail_copy,
                                a.from_user_id, from_user.display_name AS from_name,
                                a.to_user_id, to_user.display_name AS to_name
                         FROM request_activity a
+                        LEFT JOIN request_comments c ON c.activity_id = a.id
                         LEFT JOIN users actor ON actor.id = a.actor_id
                         LEFT JOIN users from_user ON from_user.id = a.from_user_id
                         LEFT JOIN users to_user ON to_user.id = a.to_user_id
-                        LEFT JOIN users reviewer ON reviewer.id = a.reviewer_id
+                        LEFT JOIN users reviewer ON reviewer.id = c.reviewer_id
                         WHERE a.request_id = ANY(:requests)
                         ORDER BY a.created_at, a.id
                         """)
@@ -206,11 +215,15 @@ class JdbcRequestActivities implements RequestActivities {
     @Override
     public boolean decideReply(ActivityId id, @Nullable Instant seenEditedAt, ReplyReview decided, Instant at) {
         return jdbc.sql("""
+                        WITH decided AS (
+                            UPDATE request_comments
+                            SET reply_review = :review, reviewer_id = :reviewer, decline_reason = :declineReason
+                            WHERE activity_id = :id AND reply_review = 'PENDING' AND NOT deleted
+                              AND edited_at IS NOT DISTINCT FROM :seenEditedAt
+                            RETURNING activity_id)
                         UPDATE request_activity
-                        SET reply_review = :review, reviewer_id = :reviewer, decline_reason = :declineReason,
-                            created_at = CASE WHEN :review = 'APPROVED' THEN :at ELSE created_at END
-                        WHERE id = :id AND reply_review = 'PENDING' AND NOT deleted
-                          AND edited_at IS NOT DISTINCT FROM :seenEditedAt
+                        SET created_at = CASE WHEN :review = 'APPROVED' THEN :at ELSE created_at END
+                        WHERE id IN (SELECT activity_id FROM decided)
                         """)
                         .param("id", id.value())
                         .param("seenEditedAt", timestampOf(seenEditedAt), Types.TIMESTAMP_WITH_TIMEZONE)
@@ -225,10 +238,10 @@ class JdbcRequestActivities implements RequestActivities {
     @Override
     public boolean replaceComment(ActivityId id, ActivityChange.Commented before, ActivityChange.Commented comment) {
         boolean replaced = jdbc.sql("""
-                                UPDATE request_activity
+                                UPDATE request_comments
                                 SET body = :body, edited_at = :editedAt, deleted = :deleted,
                                     reply_review = :review, reviewer_id = :reviewer, decline_reason = :declineReason
-                                WHERE id = :id AND kind = 'COMMENTED' AND NOT deleted
+                                WHERE activity_id = :id AND NOT deleted
                                   AND edited_at IS NOT DISTINCT FROM :editedBefore
                                   AND reply_review IS NOT DISTINCT FROM :reviewBefore
                                 """)
@@ -417,6 +430,7 @@ class JdbcRequestActivities implements RequestActivities {
     }
 
     private static String required(@Nullable String value) {
-        return Objects.requireNonNull(value, "request_activity row is missing a value its kind requires");
+        return Objects.requireNonNull(
+                value, "request_activity or request_comments row is missing a value its kind requires");
     }
 }

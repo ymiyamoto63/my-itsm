@@ -30,6 +30,7 @@ class ApiTokenApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-167", value = "API トークンは作った本人の権限で API を呼べ、秘密の値は作ったときだけ見せ、取り消すと使えなくなる")
     void aTokenActsAsItsOwnerUntilRevoked() {
         MvcTestResult issued = post("/api/account/tokens", Map.of("name", " 監視ツール "), agent);
         assertThat(issued).hasStatus(HttpStatus.CREATED);
@@ -54,6 +55,7 @@ class ApiTokenApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-167")
     void aTokenChangesDataWithoutACsrfToken() {
         RequestPostProcessor admin = signedIn("token.writer@example.com", "書き込む管理者", "ADMIN");
         String secret = read(post("/api/account/tokens", Map.of("name", "同期"), admin), "$.secret");
@@ -75,6 +77,7 @@ class ApiTokenApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-170", value = "API トークンではトークンの管理とログイン中の人の確認ができず、止めたアカウントのトークンは使えない")
     void aTokenCannotManageTheAccount() {
         String secret = read(post("/api/account/tokens", Map.of("name", "CI"), agent), "$.secret");
 
@@ -83,6 +86,7 @@ class ApiTokenApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-170")
     void unknownTokensAndTokensOfDeactivatedUsersAreRejected() {
         RequestPostProcessor admin = signedIn("token.admin@example.com", "管理者", "ADMIN");
         String secret = read(post("/api/account/tokens", Map.of("name", "CI"), agent), "$.secret");
@@ -97,6 +101,7 @@ class ApiTokenApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-169", value = "1 人が持てる API トークンは期限の切れていないものが 10 個までで、ほかの人のトークンは見えず取り消せない")
     void eachPersonManagesOnlyTheirOwnTokensUpToALimit() {
         RequestPostProcessor other = signedIn("token.other@example.com", "別の人", "CUSTOMER");
         String id = read(post("/api/account/tokens", Map.of("name", "CI"), agent), "$.token.id");
@@ -125,6 +130,7 @@ class ApiTokenApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-168", value = "API トークンの有効期間は 1〜365 日から選べ、既定は 90 日で、期限が来ると使えない")
     void aTokenLastsTheChosenNumberOfDays() {
         MvcTestResult issued = post("/api/account/tokens", Map.of("name", "30 日", "lifetimeDays", 30), agent);
         String secret = read(issued, "$.secret");
@@ -146,6 +152,7 @@ class ApiTokenApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-168")
     void aTokenLastsAtMostAYear() {
         assertThat(post("/api/account/tokens", Map.of("name", "0 日", "lifetimeDays", 0), agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
@@ -158,6 +165,7 @@ class ApiTokenApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-169")
     void expiredTokensMakeRoomForNewOnes() {
         for (int i = 0; i < 10; i++) {
             assertThat(post("/api/account/tokens", Map.of("name", "短い " + i, "lifetimeDays", 1), agent))

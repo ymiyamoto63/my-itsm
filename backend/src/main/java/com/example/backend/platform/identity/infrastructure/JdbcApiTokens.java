@@ -57,12 +57,12 @@ class JdbcApiTokens implements ApiTokens {
     }
 
     @Override
-    public boolean delete(UserId user, ApiTokenId id) {
-        return jdbc.sql("DELETE FROM api_tokens WHERE id = :id AND user_id = :user")
-                        .param("id", id.value())
-                        .param("user", user.value())
-                        .update()
-                > 0;
+    public Optional<String> delete(UserId user, ApiTokenId id) {
+        return jdbc.sql("DELETE FROM api_tokens WHERE id = :id AND user_id = :user RETURNING name")
+                .param("id", id.value())
+                .param("user", user.value())
+                .query(String.class)
+                .optional();
     }
 
     @Override

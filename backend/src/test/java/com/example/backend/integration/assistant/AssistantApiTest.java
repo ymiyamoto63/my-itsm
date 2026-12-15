@@ -97,6 +97,7 @@ class AssistantApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-226", value = "AI に接続されていないときは「AI に接続されていません」と答え、答えの途中で失敗したときは失敗を知らせる")
     void answersThatNoAiIsConnectedWithoutAnApiKey() {
         assertThat(get("/api/assistant", alice))
                 .bodyJson()
@@ -124,6 +125,7 @@ class AssistantApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-222", value = "AI アシスタントの答えは少しずつ届き、出典には検索で見つかったもののうち答えが引いたアプリの中の画面だけを示す")
     void streamsTheAnswerAndCitesOnlyTheArticlesTheSearchReturned() {
         agentScript.answerWith(new ScriptedAssistantAgent.Script(
                 List.of("証明書を", "入れ直してください [1][5]"),
@@ -156,6 +158,7 @@ class AssistantApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-219", value = "AI アシスタントには見ている依頼や記事を添えて質問でき、スタッフには社内メモと読める添付も渡し、お客様には自分に見える返信だけを渡す")
     void staffSendInternalNotesAndAttachmentsWhileCustomersSendOnlyWhatTheySee() {
         agentScript.answerWith(new ScriptedAssistantAgent.Script(List.of("まとめです"), List.of(), false));
         String form = upload("form.txt", "text/plain", "申請の控え", alice);
@@ -192,6 +195,7 @@ class AssistantApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-220")
     void anAgentCannotReadTheScreenOfAServiceTheyDoNotHandle() {
         agentScript.answerWith(new ScriptedAssistantAgent.Script(List.of("…"), List.of(), false));
         String key = submit();
@@ -211,6 +215,7 @@ class AssistantApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-220", value = "質問した人が見られない依頼や記事を添えた質問は、見つからないとして断る")
     void aScreenTheAskerCannotSeeIsNotFound() {
         agentScript.answerWith(new ScriptedAssistantAgent.Script(List.of("…"), List.of(), false));
         String key = submit();
@@ -227,6 +232,7 @@ class AssistantApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-219")
     void anArticleOnTheScreenIsSentWithItsBody() {
         agentScript.answerWith(new ScriptedAssistantAgent.Script(List.of("…"), List.of(), false));
         String article = read(
@@ -254,6 +260,7 @@ class AssistantApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-223")
     void sendsTheProposalsForTheAskerToConfirm() {
         String key = submit();
         agentScript.answerWith(new ScriptedAssistantAgent.Script(
@@ -312,6 +319,7 @@ class AssistantApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-226")
     void aFailedAnswerEndsTheStreamWithFailed() {
         agentScript.answerWith(new ScriptedAssistantAgent.Script(List.of("途中まで"), List.of(), true));
 
@@ -321,6 +329,7 @@ class AssistantApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-218", value = "AI アシスタントを全体で有効・無効にできるのは管理者だけで、無効にすると誰も質問できず、切り替えは監査ログに残る")
     void onlyAdminsTurnTheAssistantOffAndThenNobodyCanAsk() {
         assertThat(put("/api/settings/assistant", Map.of("enabled", false), agent))
                 .hasStatus(HttpStatus.FORBIDDEN);
@@ -341,6 +350,7 @@ class AssistantApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-227")
     void refusesAnEmptyQuestion() {
         assertThat(ask(" ", null, alice)).hasStatus(HttpStatus.BAD_REQUEST);
     }

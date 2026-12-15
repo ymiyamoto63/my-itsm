@@ -3,6 +3,7 @@ package com.example.backend.itsm.affectedservice;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.itsm.affectedservice.application.AffectedServices;
 import com.jayway.jsonpath.JsonPath;
 import java.util.ArrayList;
@@ -45,6 +46,7 @@ class AffectedServiceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-329", value = "スタッフは依頼に影響するサービスを 10 件まで結び付けられ、サービスごとに影響を受けている未解決の依頼とその件数を見られる")
     void agentsTieServicesToRequestsAndSeeTheOpenRequestsOfAService() {
         String mail = service("メール " + run, "TIER_1");
         String vpn = service("VPN " + run, "TIER_2");
@@ -91,6 +93,7 @@ class AffectedServiceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-329")
     void aRequestAffectsAtMostTenExistingServices() {
         List<String> ten = IntStream.range(0, AffectedServices.MAX_SERVICES)
                 .mapToObj(index -> service("台 " + index + " " + run, "TIER_4"))
@@ -108,6 +111,7 @@ class AffectedServiceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-330", value = "お客様は、依頼の影響するサービスを見ることも変えることもできない")
     void customersCannotSeeOrChangeTheServicesOfARequest() {
         String mail = service("メール " + run, "TIER_1");
         String request = submit("メールが届かない");

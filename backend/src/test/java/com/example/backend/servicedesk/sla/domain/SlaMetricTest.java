@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.sla.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.department.domain.BusinessCalendar;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
@@ -43,6 +44,7 @@ class SlaMetricTest {
     private StatusCategory status = StatusCategory.WAITING_FOR_SUPPORT;
 
     @Test
+    @Requirement(id = "R69-0-103")
     void aClockFromSubmissionStopsAtTheFirstReplyOfStaff() {
         SlaMetric metric = metric(SlaStart.REQUEST_CREATED, SlaStop.FIRST_REPLY, Set.of());
         comment(REPORTER, false, at(10, 10));
@@ -55,6 +57,7 @@ class SlaMetricTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-105")
     void aClockFromTheStartOfWorkWaitsUntilWorkStartsAndPausesWhileWaitingForTheCustomer() {
         SlaMetric metric = metric(SlaStart.WORK_STARTED, SlaStop.RESOLVED, Set.of(StatusCategory.WAITING_FOR_CUSTOMER));
         assertThat(measure(metric, at(11, 0))).isEmpty();
@@ -71,6 +74,7 @@ class SlaMetricTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-105")
     void aClockToTheStartOfWorkStopsWhenWorkStartsOrTheRequestIsResolved() {
         SlaMetric metric = metric(SlaStart.REQUEST_CREATED, SlaStop.WORK_STARTED, Set.of());
         move(StatusCategory.IN_PROGRESS, at(10, 45));
@@ -84,6 +88,7 @@ class SlaMetricTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-106", value = "依頼の優先度に目標の無い SLA の指標は、その依頼の時計を作らない")
     void aRequestWithoutAGoalForItsPriorityHasNoClock() {
         SlaMetric metric = new SlaMetric(
                 null, "作業開始まで", SlaStart.REQUEST_CREATED, SlaStop.WORK_STARTED, Set.of(), Map.of(Priority.HIGH, GOAL));
@@ -92,6 +97,7 @@ class SlaMetricTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-107")
     void aMetricHasANameSensibleConditionsAndValidGoals() {
         SlaMetric metric = new SlaMetric(
                 null,
@@ -124,6 +130,7 @@ class SlaMetricTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-107")
     void aGoalIsAWholeNumberOfMinutesUpToAThousandHours() {
         SlaMetric.checkGoal(Duration.ofMinutes(1));
         SlaMetric.checkGoal(SlaMetric.LONGEST_GOAL);

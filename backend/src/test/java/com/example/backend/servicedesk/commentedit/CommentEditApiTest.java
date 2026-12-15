@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.commentedit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.servicedesk.request.application.RequestActivities;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
 import com.example.backend.servicedesk.request.domain.ActivityId;
@@ -55,6 +56,7 @@ class CommentEditApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-39", value = "スタッフは自分が書いたコメントを直せ、直したコメントには編集済みの印が付いてお客様にも見える")
     void theAuthorCorrectsAReplyAndEveryoneSeesItMarkedAsEdited() {
         comment("確認します", false, List.of(), other);
         String id = comment("お問い合わせありがとうござまいす", false, List.of(idOf("edit.other@example.com")), agent);
@@ -80,6 +82,7 @@ class CommentEditApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-40", value = "コメントを直せるのは書いた本人だけ、消せるのは書いた本人と管理者だけで、消したコメントは本文を消して削除済みとして残る")
     void onlyTheAuthorEditsAndTheAuthorOrAnAdminDeletes() {
         String id = comment("社内のメモ", true);
 
@@ -100,6 +103,7 @@ class CommentEditApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-40")
     void theAuthorDeletesTheirOwnCommentAndOnlyCommentsCanBeChanged() {
         String id = comment("間違えて書いた", false);
         assertThat(delete(path(id), agent)).hasStatus(HttpStatus.NO_CONTENT);
@@ -113,6 +117,7 @@ class CommentEditApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-41", value = "古い画面のままの削除では、その後に直したコメントは消えず、メンションも残る")
     void aDeleteFromAStaleViewLeavesTheNewerCommentAndItsMentions() {
         String id = comment("確認します", false, List.of(idOf("edit.other@example.com")), agent);
         ActivityId activity = new ActivityId(UUID.fromString(id));

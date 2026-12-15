@@ -33,6 +33,7 @@ class ItServiceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-177")
     void adminCreatesAndListsItServices() {
         String key = newKey();
 
@@ -61,6 +62,7 @@ class ItServiceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-177")
     void onlyAdminsChangeItServices() {
         String key = newKey();
 
@@ -69,6 +71,7 @@ class ItServiceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-178", value = "サービスのキーは英大文字で書き、ほかのサービスと重ならない")
     void itServiceKeyMustBeUppercaseAndUnique() {
         String key = newKey();
 
@@ -104,6 +107,7 @@ class ItServiceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-182", value = "責任者と管理者はリクエストタイプの入力項目を足し、並べ替え、外せ、リクエストタイプは作った順に並ぶ")
     void requestTypeFieldsCanBeAddedReorderedAndRemoved() {
         String key = createItService();
         String types = "/api/services/" + key + "/request-types";
@@ -154,6 +158,7 @@ class ItServiceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-182")
     void requestTypesAreListedInCreationOrder() {
         String key = createItService();
         String types = "/api/services/" + key + "/request-types";
@@ -169,6 +174,7 @@ class ItServiceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-184", value = "リクエストタイプには 50 文字までのグループを付けられ、グループの変更は監査ログに残る")
     void requestTypesCarryAGroupAndItsChangeIsAudited() {
         String key = createItService();
         String types = "/api/services/" + key + "/request-types";
@@ -202,6 +208,7 @@ class ItServiceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-183")
     void selectFieldNeedsOptions() {
         String key = createItService();
 
@@ -213,6 +220,7 @@ class ItServiceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-183", value = "リクエストタイプの名前はサービスの中で重ならず、入力項目は 30 個までで、選択の項目には選択肢が要る")
     void duplicateRequestTypeNameConflicts() {
         String key = createItService();
         String types = "/api/services/" + key + "/request-types";
@@ -251,6 +259,7 @@ class ItServiceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-180")
     void agentsCannotChangeRequestTypes() {
         String key = createItService();
 
@@ -259,6 +268,7 @@ class ItServiceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-189", value = "サービスのポータルにはあいさつ・色・アイコンを決められ、あいさつは 1000 文字まで、色とアイコンは用意したものから選ぶ")
     void adminSetsThePortalGreetingColorAndIconWithoutTouchingTheDetails() {
         String key = createItService();
 
@@ -304,6 +314,7 @@ class ItServiceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-185", value = "入力項目は、前にある選択の項目で決めた選択肢を選んだときだけ表示し、表示しない項目の答えは依頼に残さない")
     void aFieldIsShownOnlyForAnOptionOfAnEarlierSelectField() {
         String key = createItService();
         Map<String, Object> version = field(null, "macOS のバージョン", "SHORT_TEXT", List.of());

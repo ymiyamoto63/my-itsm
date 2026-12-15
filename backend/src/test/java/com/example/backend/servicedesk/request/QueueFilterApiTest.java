@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.request;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.servicedesk.request.application.RequestDesk;
 import java.time.DayOfWeek;
 import java.util.Arrays;
@@ -54,6 +55,7 @@ class QueueFilterApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-7", value = "スタッフはキューを、サービス・リクエストタイプ・ステータスの分類・優先度・担当者・報告者とその組織・作成や更新からの日数で絞り込み、並べ替えられる")
     void narrowsTheQueueByEveryCondition() {
         String unassigned = submit(itService, typeA);
         String assigned = submit(itService, typeB);
@@ -83,6 +85,7 @@ class QueueFilterApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-9", value = "キューは、終わっていない SLA の指標の残りが 1 時間以内の依頼と、SLA の目標を過ぎた依頼に絞り込める")
     void narrowsTheQueueBySla() {
         roundTheClock(itService);
         String fresh = submit(itService, typeA);
@@ -99,6 +102,7 @@ class QueueFilterApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-8", value = "キューの言葉の検索は、番号・件名・詳細・コメントにすべての言葉を含む依頼を探し、言葉は 200 文字・10 語まで")
     void findsRequestsByEveryWordInTheirKeySummaryDetailsOrComments() {
         String vpn = submit(itService, typeA, "VPN につながらない", "自宅から 100% 失敗する");
         String printer = submit(itService, typeA, "プリンターが紙詰まり", "3 階の_共有機");
@@ -126,6 +130,7 @@ class QueueFilterApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-7")
     void narrowsTheQueueByReporterOrTheirOrganization() {
         RequestPostProcessor bob = signedIn("filter.bob@example.com", "ボブ 経理", "CUSTOMER");
         String organization = read(post("/api/organizations", Map.of("name", "経理部 " + itService), admin), "$.id");
@@ -147,6 +152,7 @@ class QueueFilterApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-7")
     void showsNarrowsAndSortsTheQueueByTheReporterOrganization() {
         String suffix = itService.toLowerCase(Locale.ROOT);
         RequestPostProcessor bob = signedIn("bob." + suffix + "@example.com", "ボブ", "CUSTOMER");
@@ -186,6 +192,7 @@ class QueueFilterApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-7")
     void narrowsTheQueueByAgeAndSortsIt() {
         String fresh = submit(itService, typeA);
         String month = submit(itService, typeA);
@@ -217,6 +224,7 @@ class QueueFilterApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-10", value = "キューに出すのは条件に合う依頼のうち 200 件までで、SLA の条件で絞るときも条件に合う依頼から 200 件を出す")
     void showsAtMostTheNewestRequestsThatFit() {
         List<String> keys = IntStream.rangeClosed(0, RequestDesk.QUEUE_LIMIT)
                 .mapToObj(i -> submit(itService, typeA))
@@ -233,6 +241,7 @@ class QueueFilterApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-6")
     void customersCannotSearchTheQueue() {
         assertThat(mvc.get().uri("/api/queue?itService=" + itService).with(customer))
                 .hasStatus(HttpStatus.FORBIDDEN);
@@ -240,6 +249,7 @@ class QueueFilterApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-369", value = "スタッフはキューの絞り込みに名前を付けて保存でき、保存したフィルターは持ち主のもので、共有にするとほかのスタッフも使える")
     void savedFiltersAreKeptForTheirOwnerAndSharedOnRequest() {
         Map<String, Object> filter = filter(List.of(itService), "AT_RISK", "VPN 障害");
         String mine = read(post("/api/queue/filters", saved("自分用", false, filter), agent), "$.id");
@@ -274,6 +284,7 @@ class QueueFilterApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-370", value = "保存したフィルターを変え、消せるのは持ち主だけ")
     void onlyTheOwnerChangesASavedFilter() {
         Map<String, Object> filter = filter(List.of(itService), "ANY");
         String mine = read(post("/api/queue/filters", saved("非公開", false, filter), agent), "$.id");
@@ -300,6 +311,7 @@ class QueueFilterApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-371", value = "保存したフィルターの名前は 1〜60 文字で、持ち主ごとに重ならない")
     void savedFiltersNeedAUniqueName() {
         Map<String, Object> filter = filter(List.of(), "ANY");
         String first = read(post("/api/queue/filters", saved("重複", false, filter), agent), "$.id");

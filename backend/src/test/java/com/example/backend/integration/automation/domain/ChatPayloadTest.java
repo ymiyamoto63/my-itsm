@@ -2,6 +2,7 @@ package com.example.backend.integration.automation.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.jayway.jsonpath.JsonPath;
@@ -31,6 +32,7 @@ class ChatPayloadTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-238")
     void slackGetsALinkedTitleAndEscapedText() {
         String body = JSON.writeValueAsString(
                 ChatPayload.of(ChatService.SLACK, "見て <すぐ> & 対応", event("A<B>&C", Priority.HIGH)));
@@ -46,6 +48,7 @@ class ChatPayloadTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-238")
     void teamsGetsAnAdaptiveCardWithALink() {
         String body =
                 JSON.writeValueAsString(ChatPayload.of(ChatService.TEAMS, "新しい依頼", event("PC が動かない", Priority.LOW)));

@@ -3,6 +3,7 @@ package com.example.backend.analytics.csvexport;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.shared.domain.CsvTable;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -36,6 +37,7 @@ class ReportExportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-283", value = "スタッフはサービスのレポートを、期間を決めて、集計と項目ごとの件数の CSV で書き出せる")
     void staffDownloadTheReportOfAPeriodAsRowsOfCounts() {
         assertThat(put(
                         "/api/services/" + itService + "/sla-metrics",
@@ -106,6 +108,7 @@ class ReportExportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-284")
     void onlyStaffDownloadTheReportAndAPeriodIsRequired() {
         assertThat(get("/api/services/" + itService + "/report/export?days=7", alice))
                 .hasStatus(HttpStatus.FORBIDDEN);

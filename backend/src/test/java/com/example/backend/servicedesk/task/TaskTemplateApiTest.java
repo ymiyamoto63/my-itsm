@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.task;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.servicedesk.task.application.TaskTemplateBook;
 import com.jayway.jsonpath.JsonPath;
 import java.util.HashMap;
@@ -41,6 +42,7 @@ class TaskTemplateApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-127", value = "管理者がリクエストタイプにタスクのテンプレートを決めると、その種類の新しい依頼に同じタスクが作られる")
     void everyNewRequestOfATypeStartsWithItsTasks() {
         assertThat(save(
                         itServiceKey,
@@ -78,6 +80,7 @@ class TaskTemplateApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-128", value = "タスクのテンプレートは 1 つのリクエストタイプに 20 件までで、決められるのは管理者だけ")
     void onlyAdminsChangeTheTasksOfARequestType() {
         String elsewhere = "TTX" + run;
         String otherType = itService(elsewhere, admin);
@@ -111,6 +114,7 @@ class TaskTemplateApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-129", value = "完了していないタスクがある間は、スタッフは依頼を解決にできず、一括の変更でもその依頼を飛ばす")
     void aRequestWithUnfinishedTasksCannotBeResolvedByStaff() {
         String key = submit(alice);
         String task = read(post("/api/requests/" + key + "/tasks", Map.of("title", "アカウントを作る"), agent), "$.id");
@@ -126,6 +130,7 @@ class TaskTemplateApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-129")
     void aBulkResolutionSkipsRequestsWithUnfinishedTasks() {
         String held = submit(alice);
         String free = submit(alice);
@@ -144,6 +149,7 @@ class TaskTemplateApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-130", value = "完了していないタスクがあっても、お客様は自分の依頼を解決にできる")
     void theCustomerMayStillCallTheirRequestSolved() {
         String key = submit(alice);
         assertThat(post("/api/requests/" + key + "/tasks", Map.of("title", "アカウントを作る"), agent))

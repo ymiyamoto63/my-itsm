@@ -102,6 +102,7 @@ class ClaudeAgentTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-221", value = "AI アシスタントは質問した人の権限で、その人に見える記事・依頼・コメントだけを使って答え、解決済みの依頼を探すのはスタッフだけ")
     void searchesOnlyTheArticlesTheAskerMayReadAndNumbersThemForCitations() {
         String open = article("VPN の設定 " + stamp, "PUBLIC");
         article("VPN の障害の手順 " + stamp, "STAFF");
@@ -118,6 +119,7 @@ class ClaudeAgentTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-221")
     void readsARequestWithOnlyTheCommentsTheAskerSees() {
         String key = submit();
         assertThat(comment(key, INTERNAL, true)).hasStatus(HttpStatus.CREATED);
@@ -139,6 +141,7 @@ class ClaudeAgentTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-221")
     void staffFindResolvedRequestsTheirQueueShowsAndCustomersCannotSearchThem() {
         String resolved = submit();
         assertThat(transition(resolved, "RESOLVED", agent)).hasStatusOk();
@@ -156,6 +159,7 @@ class ClaudeAgentTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-221")
     void listsOnlyTheAskersOwnRequests() {
         String key = submit();
 
@@ -165,6 +169,7 @@ class ClaudeAgentTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-221")
     void listsTheFormsTheAskerMayUseWithTheirFields() {
         String fieldsType = typeWithRequiredField();
 
@@ -183,6 +188,7 @@ class ClaudeAgentTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-223", value = "AI アシスタントは依頼や返信の案を見せるだけで、利用者が確かめて送るまで依頼も返信も作らない")
     void proposesARequestWithoutCreatingIt() {
         String fieldsType = typeWithRequiredField();
         String field =
@@ -210,6 +216,7 @@ class ClaudeAgentTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-223")
     void tellsTheModelWhatIsWrongWithAProposedRequest() {
         String fieldsType = typeWithRequiredField();
         AssistantTools.Toolbox toolbox = tools.forAsker(signIn(email("alice")).user());
@@ -224,6 +231,7 @@ class ClaudeAgentTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-224", value = "AI アシスタントは、お客様には返信できる依頼への公開の返信の案だけを見せ、社内メモの案はスタッフにだけ見せる")
     void proposesRepliesOnlyWhereTheAskerMayReply() {
         String key = submit();
         AssistantTools.Toolbox staff = tools.forAsker(signIn(email("agent")).user());
@@ -244,6 +252,7 @@ class ClaudeAgentTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-224")
     void aCustomerCannotBeOfferedAReplyToAClosedRequest() {
         String key = submit();
         assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
@@ -256,6 +265,7 @@ class ClaudeAgentTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-225", value = "AI アシスタントが 1 回の答えで見せる依頼や返信の案は 3 件まで")
     void showsAtMostThreeProposalsInOneAnswer() {
         String key = submit();
         AssistantTools.Toolbox reporter = tools.forAsker(signIn(email("alice")).user());
@@ -270,6 +280,7 @@ class ClaudeAgentTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-223")
     void proposesAReplyWhenClaudeAsksForIt() {
         String key = submit();
 
@@ -378,6 +389,7 @@ class ClaudeAgentTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-222")
     void citesARequestOnceWhenItIsReadTwice() {
         String key = submit();
         AssistantTools.Toolbox toolbox = tools.forAsker(signIn(email("alice")).user());
@@ -512,6 +524,7 @@ class ClaudeAgentTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-226")
     void isNotConnectedWithoutAnApiKey() {
         ClaudeAgent unconnected = new ClaudeAgent(tools, "", " ", "claude-sonnet-5-5", "");
 

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.application.UserAdministration;
 import com.example.backend.platform.organization.domain.CustomerCompanyName;
 import com.example.backend.platform.organization.domain.OrganizationName;
@@ -46,6 +47,7 @@ class CustomerImportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-198", value = "取り込みの確かめは取り込めない行をすべて理由とともに返し、問題が 1 つでもあれば何も保存しない")
     void aCheckReportsEveryRowThatCannotBeImportedAndSavesNothing() {
         List<Map<String, String>> rows = List.of(
                 row("", "", "", ""),
@@ -87,6 +89,7 @@ class CustomerImportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-198")
     void namesAtTheLimitPassTheCheck() {
         List<Map<String, String>> rows = List.of(row(
                 run + "社".repeat(CustomerCompanyName.LIMIT - run.length()),
@@ -103,6 +106,7 @@ class CustomerImportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-197", value = "管理者は顧客企業・組織・お客様の表を 1000 行まで取り込め、無い顧客企業と組織を作り、アカウントの無いお客様を招待する")
     void anImportCreatesTheMissingCompaniesAndOrganizationsAndInvitesNewCustomers() {
         String newcomer = "Customer-Import." + run + ".NEW@example.com";
         String newcomerAddress = newcomer.toLowerCase(java.util.Locale.ROOT);
@@ -175,6 +179,7 @@ class CustomerImportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-197")
     void onlyAdminsImportAtMostAThousandRows() {
         RequestPostProcessor agent = signedIn("customer-import.agent@example.com", "担当者", "AGENT");
         RequestPostProcessor customer = signedIn(member, "メンバー", "CUSTOMER");

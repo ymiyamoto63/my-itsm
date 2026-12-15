@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.servicefile.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.itservice.domain.Audience;
 import com.example.backend.platform.itservice.domain.Readership;
 import com.example.backend.platform.organization.domain.CustomerScope;
@@ -19,6 +20,7 @@ class ServiceFileDraftTest {
     private static final Instant NOW = Instant.parse("2026-12-10T00:00:00Z");
 
     @Test
+    @Requirement(id = "R69-0-97")
     void approvalIsNeededUnlessALeadNamesTheCustomersOrKeepsItForStaff() {
         assertThat(draft(Audience.CUSTOMERS, null).needsApproval(true)).isFalse();
         assertThat(draft(Audience.STAFF, null).needsApproval(true)).isFalse();
@@ -29,6 +31,7 @@ class ServiceFileDraftTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-99")
     void aFileExpiresOnlyInTheFuture() {
         draft(Audience.STAFF, null).checkExpiresAfter(NOW);
         draft(Audience.STAFF, NOW.plusSeconds(1)).checkExpiresAfter(NOW);

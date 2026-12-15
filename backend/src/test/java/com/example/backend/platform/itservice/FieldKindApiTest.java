@@ -3,6 +3,7 @@ package com.example.backend.platform.itservice;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -53,6 +54,7 @@ class FieldKindApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-186", value = "依頼の入力項目には日付・数値・チェックボックス・複数選択があり、依頼は答えを項目の種類とともに残す")
     void aCustomerAnswersDatesNumbersAndCheckboxesAndTheRequestKeepsTheirKinds() {
         MvcTestResult created = submit(Map.of(due, "2026-12-24", count, " 3 ", agreed, "true"));
 
@@ -72,6 +74,7 @@ class FieldKindApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-187", value = "項目の種類に合わない答えや、必須の項目が空の依頼は受け付けない")
     void answersOfTheWrongShapeAreRejected() {
         assertThat(submit(Map.of(due, "来週", count, "3", agreed, "true"))).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(submit(Map.of(count, "三", agreed, "true"))).hasStatus(HttpStatus.BAD_REQUEST);
@@ -84,6 +87,7 @@ class FieldKindApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-186")
     void aCustomerPicksSeveralOptionsOfAMultiSelect() {
         RequestPostProcessor admin = signedIn("kinds.admin@example.com", "管理者", "ADMIN");
         MvcTestResult type = post(

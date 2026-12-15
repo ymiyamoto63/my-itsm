@@ -2,6 +2,7 @@ package com.example.backend.itsm.maintenancewindow.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -19,6 +20,7 @@ class MaintenanceWindowTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-342")
     void aWindowCoversAChangeThatStaysInsideOneOfItsOpenings() {
         MaintenanceWindow tuesday = new MaintenanceWindow(DayOfWeek.TUESDAY, LocalTime.of(1, 0), LocalTime.of(5, 0));
 
@@ -35,6 +37,7 @@ class MaintenanceWindowTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-342")
     void aWindowThatEndsBeforeItStartsRunsPastMidnight() {
         MaintenanceWindow saturdayNight =
                 new MaintenanceWindow(DayOfWeek.SATURDAY, LocalTime.of(22, 0), LocalTime.of(6, 0));

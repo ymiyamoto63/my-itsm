@@ -3,6 +3,7 @@ package com.example.backend.platform.identity.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.net.URI;
 import java.time.Instant;
@@ -16,6 +17,7 @@ class CodeChallengeTest {
     private static final String CHALLENGE = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
 
     @Test
+    @Requirement(id = "R69-0-173")
     void isMetOnlyByTheVerifierItWasMadeFrom() {
         var challenge = CodeChallenge.of(CHALLENGE, "S256");
 
@@ -26,6 +28,7 @@ class CodeChallengeTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-174")
     void acceptsOnlyS256AndAWellFormedChallenge() {
         assertThatThrownBy(() -> CodeChallenge.of(VERIFIER, "plain")).isInstanceOf(InvalidInputException.class);
         assertThatThrownBy(() -> new CodeChallenge(CHALLENGE + "A")).isInstanceOf(InvalidInputException.class);
@@ -34,6 +37,7 @@ class CodeChallengeTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-173")
     void aCodeIsRedeemableUntilItExpires() {
         Instant now = Instant.parse("2026-12-08T00:00:00Z");
         var client = new OAuthClientId("c");

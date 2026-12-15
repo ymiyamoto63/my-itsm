@@ -2,6 +2,7 @@ package com.example.backend.integration.assistant.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -14,6 +15,7 @@ class CitationTest {
             new SearchResult(4, "ARTICLE:4", "別のホスト", "//example.com/4"));
 
     @Test
+    @Requirement(id = "R69-0-222")
     void keepsOnlyTheSearchResultsTheAnswerCitesInTheOrderItCitesThem() {
         assertThat(Citation.of("パスワードを変えます [2]。VPN もつなぎ直します [1][2]", RESULTS))
                 .containsExactly(
@@ -22,6 +24,7 @@ class CitationTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-222")
     void dropsNumbersTheSearchDidNotReturnAndLinksOutsideTheApp() {
         assertThat(Citation.of("[7] [3] [4]", RESULTS)).isEmpty();
         assertThat(Citation.of("根拠はありません", RESULTS)).isEmpty();
@@ -29,6 +32,7 @@ class CitationTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-222")
     void aNumberTheSearchReturnedTwiceCitesTheFirstResult() {
         assertThat(Citation.of(
                         "[1]",

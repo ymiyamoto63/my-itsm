@@ -71,6 +71,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-1")
     void newRequestsWaitUnassignedAtMediumPriority() {
         MvcTestResult created = submit("PC が動かない");
 
@@ -88,6 +89,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-11", value = "スタッフは、ワークフローで今のステータスから移れるステータスにだけ依頼を移せ、移すたびに誰が変えたかが履歴に残る")
     void agentMovesARequestThroughTheWorkflow() {
         String key = read(submit("PC が動かない"), "$.key");
 
@@ -124,6 +126,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-11")
     void transitionsOutsideTheWorkflowAreRejected() {
         String key = read(submit("PC が動かない"), "$.key");
 
@@ -133,6 +136,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-6", value = "お客様はキューを開けず、依頼のステータス・担当者・優先度を変えることも社内メモを書くこともできない")
     void customersCannotHandleRequests() {
         String key = read(submit("PC が動かない"), "$.key");
 
@@ -145,6 +149,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-15", value = "スタッフは依頼の担当者をエージェントか管理者から選び、優先度を最高・高・中・低・最低から選んで変えられ、変えるたびに履歴に残る")
     void agentsAssignRequestsToStaffOnly() {
         String key = read(submit("PC が動かない"), "$.key");
 
@@ -215,6 +220,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-15")
     void agentsChangePriority() {
         String key = read(submit("PC が動かない"), "$.key");
 
@@ -234,6 +240,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-18", value = "スタッフの公開の返信はお客様に見えるが、社内メモと、担当者や優先度の変更はお客様に見えない")
     void customersSeeRepliesButNotInternalNotes() {
         String key = read(submit("PC が動かない"), "$.key");
         assertThat(update(key, "assignee", assignee(agentId), agent)).hasStatusOk();
@@ -273,6 +280,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-19", value = "コメントの本文は 10000 文字までで、ファイルを付けないときは空にできない")
     void commentsNeedABody() {
         String key = read(submit("PC が動かない"), "$.key");
 
@@ -281,6 +289,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-5", value = "キューと自分の依頼は、既定で最後に動きのあった依頼から並び、コメントや返信のあった依頼は先頭に上がる")
     void handlingARequestMovesItToTheTopOfTheQueue() {
         String older = read(submit("古い依頼"), "$.key");
         String newer = read(submit("新しい依頼"), "$.key");
@@ -302,6 +311,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-12")
     void statusChangeAppliesOnlyFromTheStatusTheChangeWasBasedOn() {
         RequestKey key = RequestKey.parse(read(submit("PC が動かない"), "$.key"));
         RequestId id = requests.findByKey(key).orElseThrow().id();
@@ -332,6 +342,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-14", value = "お客様の返信待ちの依頼にお客様が返信するとサポート待ちに戻り、ほかのステータスではお客様が返信してもステータスは変わらない")
     void customerReplyBringsARequestWaitingForThemBackToSupport() {
         String key = read(submit("PC が動かない"), "$.key");
         assertThat(transition(key, "WAITING_FOR_CUSTOMER", agent)).hasStatusOk();
@@ -380,6 +391,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-14")
     void customerReplyKeepsTheStatusOtherwise() {
         String key = read(submit("PC が動かない"), "$.key");
         String other = read(submit("別の依頼"), "$.key");
@@ -398,6 +410,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-13", value = "依頼の解決と再オープンは報告者だけができ、完了した依頼には返信も再オープンもできない")
     void customerResolvesAndReopensTheirRequest() {
         MvcTestResult created = submit("PC が動かない");
         String key = read(created, "$.key");
@@ -425,6 +438,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-13")
     void closedRequestsTakeNoMoreReplies() {
         String key = read(submit("PC が動かない"), "$.key");
         assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
@@ -441,6 +455,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-13")
     void onlyTheReporterRepliesResolvesAndReopens() {
         String key = read(submit("PC が動かない"), "$.key");
 

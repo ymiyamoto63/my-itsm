@@ -41,6 +41,7 @@ class MajorIncidentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-343", value = "スタッフはまだ解決していないインシデントを重大インシデントと宣言して一覧に出し、解決した後に振り返りを残し、宣言を取り消せる")
     void agentsDeclareAMajorIncidentAndReviewItOnceItIsResolved() {
         String key = submit(incidentType, "全社でメールが止まった");
 
@@ -87,6 +88,7 @@ class MajorIncidentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-343")
     void onlyAnIncidentCanBeAMajorIncident() {
         String request = submit(serviceType, "PC がほしい");
 
@@ -97,6 +99,7 @@ class MajorIncidentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-344", value = "重大インシデントの振り返りには、原因と再発を防ぐ対策の両方を 5000 文字まで書く")
     void theReviewIsChecked() {
         String key = submit(incidentType, "VPN が止まった");
         assertThat(put("/api/requests/" + key + "/major-incident", Map.of(), agent))
@@ -112,6 +115,7 @@ class MajorIncidentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-346", value = "お客様は重大インシデントを見ることも宣言することもできない")
     void customersCannotSeeOrDeclareMajorIncidents() {
         String key = submit(incidentType, "印刷できない");
 
@@ -124,6 +128,7 @@ class MajorIncidentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-345", value = "エージェントの重大インシデントの一覧には、担当するサービスのものだけが 50 件まで出る")
     void incidentsOfClosedItServicesDoNotCrowdOutTheOnesAnAgentHandles() {
         String visibleItService = itService + "V";
         assertThat(post("/api/services", Map.of("key", visibleItService, "name", "見える", "description", ""), admin))

@@ -3,6 +3,7 @@ package com.example.backend.selfservice.knowledge.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.itservice.domain.Audience;
 import com.example.backend.platform.itservice.domain.Readership;
 import com.example.backend.platform.organization.domain.CustomerScope;
@@ -18,6 +19,7 @@ class ArticleDraftTest {
     private static final CustomerScopeId COMPANY = new CustomerScopeId(CustomerScope.Kind.COMPANY, UUID.randomUUID());
 
     @Test
+    @Requirement(id = "R69-0-364")
     void onlyArticlesForNamedCustomersNameCustomers() {
         assertThat(new ArticleDraft("t", "b", true, Audience.CUSTOMERS, List.of(COMPANY, COMPANY)).customers())
                 .containsExactly(COMPANY);
@@ -28,6 +30,7 @@ class ArticleDraftTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-364")
     void customersAreLimited() {
         List<CustomerScopeId> most = IntStream.range(0, Readership.MAX_CUSTOMERS)
                 .mapToObj(i -> new CustomerScopeId(CustomerScope.Kind.ORGANIZATION, UUID.randomUUID()))

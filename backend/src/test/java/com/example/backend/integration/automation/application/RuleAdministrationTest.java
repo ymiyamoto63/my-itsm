@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.example.backend.Requirement;
 import com.example.backend.integration.automation.domain.AssigneePresence;
 import com.example.backend.integration.automation.domain.ChatService;
 import com.example.backend.integration.automation.domain.Conditions;
@@ -59,6 +60,7 @@ class RuleAdministrationTest {
     }
 
     @ParameterizedTest
+    @Requirement(id = "R69-0-239")
     @MethodSource("sendingActions")
     void aRuleThatSendsToAnAddressTheWebhooksRefuseIsNotSaved(RuleAction action) {
         when(webhooks.accepts(PLAIN)).thenReturn(false);

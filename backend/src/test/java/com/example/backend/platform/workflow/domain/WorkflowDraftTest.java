@@ -3,6 +3,7 @@ package com.example.backend.platform.workflow.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.workflow.domain.WorkflowDraft.ApprovalDraft;
 import com.example.backend.platform.workflow.domain.WorkflowDraft.StatusDraft;
@@ -36,6 +37,7 @@ class WorkflowDraftTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-210")
     void theStandardWorkflowIsValid() {
         WorkflowDraft standard = WorkflowDraft.standard();
 
@@ -44,6 +46,7 @@ class WorkflowDraftTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-215")
     void namesAreTrimmedRequiredAndShort() {
         assertThat(new StatusDraft(null, " 受付 ", StatusCategory.IN_PROGRESS).name())
                 .isEqualTo("受付");
@@ -54,6 +57,7 @@ class WorkflowDraftTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-213")
     void holdsOneToTwentyStatuses() {
         assertInvalid(() -> new WorkflowDraft(List.of(), 0, Set.of()));
         assertThat(new WorkflowDraft(statuses(20), 0, toResolution(statuses(20))).statuses())
@@ -62,6 +66,7 @@ class WorkflowDraftTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-215", value = "ステータスの名前は 40 文字までで、ワークフローの中で大文字と小文字を区別せずに重ならず、名前の入れ替えはできる")
     void statusesAppearOnce() {
         assertInvalid(() -> new WorkflowDraft(
                 List.of(WAITING, RESOLVED, new StatusDraft(null, "解決", StatusCategory.CLOSED)),
@@ -81,6 +86,7 @@ class WorkflowDraftTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-213")
     void requestsStartInAStatusWaitingForSupport() {
         Set<TransitionDraft> resolving = Set.of(new TransitionDraft(0, 1));
         assertInvalid(() -> new WorkflowDraft(List.of(WAITING, RESOLVED), -1, resolving));
@@ -91,11 +97,13 @@ class WorkflowDraftTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-213")
     void needsAResolvedStatus() {
         assertInvalid(() -> new WorkflowDraft(List.of(WAITING, CLOSED), 0, Set.of(new TransitionDraft(0, 1))));
     }
 
     @Test
+    @Requirement(id = "R69-0-213")
     void transitionsConnectTwoDifferentStatusesOfTheWorkflow() {
         List<StatusDraft> statuses = List.of(WAITING, RESOLVED, CLOSED);
 
@@ -110,12 +118,14 @@ class WorkflowDraftTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-213")
     void closedStatusesAreFinal() {
         assertInvalid(
                 () -> new WorkflowDraft(List.of(WAITING, RESOLVED, CLOSED), 0, Set.of(new TransitionDraft(2, 1))));
     }
 
     @Test
+    @Requirement(id = "R69-0-216", value = "ステータスの承認には 1〜10 人の承認者、承認者の数までの必要な承認の数、承認と却下のときに移るほかのステータスを決め、完了には付けられない")
     void anApprovalNamesItsApproversAndWhereTheRequestGoesNext() {
         StatusDraft asking = new StatusDraft(
                 null,
@@ -136,6 +146,7 @@ class WorkflowDraftTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-216")
     void anApprovalNeedsAtLeastOneApprovalAndNoMoreThanItsApprovers() {
         assertThat(new ApprovalDraft(emails(10), 10, 1, 2, ApprovalScope.EVERY_REQUEST).needed())
                 .isEqualTo(10);
@@ -144,6 +155,7 @@ class WorkflowDraftTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-216")
     void anApprovalMovesTheRequestToAnotherStatusOfTheWorkflow() {
         for (int[] outcomes : new int[][] {{-1, 1}, {3, 1}, {1, -1}, {1, 3}, {0, 1}, {1, 0}}) {
             assertInvalid(() ->
@@ -163,6 +175,7 @@ class WorkflowDraftTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-213")
     void everyOpenStatusLeadsToAResolvedStatus() {
         StatusDraft working = new StatusDraft(null, "対応中", StatusCategory.IN_PROGRESS);
         StatusDraft waiting = new StatusDraft(null, "返信待ち", StatusCategory.WAITING_FOR_CUSTOMER);

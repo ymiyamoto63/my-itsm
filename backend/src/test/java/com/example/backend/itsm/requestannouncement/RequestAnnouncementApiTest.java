@@ -36,6 +36,7 @@ class RequestAnnouncementApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-352", value = "管理者はインシデントと変更の依頼からお客様へのお知らせを出せ、スタッフはその依頼から出したお知らせを依頼の画面で見られる")
     void adminsAnnounceAnIncidentOrAChangeAndStaffSeeTheAnnouncementsOfTheRequest() {
         String incident = submit("INCIDENT", "回線が切れた");
         String change = submit("CHANGE", "回線を切り替える");

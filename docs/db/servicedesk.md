@@ -14,6 +14,7 @@
 erDiagram
     service_requests["依頼"]
     request_activity["依頼の履歴"]
+    request_comments["依頼のコメント"]
     activity_mentions["メンション"]
     attachments["添付ファイル"]
     request_participants["依頼の関係者"]
@@ -30,16 +31,17 @@ erDiagram
     organizations["組織 [platform]"]
     workflow_statuses["ステータス [platform]"]
     teams["チーム [platform]"]
-    request_activity ||--o{ activity_mentions : "コメント"
+    request_comments ||--o{ activity_mentions : "コメント"
     users ||--o{ activity_mentions : "利用者"
-    request_activity |o--o{ attachments : "コメント"
+    request_comments |o--o{ attachments : "コメント"
     service_requests |o--o{ attachments : "依頼"
     users ||--o{ attachments : "アップロードした人"
     users |o--o{ request_activity : "操作した人"
     users |o--o{ request_activity : "変更前の利用者"
     service_requests ||--o{ request_activity : "依頼"
-    users |o--o{ request_activity : "承認・却下した人"
     users |o--o{ request_activity : "変更後の利用者"
+    request_activity ||--o| request_comments : "履歴"
+    users |o--o{ request_comments : "承認・却下した人"
     service_requests ||--o{ request_key_aliases : "依頼"
     services ||--o{ request_key_aliases : "サービス"
     service_requests ||--o{ request_labels : "依頼"
@@ -91,7 +93,7 @@ erDiagram
 
 ### 依頼の履歴 (`request_activity`)
 
-依頼に起きたこと (ステータス・担当者・優先度などの変更、コメント、承認の決定) を時刻順に記録する。操作した人か、自動化のルールのどちらか一方を必ず持つ。
+依頼に起きたこと (ステータス・担当者・優先度などの変更、コメント、承認の決定) を時刻順に記録する。操作した人か、自動化のルールのどちらか一方を必ず持つ。コメントの中身は依頼のコメントの表が持つ。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
@@ -101,20 +103,29 @@ erDiagram
 | 種類 | `kind` | `STATUS_CHANGED`・`ASSIGNEE_CHANGED`・`PRIORITY_CHANGED`・`COMMENTED`・`APPROVAL_DECIDED`・`CHANGE_PLANNED`・`LABELS_CHANGED`・`TEAM_CHANGED`・`MOVED` |
 | 変更前の値 | `from_value` | 優先度やラベルなど、値で表せる変更の前の値。ほかのサービスへ移したときは元の番号 |
 | 変更後の値 | `to_value` | 承認の決定では `APPROVED` か `DECLINED`、変更の計画ではリスク |
-| 本文 | `body` | コメントだけが持つ。削除したコメントは空文字 |
-| 社内メモ | `internal` | エージェントだけが見るコメント。コメントだけが真になれる |
 | 日時 | `created_at` | |
 | 変更前の利用者 | `from_user_id` | 担当者の変更の前の担当者 |
 | 変更後の利用者 | `to_user_id` | 担当者の変更の後の担当者 |
 | 変更前の名前 | `from_name` | ステータスやチームの変更の前の名前と、移す前のサービスの名前。名前を変えても記録は変わらない |
 | 変更後の名前 | `to_name` | |
 | 自動化のルール名 | `rule_name` | 自動化のルールが操作したときのルールの名前 |
+| メールだけの関係者 | `mail_copy` | 依頼のメールだけの関係者が返信したときのアドレス。作者 (人・ルール・メールだけの関係者) はどれか 1 つだけ |
+
+### 依頼のコメント (`request_comments`)
+
+依頼の履歴のうちコメントの中身。編集・削除・回答の承認で変わり、メンションと添付を持つ。履歴の行と同じ ID を持ち、種類がコメントの履歴にだけ付く。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 履歴 | `activity_id` | このコメントの依頼の履歴 |
+| 種類 | `kind` | 常に `COMMENTED`。コメントの履歴にだけ付くことを DB で守るために持つ |
+| 本文 | `body` | 削除したコメントは空文字 |
+| 社内メモ | `internal` | エージェントだけが見るコメント |
 | 編集日時 | `edited_at` | コメントを編集した日時 |
 | 削除済み | `deleted` | コメントを削除したか |
 | 回答の承認 | `reply_review` | 承認が要る回答だけが持つ。`PENDING` (承認待ち)・`APPROVED` (承認済み)・`DECLINED` (却下)。承認済みになるまでお客様には見えない |
 | 承認・却下した人 | `reviewer_id` | 承認か却下を決めた人。承認待ちのあいだは空 |
 | 却下の理由 | `decline_reason` | 却下したときだけ持つ |
-| メールだけの関係者 | `mail_copy` | 依頼のメールだけの関係者が返信したときのアドレス。作者 (人・ルール・メールだけの関係者) はどれか 1 つだけ |
 
 ### メンション (`activity_mentions`)
 
@@ -699,6 +710,7 @@ erDiagram
 | --- | --- | --- | --- |
 | [`service_requests`](#service_requests) | 依頼 | 依頼 | `V1__init.sql` |
 | [`request_activity`](#request_activity) | 依頼の履歴 | 依頼 | `V1__init.sql` |
+| [`request_comments`](#request_comments) | 依頼のコメント | 依頼 | `V4__split_request_comments.sql` |
 | [`activity_mentions`](#activity_mentions) | メンション | 依頼 | `V1__init.sql` |
 | [`attachments`](#attachments) | 添付ファイル | 依頼 | `V1__init.sql` |
 | [`request_participants`](#request_participants) | 依頼の関係者 | 依頼 | `V1__init.sql` |
@@ -818,41 +830,25 @@ erDiagram
 | 4 | `kind` | 種類 | `text` | NOT NULL |  |  |
 | 5 | `from_value` | 変更前の値 | `text` | NULL |  |  |
 | 6 | `to_value` | 変更後の値 | `text` | NULL |  |  |
-| 7 | `body` | 本文 | `text` | NULL |  |  |
-| 8 | `internal` | 社内メモ | `boolean` | NOT NULL | `false` |  |
-| 9 | `created_at` | 日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
-| 10 | `from_user_id` | 変更前の利用者 | `uuid` | NULL |  | FK |
-| 11 | `to_user_id` | 変更後の利用者 | `uuid` | NULL |  | FK |
-| 12 | `from_name` | 変更前の名前 | `text` | NULL |  |  |
-| 13 | `to_name` | 変更後の名前 | `text` | NULL |  |  |
-| 14 | `rule_name` | 自動化のルール名 | `text` | NULL |  |  |
-| 15 | `edited_at` | 編集日時 | `timestamp with time zone` | NULL |  |  |
-| 16 | `deleted` | 削除済み | `boolean` | NOT NULL | `false` |  |
-| 17 | `reply_review` | 回答の承認 | `text` | NULL |  |  |
-| 18 | `reviewer_id` | 承認・却下した人 | `uuid` | NULL |  | FK |
-| 19 | `decline_reason` | 却下の理由 | `text` | NULL |  |  |
-| 20 | `mail_copy` | メールだけの関係者 | `text` | NULL |  |  |
+| 7 | `created_at` | 日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
+| 8 | `from_user_id` | 変更前の利用者 | `uuid` | NULL |  | FK |
+| 9 | `to_user_id` | 変更後の利用者 | `uuid` | NULL |  | FK |
+| 10 | `from_name` | 変更前の名前 | `text` | NULL |  |  |
+| 11 | `to_name` | 変更後の名前 | `text` | NULL |  |  |
+| 12 | `rule_name` | 自動化のルール名 | `text` | NULL |  |  |
+| 13 | `mail_copy` | メールだけの関係者 | `text` | NULL |  |  |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `request_activity_comment_has_body` | 検査 |  | `CHECK (((kind = 'COMMENTED'::text) = (body IS NOT NULL)))` |
-| `request_activity_decided_reviews_have_a_reviewer` | 検査 |  | `CHECK (((reviewer_id IS NOT NULL) = COALESCE((reply_review = ANY (ARRAY['APPROVED'::text, 'DECLINED'::text])), false)))` |
-| `request_activity_declined_reviews_have_a_reason` | 検査 |  | `CHECK (((decline_reason IS NOT NULL) = COALESCE((reply_review = 'DECLINED'::text), false)))` |
-| `request_activity_deleted_comments_are_empty` | 検査 |  | `CHECK (((NOT deleted) OR (body = ''::text)))` |
 | `request_activity_has_one_actor` | 検査 |  | `CHECK ((num_nonnulls(actor_id, rule_name, mail_copy) = 1))` |
 | `request_activity_kind_is_known` | 検査 |  | `CHECK ((kind = ANY (ARRAY['STATUS_CHANGED'::text, 'ASSIGNEE_CHANGED'::text, 'PRIORITY_CHANGED'::text, 'COMMENTED'::text, 'APPROVAL_DECIDED'::text, 'CHANGE_PLANNED'::text, 'LABELS_CHANGED'::text, 'TEAM_CHANGED'::text, 'MOVED'::text])))` |
 | `request_activity_names_fit_the_kind` | 検査 |  | `CHECK ( CASE kind WHEN 'STATUS_CHANGED'::text THEN ((from_name IS NOT NULL) AND (to_name IS NOT NULL)) WHEN 'MOVED'::text THEN ((from_name IS NOT NULL) AND (to_name IS NOT NULL)) WHEN 'TEAM_CHANGED'::text THEN true ELSE ((from_name IS NULL) AND (to_name IS NULL)) END)` |
-| `request_activity_only_comments_are_internal` | 検査 |  | `CHECK (((kind = 'COMMENTED'::text) OR (NOT internal)))` |
-| `request_activity_only_comments_change` | 検査 |  | `CHECK (((kind = 'COMMENTED'::text) OR ((edited_at IS NULL) AND (NOT deleted))))` |
-| `request_activity_only_replies_are_reviewed` | 検査 |  | `CHECK (((reply_review IS NULL) OR ((kind = 'COMMENTED'::text) AND (NOT internal))))` |
-| `request_activity_reply_review_is_known` | 検査 |  | `CHECK ((reply_review = ANY (ARRAY['PENDING'::text, 'APPROVED'::text, 'DECLINED'::text])))` |
 | `request_activity_values_fit_the_kind` | 検査 |  | `CHECK ( CASE kind WHEN 'ASSIGNEE_CHANGED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_user_id IS DISTINCT FROM to_user_id)) WHEN 'COMMENTED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'APPROVAL_DECIDED'::text THEN ((from_value IS NULL) AND (to_value = ANY (ARRAY['APPROVED'::text, 'DECLINED'::text])) AND (from_user_id IS NULL)) WHEN 'CHANGE_PLANNED'::text THEN ((from_value IS NULL) AND (to_value = ANY (ARRAY['LOW'::text, 'MEDIUM'::text, 'HIGH'::text])) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'LABELS_CHANGED'::text THEN ((from_value IS NOT NULL) AND (to_value IS NOT NULL) AND (from_value <> to_value) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'TEAM_CHANGED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_name IS DISTINCT FROM to_name) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) ELSE ((from_value IS NOT NULL) AND (to_value IS NOT NULL) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) END)` |
 | `request_activity_actor_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (actor_id) REFERENCES users(id)` |
 | `request_activity_from_user_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (from_user_id) REFERENCES users(id)` |
 | `request_activity_request_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
-| `request_activity_reviewer_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (reviewer_id) REFERENCES users(id)` |
 | `request_activity_to_user_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (to_user_id) REFERENCES users(id)` |
 | `request_activity_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
@@ -862,11 +858,49 @@ erDiagram
 | --- | --- | --- | --- |
 | `request_activity_actor_id_idx` |  |  | `btree (actor_id)` |
 | `request_activity_from_user_id_idx` |  |  | `btree (from_user_id)` |
-| `request_activity_pending_replies_idx` |  |  | `btree (request_id) WHERE (reply_review = 'PENDING'::text)` |
+| `request_activity_id_kind_key` | 一意 |  | `btree (id, kind)` |
 | `request_activity_pkey` | 一意 | 制約 | `btree (id)` |
 | `request_activity_request` |  |  | `btree (request_id, created_at, id)` |
-| `request_activity_reviewer_id_idx` |  |  | `btree (reviewer_id)` |
 | `request_activity_to_user_id_idx` |  |  | `btree (to_user_id)` |
+
+#### request_comments
+
+論理名: 依頼のコメント / 主題領域: 依頼 / 作成したマイグレーション: `V4__split_request_comments.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `activity_id` | 履歴 | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `kind` | 種類 | `text` | NOT NULL | `'COMMENTED'::text` | FK |
+| 3 | `body` | 本文 | `text` | NOT NULL |  |  |
+| 4 | `internal` | 社内メモ | `boolean` | NOT NULL | `false` |  |
+| 5 | `edited_at` | 編集日時 | `timestamp with time zone` | NULL |  |  |
+| 6 | `deleted` | 削除済み | `boolean` | NOT NULL | `false` |  |
+| 7 | `reply_review` | 回答の承認 | `text` | NULL |  |  |
+| 8 | `reviewer_id` | 承認・却下した人 | `uuid` | NULL |  | FK |
+| 9 | `decline_reason` | 却下の理由 | `text` | NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `request_comments_belong_to_comments` | 検査 |  | `CHECK ((kind = 'COMMENTED'::text))` |
+| `request_comments_decided_reviews_have_a_reviewer` | 検査 |  | `CHECK (((reviewer_id IS NOT NULL) = COALESCE((reply_review = ANY (ARRAY['APPROVED'::text, 'DECLINED'::text])), false)))` |
+| `request_comments_declined_reviews_have_a_reason` | 検査 |  | `CHECK (((decline_reason IS NOT NULL) = COALESCE((reply_review = 'DECLINED'::text), false)))` |
+| `request_comments_deleted_are_empty` | 検査 |  | `CHECK (((NOT deleted) OR (body = ''::text)))` |
+| `request_comments_only_replies_are_reviewed` | 検査 |  | `CHECK (((reply_review IS NULL) OR (NOT internal)))` |
+| `request_comments_reply_review_is_known` | 検査 |  | `CHECK ((reply_review = ANY (ARRAY['PENDING'::text, 'APPROVED'::text, 'DECLINED'::text])))` |
+| `request_comments_activity_fkey` | 外部キー | [`request_activity`](#request_activity) | `FOREIGN KEY (activity_id, kind) REFERENCES request_activity(id, kind) ON DELETE CASCADE` |
+| `request_comments_reviewer_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (reviewer_id) REFERENCES users(id)` |
+| `request_comments_pkey` | 主キー |  | `PRIMARY KEY (activity_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `request_comments_activity_kind` |  |  | `btree (activity_id, kind)` |
+| `request_comments_pending_replies_idx` |  |  | `btree (activity_id) WHERE (reply_review = 'PENDING'::text)` |
+| `request_comments_pkey` | 一意 | 制約 | `btree (activity_id)` |
+| `request_comments_reviewer_id_idx` |  |  | `btree (reviewer_id)` |
 
 #### activity_mentions
 
@@ -881,7 +915,7 @@ erDiagram
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `activity_mentions_activity_id_fkey` | 外部キー | [`request_activity`](#request_activity) | `FOREIGN KEY (activity_id) REFERENCES request_activity(id) ON DELETE CASCADE` |
+| `activity_mentions_activity_id_fkey` | 外部キー | [`request_comments`](#request_comments) | `FOREIGN KEY (activity_id) REFERENCES request_comments(activity_id) ON DELETE CASCADE` |
 | `activity_mentions_user_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (user_id) REFERENCES users(id)` |
 | `activity_mentions_pkey` | 主キー |  | `PRIMARY KEY (activity_id, user_id)` |
 
@@ -914,7 +948,7 @@ erDiagram
 | --- | --- | --- | --- |
 | `attachments_on_a_request_or_a_comment` | 検査 |  | `CHECK (((request_id IS NULL) OR (activity_id IS NULL)))` |
 | `attachments_size_matches_content` | 検査 |  | `CHECK (((size_bytes > 0) AND (size_bytes = octet_length(content))))` |
-| `attachments_activity_id_fkey` | 外部キー | [`request_activity`](#request_activity) | `FOREIGN KEY (activity_id) REFERENCES request_activity(id) ON DELETE CASCADE` |
+| `attachments_activity_id_fkey` | 外部キー | [`request_comments`](#request_comments) | `FOREIGN KEY (activity_id) REFERENCES request_comments(activity_id) ON DELETE CASCADE` |
 | `attachments_request_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
 | `attachments_uploader_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (uploader_id) REFERENCES users(id)` |
 | `attachments_pkey` | 主キー |  | `PRIMARY KEY (id)` |
