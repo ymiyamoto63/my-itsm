@@ -4,7 +4,9 @@ import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.servicedesk.request.application.RequestPortal;
+import com.example.backend.servicedesk.request.domain.CustomerRequestFilter;
 import com.example.backend.servicedesk.request.domain.RequestKey;
+import com.example.backend.shared.domain.SearchTerms;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -58,6 +61,18 @@ class RequestController {
         return portal.listMine(signedIn.user()).stream()
                 .map(request -> RequestResponse.of(request, signedIn.user()))
                 .toList();
+    }
+
+    @GetMapping("/api/my-requests")
+    MyRequestsResponse myRequests(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @RequestParam(defaultValue = "MINE") CustomerRequestFilter.View view,
+            @RequestParam(required = false) @Nullable UUID group,
+            @RequestParam(defaultValue = "ALL") CustomerRequestFilter.Progress progress,
+            @RequestParam(defaultValue = "") String text,
+            @RequestParam(defaultValue = "100") int limit) {
+        CustomerRequestFilter filter = new CustomerRequestFilter(view, group, progress, new SearchTerms(text), limit);
+        return MyRequestsResponse.of(portal.findMine(signedIn.user(), filter), signedIn.user());
     }
 
     @GetMapping("/api/requests/{key}")

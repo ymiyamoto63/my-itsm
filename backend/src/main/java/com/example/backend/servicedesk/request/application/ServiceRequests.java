@@ -10,6 +10,8 @@ import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.platform.workflow.domain.StatusId;
 import com.example.backend.platform.workflow.domain.WorkflowStatus;
+import com.example.backend.servicedesk.request.domain.CustomerRequestFilter;
+import com.example.backend.servicedesk.request.domain.CustomerRequestPage;
 import com.example.backend.servicedesk.request.domain.Label;
 import com.example.backend.servicedesk.request.domain.LabelPrefix;
 import com.example.backend.servicedesk.request.domain.Labels;
@@ -51,6 +53,8 @@ public interface ServiceRequests {
     List<RequestKey> findOpenWithTeamOfAnotherDepartment(ItServiceKey itService);
 
     List<ServiceRequest> findVisibleToCustomer(UserId customer);
+
+    CustomerRequestPage findForCustomer(UserId customer, CustomerRequestFilter filter);
 
     List<ServiceRequest> findAwaitingApproval(UserId approver);
 

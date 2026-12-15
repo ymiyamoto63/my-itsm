@@ -11,14 +11,18 @@ import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.Memberships;
 import com.example.backend.platform.organization.domain.OrganizationId;
+import com.example.backend.servicedesk.request.domain.CustomerRequestFilter;
+import com.example.backend.servicedesk.request.domain.CustomerRequestPage;
 import com.example.backend.servicedesk.request.domain.PendingApproval;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
+import com.example.backend.shared.domain.SearchTerms;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -86,6 +90,15 @@ class CustomerVisibilityPropertyTest {
             return shared.withCompany()
                     ? organizations.stream().anyMatch(o -> companyOf.get(o) == shared.party())
                     : organizations.contains(shared.party());
+        }
+
+        boolean involves(int customer, RequestSpec request) {
+            return request.reporter() == customer || takesPart(customer, request);
+        }
+
+        boolean sharedWith(int customer, RequestSpec request) {
+            Shared shared = request.shared();
+            return shared != null && reaches(shared, memberships.get(customer));
         }
 
         Set<Integer> seenBy(int customer) {
@@ -208,6 +221,63 @@ class CustomerVisibilityPropertyTest {
                         .isEqualTo(expected.contains(key));
             }
         }
+    }
+
+    @Property(seed = "20261216", tries = 100, edgeCases = EdgeCasesMode.NONE)
+    @Requirement(id = "R68-3-2")
+    void aCustomerFindsInEachViewTheRequestsTheRulesPutThere(@ForAll("worlds") World world) {
+        Ids ids = insert(world);
+        JdbcServiceRequests requests =
+                new JdbcServiceRequests(JDBC, JsonMapper.builder().build(), Clock.systemUTC());
+
+        for (int customer = 0; customer < CUSTOMERS; customer++) {
+            int viewer = customer;
+            Set<Integer> mine = IntStream.range(0, world.requests().size())
+                    .filter(r -> world.involves(viewer, world.requests().get(r)))
+                    .boxed()
+                    .collect(Collectors.toSet());
+            Set<Integer> shared = IntStream.range(0, world.requests().size())
+                    .filter(r -> world.sharedWith(viewer, world.requests().get(r)))
+                    .boxed()
+                    .collect(Collectors.toSet());
+            Map<UUID, Integer> groups = shared.stream()
+                    .map(r -> partyOf(
+                            Objects.requireNonNull(world.requests().get(r).shared()), ids))
+                    .collect(Collectors.toMap(party -> party, party -> 1, Integer::sum));
+            UserId id = ids.customers().get(customer).id();
+
+            CustomerRequestPage minePage = requests.findForCustomer(id, everything(CustomerRequestFilter.View.MINE));
+            CustomerRequestPage sharedPage =
+                    requests.findForCustomer(id, everything(CustomerRequestFilter.View.ORGANIZATION));
+
+            assertThat(keysOf(minePage)).as("mine of customer %d", customer).isEqualTo(keysAt(mine, ids));
+            assertThat(keysOf(sharedPage))
+                    .as("shared with customer %d", customer)
+                    .isEqualTo(keysAt(shared, ids));
+            assertThat(minePage.counts())
+                    .as("counts of customer %d", customer)
+                    .isEqualTo(new CustomerRequestPage.Counts(
+                            mine.size(), shared.size(), mine.size(), mine.size(), 0, groups));
+        }
+    }
+
+    private static CustomerRequestFilter everything(CustomerRequestFilter.View view) {
+        return new CustomerRequestFilter(
+                view, null, CustomerRequestFilter.Progress.ALL, SearchTerms.none(), CustomerRequestFilter.MAX_LIMIT);
+    }
+
+    private static UUID partyOf(Shared shared, Ids ids) {
+        return shared.withCompany()
+                ? ids.companies().get(shared.party()).value()
+                : ids.organizations().get(shared.party()).value();
+    }
+
+    private static Set<RequestKey> keysOf(CustomerRequestPage page) {
+        return page.requests().stream().map(ServiceRequest::key).collect(Collectors.toSet());
+    }
+
+    private static Set<RequestKey> keysAt(Set<Integer> requests, Ids ids) {
+        return requests.stream().map(ids.requests()::get).collect(Collectors.toSet());
     }
 
     @Property(seed = "20261214", tries = 100, edgeCases = EdgeCasesMode.NONE)

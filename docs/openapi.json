@@ -2773,6 +2773,68 @@
         "tags" : [ "digest-controller" ]
       }
     },
+    "/api/my-requests" : {
+      "get" : {
+        "operationId" : "myRequests",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "view",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "MINE",
+            "enum" : [ "MINE", "ORGANIZATION" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "group",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "progress",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "ALL",
+            "enum" : [ "ALL", "OPEN", "DONE" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "text",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : ""
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 100
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.MyRequestsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "request-controller" ]
+      }
+    },
     "/api/oauth/authorizations" : {
       "get" : {
         "operationId" : "check_1",
@@ -15251,6 +15313,67 @@
           }
         },
         "required" : [ "id", "name", "typeName" ]
+      },
+      "com.example.backend.servicedesk.request.web.MyRequestsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "counts" : {
+            "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.MyRequestsResponse.Counts"
+          },
+          "requests" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.RequestResponse"
+            }
+          }
+        },
+        "required" : [ "counts", "requests" ]
+      },
+      "com.example.backend.servicedesk.request.web.MyRequestsResponse.Counts" : {
+        "type" : "object",
+        "properties" : {
+          "all" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "done" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.MyRequestsResponse.GroupCount"
+            }
+          },
+          "mine" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "open" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "organization" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "all", "done", "groups", "mine", "open", "organization" ]
+      },
+      "com.example.backend.servicedesk.request.web.MyRequestsResponse.GroupCount" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "requests" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "requests" ]
       },
       "com.example.backend.servicedesk.request.web.ParticipantResponse" : {
         "type" : "object",

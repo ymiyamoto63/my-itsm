@@ -1544,6 +1544,22 @@ interface Schemas {
     name: string
     typeName: string
   }
+  "com.example.backend.servicedesk.request.web.MyRequestsResponse": {
+    counts: Schemas["com.example.backend.servicedesk.request.web.MyRequestsResponse.Counts"]
+    requests: (Schemas["com.example.backend.servicedesk.request.web.RequestResponse"])[]
+  }
+  "com.example.backend.servicedesk.request.web.MyRequestsResponse.Counts": {
+    all: number
+    done: number
+    groups: (Schemas["com.example.backend.servicedesk.request.web.MyRequestsResponse.GroupCount"])[]
+    mine: number
+    open: number
+    organization: number
+  }
+  "com.example.backend.servicedesk.request.web.MyRequestsResponse.GroupCount": {
+    id: string
+    requests: number
+  }
   "com.example.backend.servicedesk.request.web.ParticipantResponse": {
     displayName: string
     id: string
@@ -2702,6 +2718,18 @@ export interface Operations {
     query: never
     body: never
     response: never
+  }
+  "GET /api/my-requests": {
+    path: never
+    query: {
+      view?: "MINE" | "ORGANIZATION"
+      group?: string | null
+      progress?: "ALL" | "OPEN" | "DONE"
+      text?: string
+      limit?: number
+    }
+    body: never
+    response: Schemas["com.example.backend.servicedesk.request.web.MyRequestsResponse"]
   }
   "GET /api/oauth/authorizations": {
     path: never
