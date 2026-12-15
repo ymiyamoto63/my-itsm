@@ -68,15 +68,10 @@ public class ApiTokenSettings {
 
     @Transactional
     public void revoke(User owner, ApiTokenId id) {
-        ApiToken revoked = tokens.findByUser(owner.id()).stream()
-                .filter(token -> token.id().equals(id))
-                .findFirst()
-                .orElseThrow(() -> new NotFoundException("no API token " + id.value()));
-        if (!tokens.delete(owner.id(), id)) {
-            throw new NotFoundException("no API token " + id.value());
-        }
+        String name =
+                tokens.delete(owner.id(), id).orElseThrow(() -> new NotFoundException("no API token " + id.value()));
         LOG.info("API_TOKEN_REVOKED {} of {}", id.value(), owner.id().value());
         events.publishEvent(new CredentialChanged(
-                owner, CredentialChange.API_TOKEN_REVOKED, List.of(new SettingChange("name", revoked.name(), ""))));
+                owner, CredentialChange.API_TOKEN_REVOKED, List.of(new SettingChange("name", name, ""))));
     }
 }
