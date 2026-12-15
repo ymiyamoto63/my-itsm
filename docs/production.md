@@ -20,7 +20,7 @@
 | `SESSION_TIMEOUT` | 操作の無いログインの有効期間 | `8h` |
 | `MANAGEMENT_PORT` | メトリクスを出すポート。外に公開しない | `8081` |
 | `SPRING_DATASOURCE_URL`・`SPRING_DATASOURCE_USERNAME`・`SPRING_DATASOURCE_PASSWORD` | アプリが使う DB の接続 (権限を絞った利用者) | なし |
-| `SPRING_FLYWAY_USER`・`SPRING_FLYWAY_PASSWORD` | マイグレーションに使う DB の所有者 | なし |
+| `SPRING_FLYWAY_USER`・`SPRING_FLYWAY_PASSWORD` | マイグレーションに使う DB の所有者。依頼の検索の索引に使う拡張機能 `pg_trgm` を DB に入れるので、DB で `CREATE` の権限を持たせる | なし |
 | `APP_ASSISTANT_CLAUDE_*` | AI アシスタントの接続先・キー・モデル (README の「開発用データ」の AI アシスタントの段落) | 空 (使わない) |
 | `APP_AUTOMATION_WEBHOOKS_INTERNAL_ADDRESSES_ALLOWED` | 自動化の Webhook とチャットの通知を、内部のアドレス (ループバック、プライベート、リンクローカル、共有のアドレス空間、マルチキャスト) に送ってよいか。社内のネットワークの受け口に送るときだけ `true` にする | `false` |
 | `APP_AUTOMATION_WEBHOOKS_PLAIN_HTTP_ALLOWED` | 自動化の Webhook とチャットの通知に、暗号化しない `http://` の URL を保存・送信してよいか。`false` では `https://` だけを受け付ける | `false` |
