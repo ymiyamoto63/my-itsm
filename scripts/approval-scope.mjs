@@ -85,7 +85,7 @@ export const COVERED = [
   { file: `${BACKEND}/request/infrastructure/ApproverScope.java`, text: 'JOIN organizations ro ON ro.company_id = ao.company_id', assumes: '顧客の承認者は、報告者と同じ会社の組織にいるときだけ決められる (mayDecide)' },
   { file: `${BACKEND}/request/infrastructure/JdbcServiceRequests.java`, text: "'needed', LEAST(a.approvals_needed, (", assumes: '必要な承認の数は、決められる承認者の数で頭打ちになる (needed)' },
   { file: `${BACKEND}/request/domain/PendingApproval.java`, text: 'case APPROVED -> approvedBy.size() + 1 >= needed', assumes: '承認が決まるかは決裁のときにだけ調べる (approve)' },
-  { file: `${BACKEND}/request/application/Approvals.java`, text: 'if (!reach.mayApprove(approver, key.itService()))', assumes: '決裁できるのは承認の権限がある人だけ (mayApprove)' },
+  { file: `${BACKEND}/approval/application/ApprovalDesk.java`, text: 'if (!reach.mayApprove(approver, key.itService()))', assumes: '決裁できるのは承認の権限がある人だけ (mayApprove)' },
   { file: `${BACKEND}/approver/application/ApproverRoster.java`, text: 'if (approval.approvers().size() - 1 < approval.needed())', assumes: '承認者の削除は、残りが必要な数を下回らないときだけ (removeApprover)' },
 ]
 

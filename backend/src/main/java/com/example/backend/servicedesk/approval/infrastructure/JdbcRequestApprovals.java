@@ -1,14 +1,13 @@
-package com.example.backend.servicedesk.request.infrastructure;
+package com.example.backend.servicedesk.approval.infrastructure;
 
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.workflow.domain.ApprovalStep;
 import com.example.backend.platform.workflow.domain.StatusId;
-import com.example.backend.servicedesk.request.application.RequestApprovals;
+import com.example.backend.servicedesk.approval.application.RequestApprovals;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -48,20 +47,6 @@ class JdbcRequestApprovals implements RequestApprovals {
                                 .map(approver -> approver.participant().id().value())
                                 .toArray(UUID[]::new))
                 .update();
-    }
-
-    @Override
-    public Set<UserId> approversWhoMayDecide(RequestId request) {
-        return jdbc.sql(ApproverScope.within("""
-                        SELECT ap.user_id
-                        FROM request_approvals a
-                        JOIN service_requests r ON r.id = a.request_id
-                        JOIN request_approval_approvers ap ON ap.approval_id = a.id
-                        WHERE a.request_id = :request AND MAY_DECIDE(ap)
-                        """))
-                .param("request", request.value())
-                .query((rs, rowNum) -> new UserId(rs.getObject("user_id", UUID.class)))
-                .set();
     }
 
     @Override

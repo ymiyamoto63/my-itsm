@@ -1,6 +1,6 @@
 ---
 name: verify-approval
-description: 依頼の承認 (決裁、承認者の追加・削除、代理) や顧客の会社・組織の所属を変えたときに、承認のモデル検査と Alloy の検査で、どの順に割り込んでも承認待ちのまま進めなくならないことを確かめる。Approvals、ApproverRoster、PendingApproval、AbsenceDelegation、RequestApprovals、ApproverScope や承認・組織の表に触れる変更で使う。
+description: 依頼の承認 (決裁、承認者の追加・削除、代理) や顧客の会社・組織の所属を変えたときに、承認のモデル検査と Alloy の検査で、どの順に割り込んでも承認待ちのまま進めなくならないことを確かめる。ApprovalDesk、ApprovalSteps、ApproverRoster、PendingApproval、AbsenceDelegation、RequestApprovals、ApproverScope や承認・組織の表に触れる変更で使う。
 ---
 
 # 承認のモデル検査
@@ -18,7 +18,7 @@ description: 依頼の承認 (決裁、承認者の追加・削除、代理) や
 
 | コード | モデル (`scripts/approval-model.mjs`) |
 | --- | --- |
-| `Approvals.decide` (request/application) | `decide`、`rosterMoves` の「approves / declines for」 |
+| `ApprovalDesk.decide` (approval/application) | `decide`、`rosterMoves` の「approves / declines for」 |
 | `ApproverRoster.add` / `remove` (approver/application) | `rosterMoves` の「staff adds / removes」、`intents` の「removes」 |
 | `PendingApproval.slotFor` (request/domain) | `slotFor` |
 | `PendingApproval.outcome` と `needed` | `decide` の `NEEDED`、`ROSTER.needed` |
@@ -59,7 +59,7 @@ node --test scripts/approval-model.test.mjs
 | `ApproverScope` の `MAY_DECIDE` | `mayDecide`、`deciding` |
 | `JdbcServiceRequests` の `'needed', LEAST(...)` | `needed` |
 | `PendingApproval.outcome` (`approvedBy.size() + 1 >= needed`) | `approve` |
-| `Approvals.decide` の `reach.mayApprove` (`ItServiceReach`) | `mayApprove`、`ApprovingStaff` |
+| `ApprovalDesk.decide` の `reach.mayApprove` (`ItServiceReach`) | `mayApprove`、`ApprovingStaff` |
 | `ApproverRoster.add` / `remove` | `addApprover`、`removeApprover` |
 | `ApprovalSteps.entered`、`Workflows.checkApprovers` | `approvalOpens` (開いたときに決められる承認者がいるかは確かめない) |
 | `organization_members`、`department_members` の変更 | `leaveOrganization`、`joinOrganization`、`staffLosesApproval` |

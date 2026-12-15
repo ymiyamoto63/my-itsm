@@ -18,26 +18,26 @@ public class StatusChanges {
     private final ServiceRequests requests;
     private final RequestLocks locks;
     private final RequestHistory history;
-    private final ApprovalSteps approvalSteps;
+    private final ApprovalGate approvalGate;
     private final ItServiceWorkflows workflows;
 
     StatusChanges(
             ServiceRequests requests,
             RequestLocks locks,
             RequestHistory history,
-            ApprovalSteps approvalSteps,
+            ApprovalGate approvalGate,
             ItServiceWorkflows workflows) {
         this.requests = requests;
         this.locks = locks;
         this.history = history;
-        this.approvalSteps = approvalSteps;
+        this.approvalGate = approvalGate;
         this.workflows = workflows;
     }
 
     public void arrived(ServiceRequest request, Actor actor) {
         locks.lock(Set.of(request.id()));
         passThrough(
-                request, actor, approvalSteps.entered(request, request.status().id()));
+                request, actor, approvalGate.entered(request, request.status().id()));
     }
 
     public void move(ServiceRequest request, Actor actor, WorkflowStatus to) {
@@ -53,7 +53,7 @@ public class StatusChanges {
                 request,
                 actor,
                 new ActivityChange.StatusChanged(request.status().label(), to.label()));
-        return approvalSteps.entered(request, to.id());
+        return approvalGate.entered(request, to.id());
     }
 
     private void passThrough(ServiceRequest request, Actor actor, Optional<StatusId> first) {

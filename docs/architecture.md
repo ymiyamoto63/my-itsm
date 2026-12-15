@@ -24,7 +24,7 @@ com.example.backend
 | `integration` | 自動化と連携、AI アシスタントの同期、AI のエージェント向けの MCP サーバー、未完了の依頼の毎朝のまとめ | automation, notification, intake, assistant, mcp, digest | (画面はサービスの画面の設定のタブにある) |
 | `alerting` | 当番とアラート | oncall, alert | on-call, alert |
 | `itsm` | 変更・問題・重大インシデント・お客様へのお知らせ | change, problem, majorincident, affectedservice, requestannouncement, maintenancewindow | change, problem, major-incident, request-announcement, maintenance-window |
-| `servicedesk` / `service-desk` | 依頼の受付と対応、主管部の配布ファイル (公開の承認を変更の依頼で通す)、不在の間の承認の代理、過去の問い合わせの取り込み、依頼の関係者、データの保存期間と削除の保留、委託先、定期作業 | request, requestmove, approver, delegation, participant, commentedit, replyapproval, onbehalf, replytemplate, stafffield, task, bulk, link, savedfilter, requestarticle, satisfaction, sla, intakeservice, servicefile, requestimport, retention, vendor, recurringwork | request, queue, portal, approver, on-behalf, reply-template, staff-field, task, service-file, retention, vendor, digest |
+| `servicedesk` / `service-desk` | 依頼の受付と対応、主管部の配布ファイル (公開の承認を変更の依頼で通す)、不在の間の承認の代理、過去の問い合わせの取り込み、依頼の関係者、データの保存期間と削除の保留、委託先、定期作業 | request, requestmove, approval, approver, delegation, participant, commentedit, replyapproval, onbehalf, replytemplate, stafffield, task, bulk, link, savedfilter, requestarticle, satisfaction, sla, intakeservice, servicefile, requestimport, retention, vendor, recurringwork | request, queue, portal, approver, on-behalf, reply-template, staff-field, task, service-file, retention, vendor, digest |
 | `selfservice` / `self-service` | ナレッジ、ヘルプセンター、お知らせ | knowledge, helpcenter, announcement | knowledge, help-center, announcement |
 | `configuration` | サービス、契約、資産 | servicecatalog, contract, asset | service-catalog, contract, asset |
 | `platform` | 利用者、組織、主管部、サービス、チーム、ワークフロー、ブランド、AI アシスタント | identity, organization, department, itservice, team, workflow, branding | auth, user-admin, organization, department, it-service, it-service-admin, team, branding, assistant |
@@ -32,6 +32,8 @@ com.example.backend
 機能を足すときは、内容の合うグループに置きます。合うグループがなければグループを足し、この表に書きます。
 
 依存の向きは `web → application → domain ← infrastructure` です。`infrastructure` は `application` が定義するインターフェースを実装してもかまいません。
+
+機能の間の依存も一方向です (`ArchitectureTest` が循環を禁じます)。土台の機能が、上に乗る機能に処理を任せたいときは、土台の `application` にインターフェースを置き、上の機能が実装します。例: 依頼 (`servicedesk.request`) の `ApprovalGate` と `Approvals` を承認 (`servicedesk.approval`) が、`ChangeRisks` を変更 (`itsm.change`) が実装する。
 
 レイヤー、権限の注釈、機能の置き場所と大きさ、時刻の取り方などの規則は `ArchitectureTest` (ArchUnit) にあり、規則の名前と `because` が内容と理由を示します。この文書には規則の一覧を置きません (写しが古くなり、足した規則が載らなかったため)。
 

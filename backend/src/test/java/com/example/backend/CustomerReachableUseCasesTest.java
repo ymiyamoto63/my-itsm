@@ -7,6 +7,7 @@ import com.example.backend.shared.application.Anyone;
 import com.example.backend.shared.application.MailGatewayOnly;
 import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.application.StaffOnly;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.domain.properties.CanBeAnnotated;
@@ -18,6 +19,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.stereotype.Service;
 
@@ -53,8 +55,8 @@ class CustomerReachableUseCasesTest {
             Map.entry("ApiTokenSettings.issue", "自分のトークンだけ"),
             Map.entry("ApiTokenSettings.list", "自分のトークンだけ"),
             Map.entry("ApiTokenSettings.revoke", "自分のトークンだけ"),
-            Map.entry("Approvals.awaiting", "自分が承認者の依頼だけ"),
-            Map.entry("Approvals.decide", "RequestPortal.get で見える依頼のうち、自分が承認者のものだけ"),
+            Map.entry("ApprovalDesk.awaiting", "自分が承認者の依頼だけ"),
+            Map.entry("ApprovalDesk.decide", "RequestPortal.get で見える依頼のうち、自分が承認者のものだけ"),
             Map.entry("CustomerOrganizations.mine", "自分が属する組織だけ"),
             Map.entry("CustomerOrganizations.myCompanies", "自分が属する会社だけ"),
             Map.entry("HelpCenter.search", "listItServicesFor と KnowledgeBase.search で、使えるサービスの公開した記事だけ"),
@@ -141,8 +143,16 @@ class CustomerReachableUseCasesTest {
     }
 
     private static boolean isEntryPoint(JavaMethod method) {
-        return method.getCallsOfSelf().stream()
+        return Stream.concat(Stream.of(method), portsOf(method))
+                .flatMap(callee -> callee.getCallsOfSelf().stream())
                 .anyMatch(call -> !call.getOriginOwner().getPackageName().contains(".application"));
+    }
+
+    private static Stream<JavaMethod> portsOf(JavaMethod method) {
+        String[] parameters =
+                method.getRawParameterTypes().stream().map(JavaClass::getName).toArray(String[]::new);
+        return method.getOwner().getAllRawInterfaces().stream()
+                .flatMap(port -> port.tryGetMethod(method.getName(), parameters).stream());
     }
 
     private static Optional<Class<? extends Annotation>> guardOf(JavaMethod method) {

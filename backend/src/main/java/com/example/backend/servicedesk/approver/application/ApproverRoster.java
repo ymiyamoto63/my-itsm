@@ -8,7 +8,7 @@ import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.application.ItServiceReach;
 import com.example.backend.platform.organization.application.Organizations;
-import com.example.backend.servicedesk.request.application.RequestApprovals;
+import com.example.backend.servicedesk.approval.application.RequestApprovals;
 import com.example.backend.servicedesk.request.application.RequestChanges;
 import com.example.backend.servicedesk.request.domain.ApprovalRequested;
 import com.example.backend.servicedesk.request.domain.PendingApproval;
