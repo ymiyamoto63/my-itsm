@@ -2,6 +2,7 @@ package com.example.backend.analytics.report.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.department.domain.BusinessCalendar;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
@@ -35,6 +36,7 @@ class ResponseSpeedTest {
     private final Map<RequestId, List<Activity>> histories = new HashMap<>();
 
     @Test
+    @Requirement(id = "R69-0-290", value = "対応の速さは、スタッフの最初の返信までと最後の解決までを営業時間で測った平均で、返信や解決が無ければ出さない")
     void theMeanTimesCountWorkingHoursToTheFirstReplyOfStaffAndToTheLastResolution() {
         ServiceRequest quick = request(1, StatusCategory.RESOLVED, at(1, 10, 0));
         history(
@@ -67,6 +69,7 @@ class ResponseSpeedTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-290")
     void withoutRepliesOrResolutionsThereIsNoMean() {
         ResponseSpeed speed = ResponseSpeed.of(
                 List.of(request(1, StatusCategory.WAITING_FOR_SUPPORT, at(1, 10, 0))),

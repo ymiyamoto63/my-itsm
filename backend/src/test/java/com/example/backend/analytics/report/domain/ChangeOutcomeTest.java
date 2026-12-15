@@ -2,6 +2,7 @@ package com.example.backend.analytics.report.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.itsm.change.domain.ChangeResult;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
@@ -23,6 +24,7 @@ class ChangeOutcomeTest {
     private static final Participant REPORTER = new Participant(new UserId(UUID.randomUUID()), "アリス");
 
     @Test
+    @Requirement(id = "R69-0-292")
     void changesAreCountedByTheResultOfTheirReview() {
         ServiceRequest succeeded = request(1, WorkCategory.CHANGE);
         ServiceRequest partly = request(2, WorkCategory.CHANGE);

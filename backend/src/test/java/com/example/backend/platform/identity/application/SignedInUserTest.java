@@ -2,6 +2,7 @@ package com.example.backend.platform.identity.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
@@ -35,6 +36,7 @@ class SignedInUserTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-154")
     void staysValidOnlyWhileThePasswordIsTheSameAndTheAccountIsActive() {
         User user = signedIn.user();
         signedIn.eraseCredentials();

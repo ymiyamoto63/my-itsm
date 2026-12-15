@@ -41,6 +41,7 @@ class OAuthApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-176", value = "AI のエージェントは、MCP サーバーがログインを求める答えから、認可サーバーとその口を見つけられる")
     void anAgentFindsTheAuthorizationServerFromTheToolsEndpoint() {
         MvcTestResult refused = mvc.post()
                 .uri("/api/mcp")
@@ -70,6 +71,7 @@ class OAuthApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-172", value = "アプリの接続の画面には、アプリの名前と、許可の答えを返す先を出す")
     void theConsentNamesWhereTheAnswerGoes() {
         String app = "com.example.agent:/callback";
         String client = register("同じ名前", "https://agents.example.net/cb", app);
@@ -85,6 +87,9 @@ class OAuthApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(
+            id = "R69-0-171",
+            value = "ログインした人がアプリの接続を許可すると、MCP サーバーだけに使える 90 日有効なアプリの名前の API トークンができ、拒むとアプリにコードを渡さない")
     void theSignedInUserLetsAnAgentActAsThem() {
         String client = register("Claude Code", REDIRECT);
         String authorize = authorizeQuery(client, REDIRECT);
@@ -178,6 +183,7 @@ class OAuthApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-173", value = "認可のコードは、発行したアプリ・戻り先・検証の値がそろったときだけ 5 分以内に 1 回使え、秘密のあるアプリは秘密も要る")
     void aCodeWorksOnceForTheClientRedirectAndVerifierItWasIssuedFor() {
         String client = register("エディター", REDIRECT, "http://localhost:9000/cb");
         String other = register("ほかのアプリ", REDIRECT);
@@ -201,6 +207,7 @@ class OAuthApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-173")
     void aConfidentialClientMustAlsoPresentItsSecret() {
         MvcTestResult registered = mvc.post()
                 .uri("/api/oauth/clients")
@@ -258,6 +265,7 @@ class OAuthApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-171")
     void refusingSendsTheAgentBackWithoutACode() {
         String client = register("Claude Code", REDIRECT);
 
@@ -267,6 +275,7 @@ class OAuthApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-174", value = "アプリの登録は https・ループバック・アプリ固有のスキームの戻り先を 1〜5 個受け付け、認可は登録した戻り先と S256 の検証だけを認める")
     void onlyRegisteredRedirectsAndTheS256MethodAreAccepted() {
         assertThat(mvc.post()
                         .uri("/api/oauth/clients")
@@ -316,6 +325,7 @@ class OAuthApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-171")
     void onlyASignedInUserCanApprove() {
         String authorize = authorizeQuery(register("Claude Code", REDIRECT), REDIRECT);
 
@@ -325,6 +335,7 @@ class OAuthApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-175")
     void aDeactivatedUserGetsNoToken() {
         String client = register("Claude Code", REDIRECT);
         String code = codeOf(decide(authorizeQuery(client, REDIRECT), true));
@@ -336,6 +347,7 @@ class OAuthApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-175", value = "アプリの接続でも API トークンは 1 人 10 個までで、空きが無いと許可もトークンの発行もせず、止めたアカウントには発行しない")
     void anAgentGetsATokenOnlyWhileTheUserHasRoomForOne() {
         String client = register("Claude Code", REDIRECT);
         for (int i = 1; i < 10; i++) {
@@ -354,6 +366,7 @@ class OAuthApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-175")
     void expiredTokensMakeRoomForAnAgent() {
         String client = register("Claude Code", REDIRECT);
         for (int i = 1; i <= 10; i++) {

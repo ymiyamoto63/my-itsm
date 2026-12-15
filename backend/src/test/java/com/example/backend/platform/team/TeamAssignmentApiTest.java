@@ -3,6 +3,7 @@ package com.example.backend.platform.team;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.jayway.jsonpath.JsonPath;
 import java.util.List;
 import java.util.Locale;
@@ -53,6 +54,7 @@ class TeamAssignmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-207", value = "ラウンドロビンのチームは、依頼を担当者のいないときだけ、サービスを扱える有効なメンバーに順番に割り当てる")
     void aRoundRobinTeamHandsRequestsToItsActiveMembersInTurn() {
         String team = team("順番", "ROUND_ROBIN");
 
@@ -72,6 +74,7 @@ class TeamAssignmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-208", value = "抱えている依頼の少ない人に割り当てるチームは、未解決の依頼が最も少ないメンバーに割り当てる")
     void aFewestOpenTeamHandsARequestToTheMemberWithTheFewestOpenRequests() {
         String team = team("少ない人", "FEWEST_OPEN");
         String busy = submit("忙しい");
@@ -89,6 +92,7 @@ class TeamAssignmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-209", value = "手作業のチームと有効なメンバーのいないチームでは、依頼は未割り当てのまま")
     void aManualTeamOrATeamWithoutActiveMembersLeavesTheRequestUnassigned() {
         String manual = team("手作業", "MANUAL");
         String empty = read(
@@ -105,6 +109,7 @@ class TeamAssignmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-207")
     void membersWhoCanNoLongerTakeRequestsDropOutOfTheTeam() {
         String team = team("入れ替わり", "ROUND_ROBIN");
         jdbc.sql("UPDATE users SET role = 'CUSTOMER' WHERE id = :id::uuid")
@@ -124,6 +129,7 @@ class TeamAssignmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-207")
     void aMemberWhoNoLongerHandlesTheItServiceIsSkipped() {
         String team = team("担当外", "ROUND_ROBIN");
         handOnlyTo(itServiceKey, List.of("assign.agent@example.com", firstEmail), admin);

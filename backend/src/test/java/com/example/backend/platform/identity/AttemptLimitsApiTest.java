@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +46,9 @@ class AttemptLimitsApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(
+            id = "R69-0-162",
+            value = "ログインの失敗が 15 分に 1 つのアカウントで 5 回か 1 つの IP アドレスで 50 回になると、正しいパスワードでも 15 分ログインできず 429 を返す")
     void fiveFailedSignInsLockTheAccountForFifteenMinutesEvenWithTheRightPassword() {
         failSignIns(EMAIL, 5, OFFICE);
 
@@ -60,6 +64,7 @@ class AttemptLimitsApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-162")
     void signInsSentAtOnceStillStopAtTheLimit() {
         List<Integer> statuses;
         try (ExecutorService senders = Executors.newFixedThreadPool(12)) {
@@ -81,6 +86,7 @@ class AttemptLimitsApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-162")
     void fourFailuresStillLetTheRightPasswordIn() {
         failSignIns(EMAIL, 4, OFFICE);
 
@@ -88,6 +94,7 @@ class AttemptLimitsApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-163", value = "ログインに成功すると、そのアカウントのそれまでの失敗は数えない")
     void aSuccessfulSignInForgetsTheEarlierFailures() {
         failSignIns(EMAIL, 4, OFFICE);
         assertThat(signIn(EMAIL, PASSWORD, OFFICE)).hasStatus(HttpStatus.NO_CONTENT);
@@ -98,6 +105,7 @@ class AttemptLimitsApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-162")
     void fiftyFailuresFromOneAddressStopSignInsFromThatAddress() {
         for (int i = 0; i < 50; i++) {
             assertThat(signIn("guess" + i + "@example.com", "wrong", OFFICE)).hasStatus(HttpStatus.UNAUTHORIZED);
@@ -108,6 +116,9 @@ class AttemptLimitsApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(
+            id = "R69-0-164",
+            value = "パスワードの再設定は 1 つのメールアドレスに 1 時間に 3 回、1 つの IP アドレスから 1 時間に 20 回までで、超えると 429 を返す")
     void anEmailGetsAtMostThreeResetLinksAnHour() {
         for (int i = 0; i < 3; i++) {
             assertThat(requestReset(EMAIL, OFFICE)).hasStatus(HttpStatus.NO_CONTENT);
@@ -124,6 +135,7 @@ class AttemptLimitsApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-164")
     void oneAddressCanAskForTwentyResetLinksAnHour() {
         for (int i = 0; i < 20; i++) {
             assertThat(requestReset("someone" + i + "@example.com", OFFICE)).hasStatus(HttpStatus.NO_CONTENT);

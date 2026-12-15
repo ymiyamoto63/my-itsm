@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.Requirement;
 import com.example.backend.alerting.alert.application.EscalationClock;
 import com.jayway.jsonpath.JsonPath;
 import java.net.URI;
@@ -73,6 +74,9 @@ class EscalationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(
+            id = "R69-0-273",
+            value = "確認されないアラートは、決めた分数が過ぎるごとに次の当番・決めたスタッフ・管理者全員へ順にメールで知らせ直し、確認済みと解決済みのアラートはエスカレーションしない")
     void anUnacknowledgedAlertIsEscalatedStepByStep() {
         assertThat(put(
                         departmentPathOf(itServiceKey) + "/escalation",
@@ -106,6 +110,7 @@ class EscalationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-273")
     void withASingleMemberTheNextOnCallIsThatSamePerson() {
         assertThat(put(
                         departmentPathOf(itServiceKey) + "/on-call",
@@ -131,6 +136,7 @@ class EscalationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-273")
     void acknowledgedAndClosedAlertsAreNotEscalated() {
         assertThat(put(departmentPathOf(itServiceKey) + "/escalation", steps(step(1, "USER", backupId)), admin))
                 .hasStatusOk();
@@ -150,6 +156,7 @@ class EscalationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-273")
     void aDeactivatedPersonIsSkipped() {
         assertThat(put(departmentPathOf(itServiceKey) + "/escalation", steps(step(1, "USER", backupId)), admin))
                 .hasStatusOk();
@@ -166,6 +173,7 @@ class EscalationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-274", value = "エスカレーションの手順は主管部の責任者と管理者が決め、5 段まで、各段は前の段より長く 1〜1440 分待ち、知らせる相手はスタッフに限る")
     void adminsDecideTheStepsAndChangesAreAudited() {
         assertThat(JsonPath.<List<Object>>read(
                         body(get(departmentPathOf(itServiceKey) + "/escalation", agent)), "$.steps"))

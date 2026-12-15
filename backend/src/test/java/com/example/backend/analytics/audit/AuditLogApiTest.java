@@ -35,6 +35,7 @@ class AuditLogApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-279", value = "設定の変更は、誰がいつ何をどう変えたかとともに監査ログに残り、何も変わらない保存は残らない")
     void userAdministrationIsRecordedWithWhatChanged() {
         String email = "audited" + run + "@example.com";
         MvcTestResult invited =
@@ -119,6 +120,7 @@ class AuditLogApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-279")
     void itServiceSettingsAreRecordedWithWhatChanged() {
         String key = "AU" + RUNS.incrementAndGet() + "X";
         String itService = "/api/services/" + key;
@@ -212,6 +214,7 @@ class AuditLogApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-279")
     void departmentCalendarsAreRecordedWithWhatChanged() {
         String name = "営業時間の部 " + RUNS.incrementAndGet();
         String id = read(post("/api/departments", Map.of("name", name, "members", List.of()), admin), "$.id");
@@ -241,6 +244,7 @@ class AuditLogApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-280", value = "監査ログは、ユーザー・資産・ヘルプセンター・サービスの区分で絞り込め (選ばなければすべて)、新しい順に 50 件ずつ出し、続きは古いほうへたどれる")
     void theWholeLogListsEveryArea() {
         put("/api/settings/assistant", Map.of("enabled", false), admin);
         put("/api/settings/assistant", Map.of("enabled", true), admin);
@@ -257,6 +261,7 @@ class AuditLogApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-280")
     void olderEntriesComeInPages() {
         for (int i = 0; i < 26; i++) {
             put("/api/settings/assistant", Map.of("enabled", false), admin);
@@ -274,6 +279,7 @@ class AuditLogApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-279")
     void organizationsAreRecordedWithTheirMembers() {
         String name = "監査の会社 " + run;
         String customerEmail = "audit.member" + run + "@example.com";
@@ -328,6 +334,7 @@ class AuditLogApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-279")
     void customerCompaniesAreRecordedWithTheMovesOfTheirOrganizations() {
         String name = "監査の企業 " + run;
         String company = read(post("/api/customer-companies", Map.of("name", name), admin), "$.id");
@@ -363,6 +370,7 @@ class AuditLogApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-279")
     void howRequestsAreHandledIsRecorded() {
         String key = "AP" + RUNS.incrementAndGet() + "X";
         String itService = "/api/services/" + key;
@@ -502,6 +510,7 @@ class AuditLogApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-280")
     void assetTypesAreRecordedInTheirOwnArea() {
         String name = "監査の機器 " + run;
         String type = read(post("/api/asset-types", Map.of("name", name, "attributes", List.of("型番")), admin), "$.id");
@@ -525,6 +534,7 @@ class AuditLogApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-281", value = "監査ログを読めるのは管理者だけ")
     void onlyAdminsReadTheLog() {
         RequestPostProcessor agent = signedIn("audit.agent@example.com", "担当者", "AGENT");
 

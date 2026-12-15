@@ -2,6 +2,7 @@ package com.example.backend.servicedesk.servicefile.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.Audience;
@@ -22,6 +23,7 @@ class ServiceFileTest {
     private static final Reader STRANGER = new Reader(false, false, customer -> false);
 
     @Test
+    @Requirement(id = "R69-0-95")
     void customersSeeOnlyPublishedFilesWithinTheirAudience() {
         assertThat(file(FileState.PUBLISHED, Audience.CONTRACTED, null).isShownTo(CONTRACTED, NOW))
                 .isTrue();
@@ -36,6 +38,7 @@ class ServiceFileTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-99")
     void anExpiredFileIsHiddenFromCustomersFromItsExpiry() {
         assertThat(file(FileState.PUBLISHED, Audience.PUBLIC, NOW.plusSeconds(1))
                         .isShownTo(STRANGER, NOW))

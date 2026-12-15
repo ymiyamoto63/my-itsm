@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.request;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -37,6 +38,7 @@ class WorkCategoryApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-378", value = "管理者はリクエストタイプの作業の分類 (インシデント・サービス要求・問題・変更) を決められ、エージェントは決められない")
     void adminsSetTheWorkCategoryOfARequestType() {
         String uri = "/api/services/" + itServiceKey + "/request-types/" + serviceType;
 
@@ -50,6 +52,7 @@ class WorkCategoryApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-4", value = "依頼はそのサービスのリクエストタイプでだけ出せ、お客様は作業の分類が問題のリクエストタイプでは依頼を出せない")
     void customersAreNotOfferedProblemTypes() {
         String types = "/api/services/" + itServiceKey + "/request-types";
 
@@ -65,6 +68,7 @@ class WorkCategoryApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-3")
     void requestsKeepTheCategoryTheyWereSubmittedWith() {
         String incident = key(submit(incidentType, alice));
         String question = key(submit(serviceType, alice));
@@ -86,6 +90,7 @@ class WorkCategoryApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-55")
     void anIncidentHasOneCauseAndAProblemOneFix() {
         String problem = key(submit(problemType, agent));
         String otherProblem = key(submit(problemType, agent));
@@ -108,6 +113,7 @@ class WorkCategoryApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-376", value = "原因の関連付けはインシデントから問題へ、修正の関連付けは問題から変更へだけ結べる")
     void onlyAnIncidentIsCausedByAProblemAndOnlyAProblemIsFixedByAChange() {
         String problem = key(submit(problemType, agent));
         String incident = key(submit(incidentType, alice));

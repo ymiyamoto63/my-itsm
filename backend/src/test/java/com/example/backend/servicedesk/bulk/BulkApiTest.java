@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.bulk;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -41,6 +42,7 @@ class BulkApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-37", value = "一括でステータスを変えると、その遷移ができない依頼は飛ばし、変えた依頼と飛ばした依頼を分けて返す")
     void requestsWithoutTheTransitionAreSkipped() {
         String first = submit();
         String second = submit();
@@ -57,6 +59,7 @@ class BulkApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-36", value = "スタッフはキューで選んだ依頼の担当者と優先度をまとめて変えられ、同じ依頼を 2 度選んでも 1 度だけ変える")
     void theAssigneeAndPriorityChangeOnEveryRequest() {
         String first = submit();
         String second = submit();
@@ -81,6 +84,7 @@ class BulkApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-38", value = "一括の変更はスタッフだけが 1〜50 件の依頼にでき、入力に誤りがあれば 1 件も変えない")
     void aBulkChangeIsAllOrNothingWhenItIsInvalid() {
         String first = submit();
         String aliceId = idOf("bulk.alice@example.com");
@@ -107,6 +111,7 @@ class BulkApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-38")
     void fiftyRequestsAreChangedAtOnce() {
         List<String> keys = IntStream.range(0, 50).mapToObj(n -> submit()).toList();
 

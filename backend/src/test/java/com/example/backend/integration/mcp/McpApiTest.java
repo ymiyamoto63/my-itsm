@@ -3,6 +3,7 @@ package com.example.backend.integration.mcp;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -62,6 +63,7 @@ class McpApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-254", value = "MCP サーバーのツールのうち、依頼の作成と依頼への返信だけを変更を伴うツールとして示す")
     void marksWhichToolsChangeSomething() {
         JsonNode tools =
                 call(tokenOf(alice), "tools/list", Map.of()).path("result").path("tools");
@@ -81,6 +83,7 @@ class McpApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-255", value = "MCP サーバーでは API トークンの持ち主として依頼フォームを見て依頼を作り、自分の依頼に返信できるが、関わりの無い依頼には返信できない")
     void raisesAndAnswersARequestAsTheTokensOwner() {
         String customer = tokenOf(alice);
         JsonNode forms = structuredOf(tool(customer, "list_request_forms", Map.of("service", itServiceKey)));
@@ -119,6 +122,7 @@ class McpApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-255")
     void answersTheFieldsOfAForm() {
         assertThat(post(
                         "/api/services/" + itServiceKey + "/request-types",
@@ -170,6 +174,7 @@ class McpApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-256", value = "MCP サーバーで依頼フォームが見え、依頼を作れるのは、トークンの持ち主が使えるサービスだけ")
     void raisesRequestsOnlyOnServicesTheOwnerMayUse() {
         String form = structuredOf(tool(tokenOf(alice), "list_request_forms", Map.of("service", itServiceKey)))
                 .path("services")
@@ -195,6 +200,7 @@ class McpApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-257", value = "MCP サーバーはトークンの持ち主に見える依頼・コメント・記事だけを返し、お客様には社内メモを見せない")
     void readsARequestAsTheTokensOwner() {
         String customer = tokenOf(alice);
         String staff = tokenOf(agent);
@@ -218,6 +224,7 @@ class McpApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-257")
     void hidesTheRequestsOfServicesTheAgentDoesNotHandle() {
         String department = jdbc.sql("INSERT INTO departments (name) VALUES (:name) RETURNING id")
                 .param("name", "MCP の主管部 " + stamp)
@@ -238,6 +245,7 @@ class McpApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-257")
     void findsOnlyTheArticlesTheOwnerMayRead() {
         article("一般公開の VPN の手順", "PUBLIC");
         article("担当者だけの VPN の手順", "STAFF");
@@ -251,6 +259,7 @@ class McpApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-258", value = "トークンが無いか知らないトークンでの MCP サーバーの呼び出しは断る")
     void refusesCallsWithoutAToken() {
         assertThat(mvc.post()
                         .uri("/api/mcp")

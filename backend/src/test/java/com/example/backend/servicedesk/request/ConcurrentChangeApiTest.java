@@ -69,6 +69,7 @@ class ConcurrentChangeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-12", value = "依頼のステータス・担当者・優先度・ラベルは、見ていたときからほかの人が変えていれば変えず、競合として断る")
     void aChangeMadeFromAStaleViewOfTheAssigneeIsRefused() {
         assertThat(assign(firstId, seenAssignee(null), first)).hasStatusOk();
 
@@ -80,6 +81,7 @@ class ConcurrentChangeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-12")
     void ofTwoChangesSentAtOnceFromTheSameViewOnlyOneIsSaved() {
         List<Integer> statuses;
         try (ExecutorService senders = Executors.newFixedThreadPool(2)) {
@@ -94,6 +96,7 @@ class ConcurrentChangeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-12")
     void priorityAndLabelsAreCheckedAgainstWhatWasSeenToo() {
         assertThat(put(
                         "/api/requests/" + key + "/priority",

@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.satisfaction;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,6 +53,7 @@ class SatisfactionApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-92", value = "報告者は解決済みか完了の依頼に満足度を答え、答え直せ、解決する前には答えられない")
     void theReporterRatesAResolvedRequestAndMayChangeTheRating() {
         String key = submit(null);
         assertThat(get(uri(key), alice)).hasStatus(HttpStatus.NO_CONTENT);
@@ -72,6 +74,7 @@ class SatisfactionApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-93", value = "満足度は 1〜5 で、コメントは 1,000 文字まで")
     void ratingsAreFromOneToFiveWithAShortComment() {
         String key = submit(null);
         transition(key, "RESOLVED", agent);
@@ -85,6 +88,7 @@ class SatisfactionApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-94", value = "満足度を答えられるのは報告者だけで、見られるのは報告者とスタッフだけ")
     void onlyTheReporterRatesAndOnlyTheReporterAndStaffSeeTheRating() {
         String key = submit(organizationId);
         transition(key, "RESOLVED", agent);

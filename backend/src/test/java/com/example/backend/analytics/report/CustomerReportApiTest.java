@@ -3,6 +3,7 @@ package com.example.backend.analytics.report;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.jayway.jsonpath.JsonPath;
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -57,6 +58,9 @@ class CustomerReportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(
+            id = "R69-0-294",
+            value = "スタッフは顧客企業のレポートで、期間に効いている契約ごとに依頼の件数・解決・満足度・SLA を見られ、エージェントには担当するサービスの契約だけが出る")
     void theReportCountsTheRequestsOfEachContractOfTheCompany() {
         String type = createType();
         String resolved = submit(type);
@@ -98,6 +102,7 @@ class CustomerReportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-294")
     void agentsSeeOnlyTheContractsOfTheServicesTheyHandle() {
         jdbc.sql("DELETE FROM department_members WHERE user_id = :agent::uuid")
                 .param("agent", idOf("customer-report.agent@example.com"))
@@ -119,6 +124,7 @@ class CustomerReportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-295", value = "お客様は自分に効く契約のレポートだけを見られ、顧客企業のレポートは見られない")
     void customersSeeTheReportOfTheContractsThatApplyToThem() {
         submit(createType());
         String companyWide = createService("企業の契約 " + itServiceKey, "TIER_3", admin);
@@ -148,6 +154,7 @@ class CustomerReportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-296", value = "契約の稼働率は、その契約に届く障害のお知らせの期間を重なりを 1 度だけ数えて出し、目標に届いたときだけ達成とする")
     void theReportMeasuresTheAvailabilityOfEachContractFromTheOutagesThatReachIt() {
         LocalDate yesterday = today.minusDays(1);
         Instant midnight = yesterday.atStartOfDay(TOKYO).toInstant();
@@ -206,6 +213,7 @@ class CustomerReportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-296")
     void anOutageForACompanyReachesItsContractEvenBeforeItHasOrganizations() {
         LocalDate yesterday = today.minusDays(1);
         Instant midnight = yesterday.atStartOfDay(TOKYO).toInstant();
@@ -229,6 +237,7 @@ class CustomerReportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-295")
     void theReportNeedsAKnownCompanyAndAValidPeriod() {
         assertThat(report(today, today, alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get(

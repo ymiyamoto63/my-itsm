@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.application.UserAccount;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.EmailAddress;
@@ -79,6 +80,7 @@ class RequestWatchersTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-34")
     void agentsDoNotHearAboutItServicesTheyDoNotHandle() {
         List<RequestKey> handling = new ArrayList<>();
         List<RequestKey> outside = new ArrayList<>();
@@ -92,6 +94,7 @@ class RequestWatchersTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-31")
     void approversHearTheyAreAskedToDecide() {
         User manager =
                 new User(new UserId(UUID.randomUUID()), new EmailAddress("manager@example.com"), "部長", Role.CUSTOMER);
@@ -108,6 +111,7 @@ class RequestWatchersTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-35", value = "止められたアカウントや、ロールが変わった人の画面には、依頼の変化を知らせない")
     void watchersWhoWereDeactivatedOrGotAnotherRoleHearNoMore() {
         User other =
                 new User(new UserId(UUID.randomUUID()), new EmailAddress("other@example.com"), "別の担当者", Role.AGENT);
@@ -133,6 +137,7 @@ class RequestWatchersTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-34")
     void onlyStaffHearAboutRepliesHeldForApprovalOrDeclined() {
         User reporter =
                 new User(new UserId(UUID.randomUUID()), new EmailAddress("reporter@example.com"), "報告者", Role.CUSTOMER);

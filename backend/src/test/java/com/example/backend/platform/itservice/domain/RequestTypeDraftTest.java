@@ -3,6 +3,7 @@ package com.example.backend.platform.itservice.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.util.List;
 import java.util.UUID;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 class RequestTypeDraftTest {
 
     @Test
+    @Requirement(id = "R69-0-183")
     void holdsUpToThirtyFields() {
         assertThat(new RequestTypeDraft(
                                 "x", "", "", WorkCategory.SERVICE_REQUEST, false, fields(RequestTypeDraft.MAX_FIELDS))
@@ -48,6 +50,7 @@ class RequestTypeDraftTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-185")
     void aConditionPointsToAnOptionOfAnEarlierSelectField() {
         FieldDraft os = select("OS", "Windows", "Mac");
         FieldDraft note = text("メモ", null);
@@ -70,6 +73,7 @@ class RequestTypeDraftTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-188", value = "人を選ぶ項目は、スタッフ用の項目にだけ置ける")
     void onlyStaffFieldsHoldAUser() {
         FieldDraft owner = new FieldDraft(null, new FieldDefinition("担当", FieldKind.USER, false, List.of(), null));
 

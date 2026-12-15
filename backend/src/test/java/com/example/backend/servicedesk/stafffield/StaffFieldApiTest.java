@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.stafffield;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.platform.itservice.domain.FieldValue;
 import com.example.backend.servicedesk.stafffield.application.StaffFieldBook;
 import com.jayway.jsonpath.JsonPath;
@@ -38,6 +39,7 @@ class StaffFieldApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-116", value = "管理者はサービスのスタッフ用の項目を並べて決め、変更は監査ログに残る")
     void adminsDefineStaffFieldsAndTheChangesAreAudited() {
         assertThat(replace(List.of(
                         field(null, " 契約番号 ", "SHORT_TEXT", List.of()),
@@ -77,6 +79,7 @@ class StaffFieldApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-117", value = "スタッフ用の項目は 1 つのサービスに 20 件までで名前は重ならず、選択肢の項目には選択肢が要り、決められるのは管理者だけ")
     void staffFieldsHaveLimitsAndOnlyAdminsChangeThem() {
         List<Map<String, Object>> tooMany = IntStream.rangeClosed(0, StaffFieldBook.MAX_FIELDS)
                 .mapToObj(n -> field(null, "項目" + n, "SHORT_TEXT", List.of()))
@@ -106,6 +109,7 @@ class StaffFieldApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-119", value = "スタッフ用の項目は日付・数値・チェックボックス・有効なエージェントか管理者を値に取り、形に合わない値は入れられない")
     void staffFieldsTakeDatesNumbersAndCheckboxes() {
         replace(List.of(
                 field(null, "期限", "DATE", List.of()),
@@ -127,6 +131,7 @@ class StaffFieldApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-118", value = "エージェントは依頼の画面でスタッフ用の項目に値を入れ、お客様にはその項目も値も見せない")
     void agentsFillInStaffFieldsThatCustomersNeverSee() {
         replace(List.of(
                 field(null, "契約番号", "SHORT_TEXT", List.of()),
@@ -174,6 +179,7 @@ class StaffFieldApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-120", value = "スタッフ用の項目の形や選択肢を変えると、合わなくなった値は消える")
     void changingAFieldDropsTheValuesItNoLongerAllows() {
         replace(List.of(field(null, "影響度", "SELECT", List.of("高", "低")), field(null, "契約番号", "SHORT_TEXT", List.of())));
         String impact = read(get(fieldsPath(), agent), "$[0].id");
@@ -202,6 +208,7 @@ class StaffFieldApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-120")
     void aMultiSelectKeepsOnlyTheChoicesTheOptionsStillAllow() {
         replace(List.of(field(null, "影響する拠点", "MULTI_SELECT", List.of("東京", "大阪", "福岡"))));
         String sites = read(get(fieldsPath(), agent), "$[0].id");
@@ -226,6 +233,7 @@ class StaffFieldApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-119")
     void aUserFieldHoldsAnActiveAgentOrAdmin() {
         signedIn("staffield.gone@example.com", "退職 太郎", "AGENT");
         jdbc.sql("UPDATE users SET deactivated_at = now() WHERE email = 'staffield.gone@example.com'")

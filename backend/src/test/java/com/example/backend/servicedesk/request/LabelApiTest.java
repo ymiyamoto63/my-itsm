@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.request;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -41,6 +42,7 @@ class LabelApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-16")
     void agentsLabelARequestAndTheHistoryKeepsTheChange() {
         String key = submit();
         String vpn = run + "-vpn";
@@ -82,6 +84,7 @@ class LabelApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-16", value = "スタッフは依頼に空白の無い 50 文字までのラベルを 10 個まで付けられ、変更は履歴に残るが、お客様にはラベルもその変更も見えない")
     void labelsAreSingleWordsOfLimitedLengthAndNumber() {
         String key = submit();
 
@@ -96,6 +99,7 @@ class LabelApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-17", value = "キューはラベルで絞り込め、ラベルの入力では、入れた文字で始まる使われているラベルを、よく使われる順に 10 件まで出す")
     void theQueueNarrowsByLabelAndSuggestsTheLabelsInUse() {
         String vpn = submit();
         String printer = submit();
@@ -127,6 +131,7 @@ class LabelApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-377", value = "スタッフは選んだ依頼にまとめてラベルを付けられ、ラベルが上限に達した依頼は飛ばす")
     void aLabelIsAddedToSeveralRequestsAtOnce() {
         String first = submit();
         String full = submit();

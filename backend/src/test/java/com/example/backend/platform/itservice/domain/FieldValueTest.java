@@ -3,6 +3,7 @@ package com.example.backend.platform.itservice.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,7 @@ class FieldValueTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-187")
     void textIsTrimmedAndLimited() {
         assertThat(accept(FieldKind.SHORT_TEXT, " 文字 ")).isEqualTo("文字");
         assertThat(accept(FieldKind.SHORT_TEXT, "a".repeat(255))).hasSize(255);
@@ -27,6 +29,7 @@ class FieldValueTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-187")
     void aSelectionIsOneOfTheOptions() {
         assertThat(accept(FieldKind.SELECT, " B ")).isEqualTo("B");
         assertThat(accept(FieldKind.SELECT, " ")).isEmpty();
@@ -36,6 +39,7 @@ class FieldValueTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-186")
     void aMultiSelectionKeepsTheOrderOfTheOptionsWithoutRepeats() {
         assertThat(accept(FieldKind.MULTI_SELECT, "B\n A \n\nB")).isEqualTo("A\nB");
         assertThat(accept(FieldKind.MULTI_SELECT, " \n ")).isEmpty();
@@ -55,6 +59,7 @@ class FieldValueTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-187")
     void aDateIsACalendarDay() {
         assertThat(accept(FieldKind.DATE, " 2026-12-31 ")).isEqualTo("2026-12-31");
         assertThat(accept(FieldKind.DATE, "")).isEmpty();
@@ -69,6 +74,7 @@ class FieldValueTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-187")
     void aNumberIsWrittenPlainlyWithoutExtraZeros() {
         assertThat(accept(FieldKind.NUMBER, " 1,200 ")).isEqualTo("1200");
         assertThat(accept(FieldKind.NUMBER, "1.50")).isEqualTo("1.5");
@@ -87,6 +93,7 @@ class FieldValueTest {
     }
 
     @ParameterizedTest
+    @Requirement(id = "R69-0-187")
     @ValueSource(strings = {"false", "yes", "on"})
     void aCheckboxIsCheckedOrEmpty(String other) {
         assertThat(accept(FieldKind.CHECKBOX, " true ")).isEqualTo("true");

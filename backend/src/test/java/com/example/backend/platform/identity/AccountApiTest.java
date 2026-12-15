@@ -50,6 +50,7 @@ class AccountApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-156", value = "利用者は自分の表示名を 1〜100 文字で変えられる")
     void usersRenameThemselves() {
         assertThat(put("/api/account", Map.of("displayName", " 新しい 七郎 "), self))
                 .hasStatusOk()
@@ -69,6 +70,7 @@ class AccountApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-158", value = "パスワードの変更には今のパスワードが要り、変えるとほかのセッションはログアウトし、変えたセッションは残る")
     void usersChangeTheirPasswordWithTheCurrentOne() {
         assertThat(changePassword("wrong password", NEW_PASSWORD)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(changePassword(PASSWORD, "short")).hasStatus(HttpStatus.BAD_REQUEST);
@@ -106,6 +108,7 @@ class AccountApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-158")
     void aNewPasswordSignsOutTheOtherSessionsButKeepsThisOne() {
         MockHttpSession here = sessionOf(postSignIn(PASSWORD));
         MockHttpSession elsewhere = sessionOf(postSignIn(PASSWORD));
@@ -131,6 +134,7 @@ class AccountApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-160")
     void aResetPasswordSignsOutEverySession() {
         MockHttpSession session = sessionOf(postSignIn(PASSWORD));
         assertThat(myRequests(session)).hasStatusOk();
@@ -146,6 +150,7 @@ class AccountApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-160")
     void aResetPasswordRevokesEveryApiToken() {
         String secret = read(post("/api/account/tokens", Map.of("name", "CI"), self), "$.secret");
         assertThat(withToken(secret)).hasStatusOk();
@@ -161,6 +166,7 @@ class AccountApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-159")
     void aPasswordChangeKeepsTheApiTokensUnlessAsked() {
         String kept = read(post("/api/account/tokens", Map.of("name", "残す"), self), "$.secret");
 
@@ -170,6 +176,7 @@ class AccountApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-159", value = "パスワードを変えるときは、頼んだときだけ自分の API トークンをすべて取り消す")
     void aPasswordChangeRevokesTheApiTokensWhenAsked() {
         String revoked = read(post("/api/account/tokens", Map.of("name", "消す"), self), "$.secret");
 
@@ -188,6 +195,7 @@ class AccountApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-160", value = "パスワードを忘れた人はメールで届く 2 時間有効なリンクから決め直せ、決め直すとすべてのセッションと API トークンが使えなくなる")
     void aForgottenPasswordIsResetFromAMailedLinkThatLastsTwoHours() {
         assertThat(requestReset(" " + email.toUpperCase(java.util.Locale.ROOT) + " "))
                 .hasStatus(HttpStatus.NO_CONTENT);
@@ -207,6 +215,7 @@ class AccountApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-161", value = "パスワードの再設定の受付は、アドレスがあるかどうかを答えで分からせず、無いアドレスと止めたアカウントにはメールを送らない")
     void resetsSayNothingAboutWhichAddressesExist() {
         String unknown = "nobody." + email;
         jdbc.sql("UPDATE users SET deactivated_at = now() WHERE email = :email")
@@ -227,6 +236,7 @@ class AccountApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-152")
     void invitationsLastSevenDays() {
         RequestPostProcessor admin = signedIn("account.admin@example.com", "管理者", "ADMIN");
         String invited = "seven." + email;

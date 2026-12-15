@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.link;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -50,6 +51,7 @@ class RequestLinkApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-49", value = "スタッフは 2 つの依頼を関連付けられ、関連付けは両方の依頼に向きと相手の状態とともに並ぶ")
     void aLinkIsListedOnBothRequests() {
         String printer = submit("プリンターが動かない");
         String network = submit("ネットワークが遅い");
@@ -67,6 +69,7 @@ class RequestLinkApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-50", value = "同じ 2 つの依頼は 1 度だけ関連付けられ、依頼を自分自身には関連付けられず、お客様は関連付けを見ることも作ることもできない")
     void aPairIsLinkedOnceAndNeverToItself() {
         String printer = submit("プリンターが動かない");
         String network = submit("ネットワークが遅い");
@@ -83,6 +86,7 @@ class RequestLinkApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-51", value = "重複として閉じた依頼は解決済みになり、お客様には元の依頼の番号と件名で案内する")
     void closingAsADuplicatePointsTheCustomerToTheOriginal() {
         String original = submit("プリンターが動かない");
         String duplicate = submit("印刷できない");
@@ -99,6 +103,7 @@ class RequestLinkApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-52", value = "重複として閉じるとき、報告者・参加者・承認者の誰かが元の依頼を見られなければ、元の依頼の番号と件名を画面にもメールにも出さない")
     void closingAsADuplicateOfAnotherCustomersRequestKeepsItsKeyAndSummaryFromTheReporter() {
         long id = System.nanoTime();
         String otherEmail = "link.other." + id + "@example.com";
@@ -119,6 +124,7 @@ class RequestLinkApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-51")
     void closingAsADuplicateOfAColleaguesSharedRequestNamesIt() {
         long id = System.nanoTime();
         String colleagueEmail = "link.colleague." + id + "@example.com";
@@ -141,6 +147,7 @@ class RequestLinkApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-52")
     void closingASharedRequestAsADuplicateNamesTheOriginalOnlyWhenItIsSharedWithTheSameOrganization() {
         long id = System.nanoTime();
         String branch = read(post("/api/organizations", Map.of("name", "共有の拠点 " + id), admin), "$.id");
@@ -171,6 +178,7 @@ class RequestLinkApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-53", value = "解決済みの依頼を元にして重複として閉じることはできず、2 つの依頼を同時に互いの重複として閉じても片方は残る")
     void aRequestIsNotClosedInFavourOfOneAlreadyResolved() {
         String first = submit("プリンターが動かない");
         String second = submit("印刷できない");
@@ -185,6 +193,7 @@ class RequestLinkApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-53")
     void twoRequestsClosedAsEachOthersDuplicateAtOnceLeaveOneOpen() {
         String first = submit("プリンターが動かない");
         String second = submit("印刷できない");
@@ -197,6 +206,7 @@ class RequestLinkApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-53")
     void closingAsADuplicateWaitsForAnotherChangeOfTheOriginal() throws SQLException {
         String duplicate = submit("プリンターが動かない");
         String original = submit("印刷できない");
@@ -229,6 +239,7 @@ class RequestLinkApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-54", value = "関連付けはどちらの依頼からでも外せる")
     void aLinkIsRemovedFromEitherSide() {
         String printer = submit("プリンターが動かない");
         String network = submit("ネットワークが遅い");

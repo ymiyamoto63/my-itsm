@@ -2,6 +2,7 @@ package com.example.backend.servicedesk.requestimport.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import java.time.Instant;
 import java.time.ZoneId;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -13,6 +14,7 @@ class PastDateTimeTest {
     private static final ZoneId TOKYO = ZoneId.of("Asia/Tokyo");
 
     @ParameterizedTest
+    @Requirement(id = "R69-0-82", value = "取り込みの日時は「年/月/日」か「年-月-日」に時刻を付けても付けなくてもよく、選んだタイムゾーンで読む")
     @CsvSource({
         "2024/04/01, 2024-03-31T15:00:00Z",
         "2024-4-1, 2024-03-31T15:00:00Z",
@@ -25,6 +27,7 @@ class PastDateTimeTest {
     }
 
     @ParameterizedTest
+    @Requirement(id = "R69-0-82")
     @ValueSource(
             strings = {
                 "",

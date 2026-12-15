@@ -78,6 +78,7 @@ class ReplyApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-64", value = "回答の承認がオンのサービスでは、担当者の回答は承認されるまでお客様に見えずメールも届かず、承認する人にメールで頼む")
     void aReplyWaitsForApprovalBeforeTheCustomerSeesIt() {
         String key = submit();
 
@@ -133,6 +134,7 @@ class ReplyApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-65", value = "回答の却下には理由が要り、却下した回答は書いた人にメールで戻り、直すともう一度承認を求める")
     void aDeclinedReplyGoesBackToItsAuthorAndAnEditAsksAgain() {
         String key = submit();
         String id = read(comment(key, "わかりません", false, author), "$.change.id");
@@ -223,6 +225,7 @@ class ReplyApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-66", value = "回答を承認できるのは主管部の責任者と社員のうち書いた本人以外で、派遣・外部委託の所属者・管理者・お客様は承認できない")
     void onlyAnotherLeadOrRegularMemberOfTheDepartmentDecides() {
         String key = submit();
         String id = read(comment(key, "確認します", false, author), "$.change.id");
@@ -236,6 +239,7 @@ class ReplyApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-67", value = "社内メモとお客様の返信は、回答の承認を待たずに届く")
     void internalNotesAndCustomerRepliesNeedNoApproval() {
         String key = submit();
 
@@ -247,6 +251,7 @@ class ReplyApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-68", value = "書いた本人のほかに回答を承認できる人がいなければ、担当者は回答を送れず、メールで来た回答も取り込まない")
     void aReplyIsRefusedWhenNoOneElseCanApproveIt() {
         String key = submit();
         jdbc.sql(
@@ -260,6 +265,7 @@ class ReplyApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-69", value = "回答の承認をオフにすると担当者の回答はすぐ届き、この設定はお客様には見せない")
     void turningTheSettingOffSendsRepliesAtOnce() {
         String key = submit();
         assertThat(get("/api/services/" + itServiceKey, author))
@@ -279,6 +285,7 @@ class ReplyApprovalApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-68")
     void aStaffReplyByMailWaitsForApprovalAndIsIgnoredWhenNoOneElseCanApprove() {
         String address = "reply" + RUNS.get() + "@mail.test";
         assertThat(put(

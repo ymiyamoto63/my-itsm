@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -66,6 +67,7 @@ class RequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-1", value = "お客様が出した依頼には、サービスのキーと通し番号を合わせた番号が付き、依頼はサポート待ち・未割り当て・優先度「中」で届く")
     void customerSubmitsRequestsNumberedPerItService() {
         MvcTestResult first = submit(alice, Map.of(appFieldId, " Outlook ", impactFieldId, "全社"));
 
@@ -91,6 +93,7 @@ class RequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-2")
     void blankOptionalAnswersAreLeftOut() {
         assertThat(submit(alice, Map.of(appFieldId, "  ", impactFieldId, "全社")))
                 .hasStatus(HttpStatus.CREATED)
@@ -101,6 +104,7 @@ class RequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-2", value = "依頼の件名と必須の項目は欠かせず、選択の項目は選択肢から選び、フォームに無い項目の答えは受け付けず、空の任意の項目と条件で隠れた項目は残さない")
     void answersMustFitTheForm() {
         assertThat(submit(alice, Map.of())).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(submit(alice, Map.of(impactFieldId, "部署"))).hasStatus(HttpStatus.BAD_REQUEST);
@@ -121,6 +125,7 @@ class RequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-4")
     void unknownRequestTypeIsNotFound() {
         assertThat(post(
                         "/api/services/" + itServiceKey + "/requests",
@@ -138,6 +143,7 @@ class RequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-4")
     void requestTypeOfAnotherItServiceIsNotFound() {
         String otherItService = "R" + KEYS.incrementAndGet() + "Q";
         assertThat(post("/api/services", Map.of("key", otherItService, "name", "別のサービス", "description", ""), admin))
@@ -160,6 +166,7 @@ class RequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-5")
     void myRequestsAreNewestFirst() {
         String older = read(submit(alice, Map.of(impactFieldId, "全社")), "$.key");
         String newer = read(submit(alice, Map.of(impactFieldId, "自分だけ")), "$.key");
@@ -172,6 +179,7 @@ class RequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-3", value = "依頼は、リクエストタイプが消されたり作業の分類が変わったりしても、出したときのリクエストタイプの名前・答え・作業の分類のまま残る")
     void requestKeepsItsContentWhenTheRequestTypeIsDeleted() {
         String key = read(submit(alice, Map.of(impactFieldId, "全社")), "$.key");
 

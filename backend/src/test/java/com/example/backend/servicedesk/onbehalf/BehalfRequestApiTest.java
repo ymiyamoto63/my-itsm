@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.onbehalf;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -50,6 +51,7 @@ class BehalfRequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-56", value = "エージェントは電話や対面で受けた依頼を、お客様を報告者として代わりに出せ、その依頼はお客様の依頼として並ぶ")
     void anAgentRaisesARequestForACustomerWhoThenOwnsIt() {
         MvcTestResult created = post(
                 "/api/services/" + itService + "/requests/on-behalf",
@@ -75,6 +77,7 @@ class BehalfRequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-57", value = "エージェントは名前かメールアドレスで有効なお客様を探せ、止めたお客様とスタッフは出ない")
     void agentsFindActiveCustomersByNameOrEmail() {
         MvcTestResult found = get("/api/customers?text=代理", agent);
 
@@ -95,6 +98,7 @@ class BehalfRequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-57")
     void deactivatedCustomersDoNotCrowdOutActiveOnes() {
         jdbc.sql("""
                         INSERT INTO users (email, display_name, role, deactivated_at)
@@ -110,6 +114,7 @@ class BehalfRequestApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-58", value = "代わりに依頼を出せるのはスタッフだけで、報告者にできるのは有効なお客様だけ")
     void onlyStaffRaiseRequestsAndOnlyForActiveCustomers() {
         Map<String, Object> forAgent = Map.of(
                 "customerId",

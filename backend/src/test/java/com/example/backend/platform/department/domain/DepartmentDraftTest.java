@@ -3,6 +3,7 @@ package com.example.backend.platform.department.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.util.Map;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test;
 class DepartmentDraftTest {
 
     @Test
+    @Requirement(id = "R69-0-139")
     void aDepartmentHasAtMostFiveHundredMembers() {
         assertThat(new DepartmentDraft("回線部", null, members(DepartmentDraft.MAX_MEMBERS)).members())
                 .hasSize(DepartmentDraft.MAX_MEMBERS);

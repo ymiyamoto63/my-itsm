@@ -63,6 +63,9 @@ class AlertApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(
+            id = "R69-0-269",
+            value = "アラートの受け口に届いたアラートは、いまの当番に (当番がいないか止められていれば管理者全員に) メールで知らせ、同じキーで届いたものは 1 件にまとめて回数を数える")
     void anAlertGoesToWhoIsOnCallAndRepeatsAreCounted() {
         putOnCall(agentId);
         assertThat(url).startsWith(SITE_URL + "api/alert-intake/");
@@ -116,6 +119,7 @@ class AlertApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-269")
     void withNobodyActiveOnCallTheAdminsAreTold() {
         putOnCall(agentId);
         jdbc.sql("UPDATE users SET deactivated_at = now() WHERE email = :email")
@@ -134,6 +138,9 @@ class AlertApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(
+            id = "R69-0-270",
+            value = "スタッフはアラートを確認し、解決し、アラートから同じ件名の依頼を 1 件だけ作れ、依頼の優先度は監視ツールの P1〜P5 を最高〜最低にしたもの (無ければ中) になる")
     void staffAcknowledgeCloseAndOpenAnIncidentFromAnAlert() {
         String typeId = read(
                 post(
@@ -197,6 +204,7 @@ class AlertApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-271", value = "監視ツールは同じキーで解消を送ってアラートを解決でき、キーの無い解消は受け付けない")
     void theMonitoringToolResolvesItsOwnAlert() {
         String id = read(send(alert("メモリ不足", null, "mem-01", "P2")), "$.alert");
         Map<String, Object> resolved = alert("メモリ不足", null, "mem-01", null);
@@ -219,6 +227,7 @@ class AlertApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-272", value = "アラートはスタッフだけが見られ、アラートの受け口はサービスの主管部の責任者と管理者だけが、1 つのサービスに 10 件まで作り、消せる")
     void onlyStaffSeeAlertsAndOnlyAdminsAndLeadsManageIntegrations() {
         String id = read(send(alert("証明書の期限切れが近い", null, null, "LOW")), "$.alert");
         String integrationId = read(get(integrationsUri(), admin), "$[0].id");
@@ -268,6 +277,7 @@ class AlertApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-272")
     void aItServiceHasAtMostTenIntegrations() {
         for (int i = 1; i < 10; i++) {
             assertThat(post(integrationsUri(), integration("監視 " + i), admin)).hasStatus(HttpStatus.CREATED);

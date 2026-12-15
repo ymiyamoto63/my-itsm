@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Arrays;
@@ -44,6 +45,7 @@ class KnowledgeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-361", value = "スタッフはサービスのナレッジに、題 120 文字・本文 20000 文字までの記事を書き、書き直し、公開し、消せる")
     void agentsWriteRewriteAndDeleteArticles() {
         MvcTestResult written = write(" VPN につながらない ", " 再起動してください。 ", false);
         assertThat(written).hasStatus(HttpStatus.CREATED);
@@ -100,6 +102,7 @@ class KnowledgeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-363")
     void staffSeeDraftsButCustomersOnlyReadPublishedArticles() {
         String draft = read(write("下書き", "まだ", false), "$.id");
         String published = read(write("公開", "どうぞ", true), "$.id");
@@ -111,6 +114,7 @@ class KnowledgeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-361")
     void articlesBelongToTheirItService() {
         String id = read(write("VPN", "再起動", true), "$.id");
         String otherKey = itServiceKey + "X";
@@ -140,6 +144,7 @@ class KnowledgeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-362", value = "記事とサムネイルを書き、変え、消せるのはスタッフだけ")
     void onlyStaffWriteArticles() {
         String id = read(write("VPN", "再起動", true), "$.id");
         Map<String, Object> body =
@@ -152,6 +157,7 @@ class KnowledgeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-361")
     void titlesAndBodiesAreRequiredAndLimited() {
         assertThat(write(" ", "本文", false)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(write("題", " ", false)).hasStatus(HttpStatus.BAD_REQUEST);
@@ -162,6 +168,7 @@ class KnowledgeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-365", value = "記事は語の一部でも探せ、題に合うものを先に出し、探す語は 200 文字・10 語まで")
     void searchFindsPartialWordsAndRanksTitleMatchesFirst() {
         String inBody = read(write("パスワードの再設定", "VPN のパスワードとは別です。", true), "$.id");
         String inTitle = read(write("ＶＰＮにつながらない", "再起動してください。", true), "$.id");
@@ -177,6 +184,7 @@ class KnowledgeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-363")
     void customersSearchOnlyPublishedArticles() {
         String published = read(write("VPN の設定", "手順", true), "$.id");
         write("VPN の下書き", "手順", false);
@@ -185,6 +193,7 @@ class KnowledgeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-365")
     void searchesAreLimited() {
         assertThat(get(articles + "?q=" + "a".repeat(201), agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(get(articles + "?q=" + "a".repeat(200), agent)).hasStatusOk();
@@ -199,6 +208,7 @@ class KnowledgeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-366", value = "お客様が依頼の件名を書いている間に、文が十分に重なる公開した記事を、題に合うものを先に 3 件まで提案する")
     void customersAreOfferedPublishedArticlesLikeWhatTheyAreWriting() {
         String vpn = read(write("VPN につながらないとき", "再起動してください。", true), "$.id");
         write("VPN の下書き", "まだ", false);
@@ -219,6 +229,7 @@ class KnowledgeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-367", value = "記事を読んだ人は役に立ったかを 1 人 1 票で答えられ、スタッフはその件数を見られる")
     void readersSayWhetherAnArticleHelped() {
         String id = read(write("VPN", "再起動", true), "$.id");
         String draft = read(write("下書き", "まだ", false), "$.id");
@@ -237,6 +248,7 @@ class KnowledgeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-368", value = "スタッフは記事に 2 MB までの画像のサムネイルを付け、替え、外せる")
     void agentsSetReplaceAndRemoveThumbnails() {
         String id = read(write("VPN", "再起動", true), "$.id");
         String thumbnail = articles + "/" + id + "/thumbnail";
@@ -269,6 +281,7 @@ class KnowledgeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-362")
     void onlyStaffSetThumbnailsAndCustomersOnlySeeThoseOfPublishedArticles() {
         String draft = read(write("下書き", "まだ", false), "$.id");
         String thumbnail = articles + "/" + draft + "/thumbnail";
@@ -281,6 +294,7 @@ class KnowledgeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-368")
     void thumbnailsAreSmallImagesOfExistingArticles() {
         String id = read(write("VPN", "再起動", true), "$.id");
         String thumbnail = articles + "/" + id + "/thumbnail";

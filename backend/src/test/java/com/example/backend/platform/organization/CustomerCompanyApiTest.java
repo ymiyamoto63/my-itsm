@@ -3,6 +3,7 @@ package com.example.backend.platform.organization;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -32,6 +33,7 @@ class CustomerCompanyApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-195", value = "管理者は顧客企業を作り、名前を変え、組織の無い顧客企業だけを消せる")
     void adminManagesCustomerCompanies() {
         MvcTestResult created = createCompany(" " + name + " ");
         assertThat(created).hasStatus(HttpStatus.CREATED);
@@ -57,6 +59,7 @@ class CustomerCompanyApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-193")
     void namesAreRequiredAndUniqueIgnoringCase() {
         String id = read(createCompany(name), "$.id");
         String other = read(createCompany(name + " 別"), "$.id");
@@ -71,6 +74,7 @@ class CustomerCompanyApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-196", value = "組織は選んだ顧客企業に属し、選ばずに作ると同じ名前の顧客企業ができ、ほかの顧客企業に移せる")
     void organizationsBelongToTheChosenCompanyOrToANewOneOfTheSameName() {
         String company = read(createCompany(name), "$.id");
 
@@ -87,6 +91,7 @@ class CustomerCompanyApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-196")
     void organizationsMoveBetweenCompanies() {
         String from = read(createCompany(name), "$.id");
         String to = read(createCompany(name + " 新"), "$.id");
@@ -104,6 +109,7 @@ class CustomerCompanyApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-195")
     void onlyEmptyCompaniesCanBeDeleted() {
         String company = read(createCompany(name), "$.id");
         String branch = read(createOrganization(name + " 支店", company), "$.id");
@@ -114,6 +120,7 @@ class CustomerCompanyApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-194")
     void onlyAdminsSeeAndManageCompanies() {
         String company = read(createCompany(name), "$.id");
         String branch = read(createOrganization(name + " 支店", company), "$.id");

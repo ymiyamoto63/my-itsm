@@ -3,6 +3,7 @@ package com.example.backend.integration.assistant.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 class AssistantQuestionTest {
 
     @Test
+    @Requirement(id = "R69-0-227")
     void sendsTheLatestTurnsAndThenTheQuestionWithTheScreen() {
         List<ConversationTurn> history = IntStream.range(0, AssistantQuestion.HISTORY_LIMIT + 2)
                 .mapToObj(index -> new ConversationTurn(ConversationTurn.Speaker.USER, "問 " + index))
@@ -29,6 +31,7 @@ class AssistantQuestionTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-227", value = "AI アシスタントへの質問は空にできず 2,000 文字までで、会話の履歴は直近の 10 件だけを送る")
     void refusesAnEmptyOrTooLongQuestionAndShortensLongTurns() {
         assertThatThrownBy(() -> new AssistantQuestion(List.of(), " ", null)).isInstanceOf(InvalidInputException.class);
         assertThatThrownBy(() -> new AssistantQuestion(List.of(), "あ".repeat(AssistantQuestion.TEXT_LIMIT + 1), null))

@@ -2,6 +2,7 @@ package com.example.backend.analytics.report.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.configuration.servicecatalog.domain.AvailabilityTarget;
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -15,6 +16,7 @@ class AvailabilityTest {
     private static final Instant TO = FROM.plus(Duration.ofDays(1));
 
     @Test
+    @Requirement(id = "R69-0-296")
     void overlappingOutagesCountOnceAndOnlyInsideTheWindow() {
         Availability availability = Availability.measure(
                         FROM,
@@ -39,6 +41,7 @@ class AvailabilityTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-296")
     void thePercentIsRoundedDownSoATargetIsMetOnlyWhenReached() {
         Availability availability = Availability.measure(
                         FROM, TO, List.of(new Outage(FROM, FROM.plusSeconds(87))), target("99.9"))
@@ -60,6 +63,7 @@ class AvailabilityTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-296")
     void anEmptyWindowHasNoAvailability() {
         assertThat(Availability.measure(FROM, FROM, List.of(), null)).isEmpty();
         assertThat(Availability.measure(TO, FROM, List.of(), null)).isEmpty();

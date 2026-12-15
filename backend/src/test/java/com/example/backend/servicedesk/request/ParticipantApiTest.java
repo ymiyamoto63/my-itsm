@@ -54,6 +54,7 @@ class ParticipantApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-27", value = "報告者とスタッフは参加者を足し外しでき、参加者は依頼を見て返信できるが解決はできず、自分で抜けられる")
     void aParticipantSeesTheRequestAndRepliesToIt() {
         String key = submit();
 
@@ -72,6 +73,7 @@ class ParticipantApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-27")
     void theReporterAndStaffChooseTheParticipants() {
         String key = submit();
         add(key, "participant.bob@example.com", alice);
@@ -91,6 +93,7 @@ class ParticipantApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-27")
     void participantsAreRemovedByTheReporterStaffOrThemselves() {
         String key = submit();
         add(key, "participant.bob@example.com", alice);
@@ -109,6 +112,7 @@ class ParticipantApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-28", value = "参加者はサービスが扱うお客様から、1 つの依頼に 20 人まで加えられる")
     void aRequestHasAtMostTwentyParticipants() {
         String key = submit();
         IntStream.range(0, 20).forEach(index -> {
@@ -177,6 +181,7 @@ class ParticipantApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-28")
     void onlyCustomersTheItServiceServesTakePart() {
         openPortalOnlyTo(
                 itServiceKey,

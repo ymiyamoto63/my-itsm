@@ -3,6 +3,7 @@ package com.example.backend.configuration.asset;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.configuration.asset.domain.AssetDraft;
 import com.jayway.jsonpath.JsonPath;
 import java.util.List;
@@ -53,6 +54,7 @@ class AssetImportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-310", value = "資産の取り込みは、行ごとの問題をすべて返し、1 行でも問題があれば何も保存しない")
     void aCheckReportsEveryRowThatCannotBeImportedAndSavesNothing() {
         List<Map<String, Object>> rows = List.of(
                 row("RT-1", "", company, "", Map.of("型番", "X1")),
@@ -103,6 +105,7 @@ class AssetImportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-310")
     void namesAndValuesAtTheLimitPassAndAnAgentInNoDepartmentNamesNoCustomer() {
         List<Map<String, Object>> rows = List.of(
                 row(run + "名".repeat(AssetDraft.NAME_LIMIT - run.length()), "", "", "", Map.of()),
@@ -121,6 +124,7 @@ class AssetImportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-310")
     void anImportWithoutProblemsSavesEveryRowAndLaterImportsSeeTheNamesAsTaken() {
         List<Map<String, Object>> rows = List.of(
                 row("RT-1", "", company, "", Map.of("型番", "X1", "設置場所", " 本社 ")),
@@ -156,6 +160,7 @@ class AssetImportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-311", value = "資産を取り込めるのはスタッフだけで、1 回に 1000 行まで")
     void onlyStaffImportAndAnImportHasAtMostAThousandRows() {
         RequestPostProcessor alice = signedIn(aliceEmail, "アリス", "CUSTOMER");
         List<Map<String, Object>> one = List.of(row("RT-1", "", "", "", Map.of()));

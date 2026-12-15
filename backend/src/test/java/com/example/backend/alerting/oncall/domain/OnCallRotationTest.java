@@ -3,6 +3,7 @@ package com.example.backend.alerting.oncall.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.time.Instant;
@@ -36,6 +37,7 @@ class OnCallRotationTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-275", value = "当番は、最初の交代の日時から 1〜28 日ごとに 1〜20 人のメンバーの順に回り、代わりの当番 (50 件まで) の期間はその人が当番になる")
     void membersTakeTurnsFromTheFirstHandoff() {
         OnCallRotation weekly = rotation(7, List.of());
 
@@ -49,6 +51,7 @@ class OnCallRotationTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-275")
     void handoffsKeepTheLocalTimeAcrossDaylightSaving() {
         OnCallRotation daily =
                 new OnCallRotation(LocalDateTime.parse("2027-03-13T09:00"), 1, List.of(ANN, BEN), List.of());
@@ -60,6 +63,7 @@ class OnCallRotationTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-275")
     void theLatestOverrideCoveringAMomentWins() {
         OnCallRotation withOverrides = rotation(
                 7,
@@ -76,6 +80,7 @@ class OnCallRotationTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-276")
     void theTimelineShowsWhoIsOnCallFromNowWithOverridesInPlace() {
         OnCallRotation withOverride = rotation(
                 1,
@@ -115,6 +120,7 @@ class OnCallRotationTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-275")
     void aRotationHasLimits() {
         List<UserId> many = IntStream.range(0, OnCallRotation.MAX_MEMBERS + 1)
                 .mapToObj(n -> user())

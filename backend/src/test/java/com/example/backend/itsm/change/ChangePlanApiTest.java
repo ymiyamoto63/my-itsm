@@ -3,6 +3,7 @@ package com.example.backend.itsm.change;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.jayway.jsonpath.JsonPath;
 import java.time.Instant;
 import java.util.List;
@@ -45,6 +46,7 @@ class ChangePlanApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-336", value = "変更の計画を変えると、依頼の履歴にリスクとともに残り、お客様には計画も履歴も見えない")
     void agentsPlanAChangeThatOnlyStaffSee() {
         String change = submit(changeType, agent);
 
@@ -65,6 +67,7 @@ class ChangePlanApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-336")
     void customersDoNotSeeThePlanOfTheirRequest() {
         String change = submit(changeType, alice);
         assertThat(plan(change, "LOW", at(1), at(2), agent)).hasStatusOk();
@@ -75,6 +78,7 @@ class ChangePlanApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-335", value = "変更の実施の時間帯は、終わりが始まりより後で、長さは 30 日まで")
     void onlyAChangeWithAShortForwardWindowIsPlanned() {
         String change = submit(changeType, agent);
         String question = submit(serviceType, alice);
@@ -92,6 +96,7 @@ class ChangePlanApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-337", value = "変更の予定表は、期間に実施する変更を始まりの順に並べて時間帯の重なる変更を示し、担当しないサービスの変更は出さない")
     void theScheduleShowsChangesInTheWindowAndWhichOnesOverlap() {
         String early = submit(changeType, agent);
         String late = submit(changeType, agent);
@@ -119,6 +124,7 @@ class ChangePlanApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-338", value = "変更の予定表はスタッフだけが見られ、期間は 92 日まで")
     void theScheduleIsForStaffAndSpansUpToAQuarter() {
         assertThat(schedule(at(0), at(24), alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(schedule(at(24), at(24), agent)).hasStatus(HttpStatus.BAD_REQUEST);
@@ -127,6 +133,7 @@ class ChangePlanApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-389")
     void aRequestPassesEveryApprovalInARowThatDoesNotCoverIt() {
         askForHighRiskApprovals(Map.of(0, 1, 1, 2));
 
@@ -169,6 +176,7 @@ class ChangePlanApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-389", value = "承認の対象を「リスクの高い変更」にした手順では、リスクの高い変更だけが承認を待ち、ほかの依頼は承認の手順を通り過ぎる")
     void onlyHighRiskChangesWaitForAHighRiskApproval() {
         askForApprovalOnArrival(itServiceKey, List.of(managerEmail), "HIGH_RISK_CHANGES", admin);
         String risky = submit(changeType, agent);

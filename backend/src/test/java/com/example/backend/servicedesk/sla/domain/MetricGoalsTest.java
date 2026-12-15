@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.sla.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.time.Duration;
@@ -16,12 +17,14 @@ class MetricGoalsTest {
     private static final SlaMetricId RESOLUTION = new SlaMetricId(UUID.randomUUID());
 
     @Test
+    @Requirement(id = "R69-0-107")
     void goalsCannotBeOutsideTheAllowedTargets() {
         assertThatThrownBy(() -> new MetricGoals(Map.of(RESOLUTION, Map.of(Priority.MEDIUM, Duration.ZERO))))
                 .isInstanceOf(InvalidInputException.class);
     }
 
     @Test
+    @Requirement(id = "R69-0-108")
     void goalsReplaceTheGoalsOfTheirMetricOnlyForTheirPriorities() {
         SlaMetric resolution = metric(RESOLUTION);
         SlaMetric other = metric(new SlaMetricId(UUID.randomUUID()));

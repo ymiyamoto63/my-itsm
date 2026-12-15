@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.recurringwork.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.servicedesk.request.domain.Priority;
@@ -23,6 +24,7 @@ class RecurrenceTest {
     private static final LocalDate START = LocalDate.of(2026, 1, 1);
 
     @Test
+    @Requirement(id = "R69-0-59")
     void aDailyScheduleRunsTheSameDayWhenTheTimeIsStillAhead() {
         Recurrence daily = recurrence(Frequency.DAILY, null, null, 1, HolidayPolicy.KEEP, null);
         assertThat(next(daily, LocalDateTime.of(2026, 1, 10, 8, 59))).contains(at(2026, 1, 10, 10));
@@ -31,12 +33,14 @@ class RecurrenceTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-59")
     void aWeeklyScheduleRunsOnItsDay() {
         Recurrence weekly = recurrence(Frequency.WEEKLY, DayOfWeek.MONDAY, null, 1, HolidayPolicy.KEEP, null);
         assertThat(next(weekly, LocalDateTime.of(2026, 1, 6, 0, 0))).contains(at(2026, 1, 12, 12));
     }
 
     @Test
+    @Requirement(id = "R69-0-59", value = "定期作業は毎日・毎週の決めた曜日・毎月の決めた日 (1〜12 か月ごと) に繰り返し、その月に無い日は月の最終日に作る")
     void aMonthlyScheduleOnTheThirtyFirstRunsOnTheLastDayOfShortMonths() {
         Recurrence monthly = recurrence(Frequency.MONTHLY, null, 31, 1, HolidayPolicy.KEEP, null);
         assertThat(next(monthly, LocalDateTime.of(2026, 2, 1, 0, 0))).contains(at(2026, 2, 28, 28));
@@ -45,6 +49,7 @@ class RecurrenceTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-60", value = "定期作業の休日に当たる回は、そのまま作る・飛ばす・前か後の営業日に移すから選べ、移すのは 31 日まで")
     void aHolidayIsKeptSkippedOrMovedToTheNearestWorkingDay() {
         LocalDateTime friday = LocalDateTime.of(2026, 1, 9, 10, 0);
         assertThat(next(recurrence(Frequency.DAILY, null, null, 1, HolidayPolicy.KEEP, null), friday))
@@ -61,6 +66,7 @@ class RecurrenceTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-60")
     void aHolidayMovesAtMostThirtyOneDays() {
         LocalDate saturday = LocalDate.of(2026, 1, 3);
         Recurrence once = recurrence(Frequency.WEEKLY, DayOfWeek.SATURDAY, null, 1, HolidayPolicy.AFTER, saturday);
@@ -98,6 +104,7 @@ class RecurrenceTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-61", value = "終わりの日を過ぎた定期作業は依頼を作らない")
     void aScheduleStopsAfterItsLastDay() {
         Recurrence daily = recurrence(Frequency.DAILY, null, null, 1, HolidayPolicy.KEEP, LocalDate.of(2026, 1, 3));
         assertThat(next(daily, LocalDateTime.of(2026, 1, 3, 8, 0))).contains(at(2026, 1, 3, 3));
@@ -135,6 +142,7 @@ class RecurrenceTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-62", value = "定期作業の件名の {年月} と {日付} は、作る回の年月と日付に置き換わる")
     void theSummaryNamesTheDayTheWorkIsFor() {
         RecurringWork work = work(" {年月} の点検 {日付} ", "");
         assertThat(work.summaryFor(LocalDate.of(2026, 3, 9))).isEqualTo("2026年3月 の点検 2026年3月9日");
@@ -143,6 +151,7 @@ class RecurrenceTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-63", value = "定期作業の件名は 1〜255 文字、説明は 10,000 文字まで")
     void aWorkKeepsItsTextWithinTheLimits() {
         assertThat(work("x".repeat(255), "y".repeat(10000)).summary()).hasSize(255);
         assertThatThrownBy(() -> work("x".repeat(256), "")).isInstanceOf(InvalidInputException.class);

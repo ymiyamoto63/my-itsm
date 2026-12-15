@@ -3,6 +3,7 @@ package com.example.backend.itsm.change.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
@@ -25,6 +26,7 @@ class ChangePlanTest {
     private static final Instant NOON = Instant.parse("2030-04-01T12:00:00Z");
 
     @Test
+    @Requirement(id = "R69-0-335")
     void aChangeEndsAfterItStartsAndLastsAtMostThirtyDays() {
         assertThat(plan(0, 1).end()).isEqualTo(hour(1));
         assertThat(plan(0, 30 * 24).risk()).isEqualTo(ChangeRisk.LOW);
@@ -34,6 +36,7 @@ class ChangePlanTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-337")
     void changesOverlapWhenTheirWindowsShareTime() {
         assertThat(plan(0, 4).overlaps(plan(3, 6))).isTrue();
         assertThat(plan(3, 6).overlaps(plan(0, 4))).isTrue();
@@ -43,6 +46,7 @@ class ChangePlanTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-337")
     void theScheduleListsTheShownChangesInPlanOrderWithTheOnesTheyOverlap() {
         ServiceRequest first = request(1);
         ServiceRequest second = request(2);
