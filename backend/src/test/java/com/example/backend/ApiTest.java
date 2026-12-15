@@ -45,6 +45,8 @@ import tools.jackson.databind.json.JsonMapper;
             "app.automation.webhooks.retry-schedule=-",
             "app.monthly-report.schedule=-",
             "app.recurring-work.schedule=-",
+            "app.digest.schedule=-",
+            "app.retention.schedule=-",
             "app.automation.webhooks.internal-addresses-allowed=true",
             "app.automation.webhooks.plain-http-allowed=true"
         })
