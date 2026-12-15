@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.Requirement;
 import com.example.backend.integration.notification.application.QueuedOutbox;
 import com.example.backend.integration.notification.domain.Mail;
 import com.example.backend.platform.identity.domain.EmailAddress;
@@ -51,6 +52,7 @@ class MailQueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-267")
     void aMailThatGoesOutAtOnceLeavesNothingQueued() {
         String recipient = recipient("sent");
 
@@ -63,6 +65,7 @@ class MailQueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-267")
     void aQueuedMailGoesOutOnceItsRetryIsDue() {
         String recipient = recipient("retried");
         queue(recipient, Duration.ofMinutes(2), null);
@@ -79,6 +82,7 @@ class MailQueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-268")
     void aMailThatWasGivenUpStaysQueuedAndUnsent() {
         String recipient = recipient("given.up");
         queue(recipient, Duration.ofMinutes(-10), Duration.ofMinutes(5));
@@ -90,6 +94,7 @@ class MailQueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-266", value = "メールは変更が確定した後に送り、取り消された変更のメールは送らない")
     void aMailGoesOutOnlyAfterTheChangeThatQueuedItCommits() {
         String recipient = recipient("committed");
 
@@ -105,6 +110,7 @@ class MailQueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-266")
     void aMailOfAChangeThatRollsBackIsNeitherQueuedNorSent() {
         String recipient = recipient("rolled.back");
 
@@ -118,6 +124,7 @@ class MailQueueApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-268")
     void aGivenUpMailIsForgottenAfterThirtyDays() {
         String kept = recipient("given.up.kept");
         String forgotten = recipient("given.up.forgotten");

@@ -3,6 +3,7 @@ package com.example.backend.integration.automation.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.department.domain.BusinessCalendar;
 import com.example.backend.platform.department.domain.Holiday;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -32,6 +33,7 @@ class DelayTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-236")
     void workingTimeCountsOnlyTheOpeningHoursOfTheCalendar() {
         Delay twoHours = new Delay.WorkingTime(Duration.ofHours(2));
         Instant fridayAt5 = at(2026, 12, 11, 17, 0);
@@ -44,6 +46,7 @@ class DelayTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-236")
     void businessDaysEndAtTheOpeningOfTheLastWorkingDay() {
         Delay fiveDays = new Delay.BusinessDays(5);
         Instant fridayNight = at(2026, 12, 11, 23, 0);
@@ -65,6 +68,7 @@ class DelayTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-234")
     void delaysAreAMinuteToThirtyDaysOrOneToThirtyBusinessDays() {
         assertThat(new Delay.Elapsed(Duration.ofMinutes(1)).duration()).isEqualTo(Duration.ofMinutes(1));
         assertThat(new Delay.WorkingTime(Duration.ofDays(30)).duration()).isEqualTo(Duration.ofDays(30));

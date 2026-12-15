@@ -2,6 +2,7 @@ package com.example.backend.platform.identity.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.AccountStatus;
 import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Role;
@@ -16,6 +17,7 @@ class UserAccountTest {
             new User(new UserId(UUID.randomUUID()), new EmailAddress("agent@example.com"), "担当者", Role.AGENT);
 
     @Test
+    @Requirement(id = "R69-0-151")
     void isInvitedUntilAPasswordIsSet() {
         assertThat(new UserAccount(user, null, false).status()).isEqualTo(AccountStatus.INVITED);
         assertThat(new UserAccount(user, "{noop}secret", false).status()).isEqualTo(AccountStatus.ACTIVE);
@@ -28,6 +30,7 @@ class UserAccountTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-154")
     void onlyActiveAccountsCanSignIn() {
         assertThat(new SignedInUser(new UserAccount(user, "{noop}secret", false)).isEnabled())
                 .isTrue();

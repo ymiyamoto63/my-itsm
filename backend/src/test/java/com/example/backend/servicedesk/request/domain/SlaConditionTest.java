@@ -2,6 +2,7 @@ package com.example.backend.servicedesk.request.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -9,11 +10,13 @@ import org.junit.jupiter.api.Test;
 class SlaConditionTest {
 
     @Test
+    @Requirement(id = "R69-0-9")
     void anyMatchesEveryRequest() {
         assertThat(SlaCondition.ANY.matches(List.of())).isTrue();
     }
 
     @Test
+    @Requirement(id = "R69-0-9")
     void atRiskIsARunningClockWithAtMostAnHourLeft() {
         assertThat(SlaCondition.AT_RISK.matches(List.of(clock(SlaClock.Phase.RUNNING, 60))))
                 .isTrue();
@@ -31,6 +34,7 @@ class SlaConditionTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-9")
     void breachedIsAClockPastItsGoalEvenWhenStopped() {
         assertThat(SlaCondition.BREACHED.matches(List.of(clock(SlaClock.Phase.STOPPED, -1))))
                 .isTrue();

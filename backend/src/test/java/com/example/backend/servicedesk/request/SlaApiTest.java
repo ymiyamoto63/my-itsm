@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.request;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +42,7 @@ class SlaApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-104")
     void clocksFollowTheRequest() {
         String first = submit();
         String second = submit();
@@ -66,6 +68,7 @@ class SlaApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-103")
     void aReplyOfAParticipatingCustomerIsNotAFirstResponse() {
         RequestPostProcessor bob = signedIn("sla.bob@example.com", "ボブ", "CUSTOMER");
         inOneCompany("sla.alice@example.com", "sla.bob@example.com");
@@ -89,6 +92,7 @@ class SlaApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-29", value = "スタッフが一度に SLA の状態を見られる依頼は 200 件まで")
     void atMostTwoHundredRequestsAtOnce() {
         String key = submit();
         String[] tooMany = IntStream.rangeClosed(1, 201).mapToObj(i -> key).toArray(String[]::new);
@@ -98,6 +102,7 @@ class SlaApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-108")
     void aRequestTypeOverridesSomeGoalsAndFollowsTheItServiceForTheRest() {
         String other = read(
                 post(
@@ -133,6 +138,7 @@ class SlaApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-375", value = "リクエストタイプの SLA の目標を変えられるのは、管理者とそのサービスの主管部の責任者だけ")
     void requestTypeGoalsAreChangedByAdminsAndLeadsInTheirOwnItService() {
         String typeGoals = "/api/services/" + itServiceKey + "/request-types/" + typeId + "/sla-goals";
         assertThat(get(typeGoals, agent)).hasStatusOk();

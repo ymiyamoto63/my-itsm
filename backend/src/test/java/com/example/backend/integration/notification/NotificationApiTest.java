@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.Requirement;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,6 +49,7 @@ class NotificationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-259", value = "報告者と参加者には、受付と、ほかの人の公開の返信と状態の変更をメールで知らせ (解決では評価を頼む)、社内メモは知らせない")
     void customerIsToldTheRequestArrivedAndAboutReplies() {
         String key = submit();
 
@@ -69,6 +71,7 @@ class NotificationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-260", value = "担当者には、ほかの人に担当にされたときと、お客様が返信したときにメールで知らせる")
     void assigneeIsToldAboutTheAssignmentAndTheCustomersReplies() {
         String key = submit();
 
@@ -83,6 +86,7 @@ class NotificationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-263", value = "管理者とサービスの主管部の責任者は、お客様への通知文をサービスと場面ごとに変え、送信を止め、既定の文面に戻せる")
     void anAdminRewordsOrTurnsOffWhatCustomersReceive() {
         String notices = "/api/services/" + itServiceKey + "/customer-notices";
         assertThat(readAll(get(notices, admin), "$[*].event"))
@@ -122,6 +126,7 @@ class NotificationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-264", value = "担当者はお客様への通知文を見られるが、変えられない")
     void customerNoticesAreCheckedAndChangedByAdminsAndLeadsOnly() {
         String notices = "/api/services/" + itServiceKey + "/customer-notices";
 

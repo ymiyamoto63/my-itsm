@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.requestmove;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,6 +57,7 @@ class RequestMoveApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-85", value = "スタッフは依頼をほかのサービスのリクエストタイプへ移せ、移した依頼は移動先の新しい番号で受付からやり直し、移動の記録はお客様にも見える")
     void aMovedRequestStartsOverInTheDestinationUnderANewKey() {
         MvcTestResult moved = move(key, to, toType, agent);
 
@@ -77,6 +79,7 @@ class RequestMoveApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-90")
     void aMovedRequestKeepsOnlyTheSlaResultsOfItsDestination() {
         assertThat(post("/api/requests/" + key + "/comments", Map.of("body", "確認します", "internal", false), agent))
                 .hasStatus(HttpStatus.CREATED);
@@ -97,6 +100,7 @@ class RequestMoveApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-90")
     void aMoveToAnotherDepartmentLeavesTheFormerTeamBehind() {
         String team = read(
                 post(
@@ -119,6 +123,7 @@ class RequestMoveApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-88", value = "移す前の番号でも、その依頼を見られる人は今の番号にたどり着ける")
     void anyKeyOfARequestLeadsThoseWhoMaySeeItToItsCurrentKey() {
         String newKey = read(move(key, to, toType, agent), "$.key");
 
@@ -134,6 +139,7 @@ class RequestMoveApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-86", value = "移動先に選べるのは、報告者が使えるほかのサービスとそのリクエストタイプだけで、名前の順に並ぶ")
     void destinationsAreTheServicesTheReporterMayUse() {
         String closed = "MVC" + RUNS.incrementAndGet();
         service(closed, "契約のみ " + closed, "申請");
@@ -150,6 +156,7 @@ class RequestMoveApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-86")
     void aRequestMovesOnlyToAnotherServiceAndOneOfItsTypes() {
         assertThat(move(key, from, fromType, agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(move(key, to, fromType, agent)).hasStatus(HttpStatus.NOT_FOUND);
@@ -158,12 +165,14 @@ class RequestMoveApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-87", value = "お客様は依頼を移せない")
     void customersCannotMoveRequests() {
         assertThat(move(key, to, toType, customer)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get("/api/requests/" + key + "/destinations", customer)).hasStatus(HttpStatus.FORBIDDEN);
     }
 
     @Test
+    @Requirement(id = "R69-0-89", value = "仕事の種類が変わる移動では前の種類の記録 (問題・変更の記録、原因の関連付け、重大インシデント) を外し、種類が同じなら残す")
     void aMoveToAnotherKindOfWorkDropsWhatBelongedToTheFormerKind() {
         String problemType = type(from, "問題の調査", "PROBLEM");
         String incidentType = type(from, "障害", "INCIDENT");
@@ -207,6 +216,7 @@ class RequestMoveApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-89")
     void aMoveKeepsTheLinkToTheProblemOfAnIncidentThatStaysAnIncident() {
         String problem = submit(from, type(from, "問題の調査", "PROBLEM"));
         String incident = submit(from, type(from, "障害", "INCIDENT"));
@@ -231,6 +241,7 @@ class RequestMoveApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-90", value = "移した依頼は前のサービスのスタッフ用の項目の値・チーム・SLA の結果を持たず、移動先で報告者の契約を当てはめ直す")
     void aMovedRequestForgetsTheStaffAnswersTaskTeamsAndIntakeOfTheFormerService() {
         assertThat(put(
                         "/api/services/" + from + "/staff-fields",
@@ -261,6 +272,7 @@ class RequestMoveApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-91", value = "組織への共有は、移動先のサービスがその組織に開いているときだけ残る")
     void sharingStaysOnlyWhereTheDestinationServesTheOrganization() {
         String shared = read(post("/api/organizations", Map.of("name", "共有先 " + from), admin), "$.id");
         String other = read(post("/api/organizations", Map.of("name", "契約先 " + from), admin), "$.id");
@@ -288,6 +300,7 @@ class RequestMoveApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-86")
     void destinationsAreSortedByName() {
         String first = "MVE" + RUNS.incrementAndGet();
         service(first, "あいうえお " + first, "相談");

@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.sla;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.jayway.jsonpath.JsonPath;
 import java.util.ArrayList;
@@ -73,6 +74,7 @@ class PlanSlaApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-111")
     void anAdminSeesThePlansOfTheServicesTheDeskHandles() {
         assertThat(get(plansPath(), admin)).hasStatusOk().bodyJson().isStrictlyEqualTo("""
                 [{"planId": "%s", "planName": "標準", "serviceName": "メール %s", "aroundTheClock": false,
@@ -84,6 +86,7 @@ class PlanSlaApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-111", value = "管理者はサービスのプランごとに SLA の目標と、営業時間を無視してすべての時間で測るかを決められ、変更は監査ログに残る")
     void anAdminSetsTheGoalsAndHoursOfAPlan() {
         String untilWork = defineMetric();
         String resolution = metricIdOf("解決");
@@ -127,6 +130,7 @@ class PlanSlaApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-112", value = "プランの SLA の目標を変えられるのは管理者で、エージェントは見るだけ、ほかのサービスの指標や 0 分の目標は決められない")
     void planGoalsAreChangedByAdminsAndLeadsOfTheServiceThatOffersThePlan() {
         Map<String, Object> settings = Map.of("aroundTheClock", false, "goals", List.of());
         assertThat(get(plansPath(), agent)).hasStatusOk();
@@ -152,6 +156,7 @@ class PlanSlaApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-113", value = "新しい依頼の SLA の目標は報告者に効いている契約のうちいちばん上位のプランで決まり、後で契約のプランを変えても変わらない")
     void theHighestPlanOfTheReportersContractsSetsTheGoalsOfANewRequest() {
         defineMetric();
         setPremiumGoals();
@@ -188,6 +193,7 @@ class PlanSlaApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-114", value = "依頼に当てはめたプランと契約とその組織は、依頼がある間は消せない")
     void theContractAndPlanThatARequestWasServedUnderStayWhileTheRequestDoes() {
         String premiumContract = contract(Map.of(
                 "serviceId", service, "organizationId", organization, "startsOn", "2000-01-01", "planId", premium));
@@ -207,6 +213,7 @@ class PlanSlaApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-114")
     void aContractNoRequestUsedGoesWithItsOrganization() {
         contract(Map.of("serviceId", service, "organizationId", organization, "startsOn", "2000-01-01"));
 
@@ -214,6 +221,7 @@ class PlanSlaApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-113")
     void aRequestWithoutAnEffectiveContractHasNoPlan() {
         defineMetric();
         setPremiumGoals();
@@ -243,6 +251,7 @@ class PlanSlaApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-115", value = "エージェントは依頼に当てはめたプランでキューを絞れ、お客様はプランの一覧を見られない")
     void agentsNarrowTheQueueByThePlanOfTheRequests() {
         String contract = contract(Map.of(
                 "serviceId", service, "organizationId", organization, "startsOn", "2000-01-01", "planId", premium));

@@ -3,6 +3,7 @@ package com.example.backend.selfservice.knowledge.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.itservice.domain.Audience;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.time.Instant;
@@ -19,6 +20,7 @@ class ArticleSuggestionsTest {
     private final Article printer = article("プリンターの設定", "用紙を補充します。", 2);
 
     @Test
+    @Requirement(id = "R69-0-366")
     void suggestsArticlesSharingEnoughOfTheText() {
         assertThat(ArticleSuggestions.forText("VPNにつながらない", List.of(printer, password, vpn)))
                 .containsExactly(vpn);
@@ -28,6 +30,7 @@ class ArticleSuggestionsTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-366")
     void ranksTitleMatchesAboveBodyMatchesThenNewerFirst() {
         Article olderVpn = article("VPN の設定", "手順", 5);
         assertThat(ArticleSuggestions.forText("vpn", List.of(password, olderVpn, vpn)))
@@ -35,6 +38,7 @@ class ArticleSuggestionsTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-366")
     void bodyMatchesBreakTiesBetweenTitles() {
         Article bare = article("VPN", "", 0);
         Article explained = article("VPN", "再起動します", 5);
@@ -43,6 +47,7 @@ class ArticleSuggestionsTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-366")
     void needsTwoSharedPairsCoveringThirtyPercentOfTheText() {
         Article brief = article("ab cd", "ef", 0);
         assertThat(ArticleSuggestions.forText("ab", List.of(brief))).isEmpty();
@@ -56,6 +61,7 @@ class ArticleSuggestionsTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-366")
     void suggestsAtMostThreePublishedArticles() {
         Article draft = new Article(
                 new ArticleId(UUID.randomUUID()),
@@ -79,6 +85,7 @@ class ArticleSuggestionsTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-366")
     void textIsLimited() {
         assertThat(ArticleSuggestions.forText("あ".repeat(255), List.of(vpn))).isEmpty();
         assertThatThrownBy(() -> ArticleSuggestions.forText("あ".repeat(256), List.of(vpn)))

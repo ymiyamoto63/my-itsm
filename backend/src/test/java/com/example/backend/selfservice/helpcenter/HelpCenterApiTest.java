@@ -3,6 +3,7 @@ package com.example.backend.selfservice.helpcenter;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.selfservice.helpcenter.domain.HelpCenterResults;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +40,7 @@ class HelpCenterApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-359", value = "ヘルプセンターでは、すべての語を含むリクエストタイプと公開した記事を、使えるサービスをまたいで探せ、語が無ければ何も出さない")
     void customersFindRequestTypesAndPublishedArticlesOfEveryItService() {
         requestType(first, "備品の購入 hc" + run() + "ワード", "", "SERVICE_REQUEST");
         requestType(second, "VPN の相談", "hc" + run() + "ワード のとき", "SERVICE_REQUEST");
@@ -66,6 +68,7 @@ class HelpCenterApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-360", value = "ヘルプセンターの検索結果は、リクエストタイプと記事をそれぞれ 10 件まで出す")
     void resultsAreLimited() {
         IntStream.rangeClosed(0, HelpCenterResults.LIMIT).forEach(n -> {
             requestType(first, "依頼 " + n + " " + word, "", "SERVICE_REQUEST");

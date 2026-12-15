@@ -3,6 +3,7 @@ package com.example.backend.alerting.alert.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.util.List;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 class IncomingAlertTest {
 
     @Test
+    @Requirement(id = "R69-0-270")
     void monitoringPrioritiesMapOntoRequestPriorities() {
         List<Priority> mapped = List.of("P1", "p2", " P3 ", "P4", "P5", "highest", "LOW").stream()
                 .map(priority ->

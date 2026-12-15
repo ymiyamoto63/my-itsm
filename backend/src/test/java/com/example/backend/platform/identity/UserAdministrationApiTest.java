@@ -5,6 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.SetupPurpose;
 import java.time.Duration;
 import java.util.List;
@@ -40,6 +41,9 @@ class UserAdministrationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(
+            id = "R69-0-151",
+            value = "管理者は、使われていないメールアドレスと 100 文字までの名前とロールを決めて招待し、招待された人はメールのリンクでパスワードを決めてからログインできる")
     void anInvitedUserSetsAPasswordFromTheMailedLinkAndSignsIn() {
         MvcTestResult invited = invite(" " + email.toUpperCase(java.util.Locale.ROOT) + " ", " 新人 三郎 ", "AGENT");
         assertThat(invited).hasStatus(HttpStatus.CREATED).bodyJson().isLenientlyEqualTo("""
@@ -72,6 +76,7 @@ class UserAdministrationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-151")
     void invitationsNeedANewEmailAddressAndAName() {
         assertThat(invite("users.agent@example.com", "重複", "AGENT")).hasStatus(HttpStatus.CONFLICT);
         assertThat(invite("not an address", "名前", "AGENT")).hasStatus(HttpStatus.BAD_REQUEST);
@@ -83,6 +88,7 @@ class UserAdministrationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-153", value = "ユーザーの一覧・招待・変更ができるのは管理者だけで、名前とメールアドレスで探し、ロールで絞れる")
     void onlyAdminsManageUsers() {
         String agentId = idOf("users.agent@example.com");
 
@@ -98,6 +104,7 @@ class UserAdministrationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-152", value = "招待のリンクは 7 日間有効で、招待し直すと前のリンクは使えず、パスワードを決めた後と止めたアカウントでは使えない")
     void aNewInvitationReplacesTheOldLinkUntilThePasswordIsSet() {
         MvcTestResult invited = invite(email, "再送 四郎", "CUSTOMER");
         String id = read(invited, "$.user.id");
@@ -120,6 +127,7 @@ class UserAdministrationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-152")
     void expiredLinksAndLinksOfDeactivatedUsersDoNotWork() {
         String expired = tokenOf(read(invite(email, "期限 五郎", "CUSTOMER"), "$.link"));
         time.advance(SetupPurpose.INVITATION.validity().minusSeconds(1));
@@ -140,6 +148,7 @@ class UserAdministrationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-154", value = "ロールの変更はログイン中の人にもすぐ効き、止めたアカウントはセッションが切れてログインできず、戻すとまたログインできる")
     void deactivationEndsSessionsAndRoleChangesApplyAtOnce() {
         String id = activeUser("AGENT");
         MockHttpSession session = signIn(email, PASSWORD);
@@ -173,6 +182,7 @@ class UserAdministrationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-155", value = "管理者は自分のロールを変えることも、自分のアカウントを止めることもできない")
     void adminsCannotChangeTheirOwnRoleOrDeactivateThemselves() {
         assertThat(put("/api/users/" + adminId, update("ユーザー管理者", "AGENT", true), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
@@ -191,6 +201,7 @@ class UserAdministrationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-153")
     void searchMatchesNamesAndAddressesAndFiltersByRole() {
         String marker = "検索" + RUNS.incrementAndGet() + "X";
         invite(email, "山田 " + marker, "AGENT");

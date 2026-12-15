@@ -3,6 +3,7 @@ package com.example.backend.platform.department.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.shared.domain.InvalidInputException;
 import org.junit.jupiter.api.Test;
 
@@ -16,6 +17,7 @@ class PortalUrlTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-144")
     void acceptsTheLongestAllowedAddress() {
         String prefix = "https://portal.example.com/";
         String longest = prefix + "a".repeat(PortalUrl.LIMIT - prefix.length());
@@ -24,6 +26,7 @@ class PortalUrlTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-144")
     void rejectsAddressesThatAreNotWebPages() {
         for (String url : new String[] {
             "javascript:alert(1)",

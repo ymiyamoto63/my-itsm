@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.request.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.shared.domain.ConflictException;
@@ -17,6 +18,7 @@ class ReplyReviewTest {
     private static final Participant REVIEWER = new Participant(new UserId(UUID.randomUUID()), "確かめる人");
 
     @Test
+    @Requirement(id = "R69-0-64")
     void aHeldReplyStaysFromTheCustomerUntilApproved() {
         ActivityChange.Commented held = new ActivityChange.Commented("回答", false).heldForApproval();
 
@@ -33,6 +35,7 @@ class ReplyReviewTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-65")
     void editingADeclinedReplyAsksAgainButAnApprovedOneStaysAsSent() {
         ActivityChange.Commented declined =
                 withReview(new ActivityChange.Commented("回答", false), ReplyReview.declinedBy(REVIEWER, "理由"));
@@ -48,6 +51,7 @@ class ReplyReviewTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-67")
     void onlyRepliesToTheCustomerAreReviewedAndOnlyDecisionsHaveAReviewer() {
         assertThatThrownBy(() -> new ActivityChange.Commented("メモ", true).heldForApproval())
                 .isInstanceOf(InvalidInputException.class);

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import jakarta.servlet.AsyncEvent;
 import jakarta.servlet.AsyncListener;
 import java.io.IOException;
@@ -48,6 +49,7 @@ class RequestUpdatesApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-34")
     void staffAndTheReporterHearAboutNewRequests() {
         MvcTestResult agentStream = watch(agent);
         MvcTestResult aliceStream = watch(alice);
@@ -61,6 +63,7 @@ class RequestUpdatesApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-34", value = "依頼が作られたり変わったりすると、その変化を見られる人の画面にすぐ知らせ、社内メモなどお客様に見えない変化はお客様に知らせない")
     void theReporterHearsOnlyAboutChangesTheyCanSee() {
         String key = submit();
         MvcTestResult agentStream = watch(agent);

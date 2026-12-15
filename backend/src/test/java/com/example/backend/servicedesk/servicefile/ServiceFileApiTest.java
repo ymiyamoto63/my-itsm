@@ -72,6 +72,7 @@ class ServiceFileApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-95", value = "主管部の責任者が指定した顧客かスタッフだけに配る配布ファイルはすぐ公開され、公開範囲のお客様だけが見てダウンロードできる")
     void aLeadPublishesToNamedCustomersAtOnce() {
         MvcTestResult uploaded = upload("手順書", "CUSTOMERS", List.of(organizationA), null, lead);
 
@@ -96,6 +97,7 @@ class ServiceFileApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-96", value = "社員が上げた配布ファイルは、主管部の責任者が変更の依頼で承認するまでお客様に見えず、承認されると公開される")
     void aRegularMembersFileWaitsForALeadToApprove() {
         MvcTestResult uploaded = upload("設定例", "CUSTOMERS", List.of(organizationA), null, regular);
 
@@ -127,6 +129,7 @@ class ServiceFileApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-97", value = "すべての顧客に配る配布ファイルは、上げた人のほかの責任者の承認が要り、却下されると公開されない")
     void aFileForEveryCustomerNeedsAnotherLeadAndCanBeDeclined() {
         MvcTestResult uploaded = upload("全員向け", "CONTRACTED", List.of(), null, lead);
 
@@ -143,6 +146,7 @@ class ServiceFileApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-100")
     void anUploadedFileIsUsedOnlyOnce() {
         String attachment = read(attach("一度だけ", lead), "$.id");
 
@@ -153,6 +157,7 @@ class ServiceFileApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-96")
     void theFileApprovalReplacesTheApprovalAskedOnArrival() {
         askForApprovalOnArrival(itServiceKey, List.of(otherLeadEmail), admin);
 
@@ -164,6 +169,7 @@ class ServiceFileApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-98", value = "承認できるほかの責任者がいないか、サービスに変更のリクエストタイプが無ければ、承認の要る配布ファイルは上げられない")
     void aSoleLeadCannotPublishToEveryCustomer() {
         jdbc.sql("DELETE FROM department_members m USING users u WHERE u.id = m.user_id AND u.email = :email")
                 .param("email", otherLeadEmail)
@@ -176,6 +182,7 @@ class ServiceFileApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-98")
     void aServiceWithoutAChangeRequestTypeCannotTakeFilesThatNeedApproval() {
         jdbc.sql("DELETE FROM request_types t USING services s WHERE s.id = t.service_id AND s.key = :key")
                 .param("key", itServiceKey)
@@ -186,6 +193,7 @@ class ServiceFileApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-99", value = "公開の期限を過ぎた配布ファイルはお客様に見えなくなり、期限には未来の日時しか決められない")
     void anExpiredFileDisappearsForCustomers() {
         String expiry = time.instant().plus(Duration.ofDays(1)).toString();
         String id = read(upload("期限付き", "CUSTOMERS", List.of(organizationA), expiry, lead), "$.id");
@@ -201,6 +209,7 @@ class ServiceFileApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-100", value = "配布ファイルを上げられるのはサービスを扱うスタッフだけで、自分のアップロードを 1 度だけ使い、契約のある顧客にだけ配れる")
     void onlyHandlersUploadTheirOwnFiles() {
         assertThat(upload("よそ", "CUSTOMERS", List.of(organizationA), null, outsider))
                 .hasStatus(HttpStatus.NOT_FOUND);
@@ -217,6 +226,7 @@ class ServiceFileApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-101", value = "配布ファイルを消せるのは上げた人と主管部の責任者だけ")
     void theUploaderAndLeadsDeleteFiles() {
         String byRegular = read(upload("社員の", "STAFF", List.of(), null, regular), "$.id");
         String byLead = read(upload("責任者の", "STAFF", List.of(), null, lead), "$.id");

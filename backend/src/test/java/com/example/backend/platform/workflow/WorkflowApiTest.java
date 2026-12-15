@@ -3,6 +3,7 @@ package com.example.backend.platform.workflow;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -42,6 +43,7 @@ class WorkflowApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-210", value = "新しいサービスは「サポート待ち」「対応中」「お客様の返信待ち」「解決済み」「完了」の標準のワークフローで始まる")
     void aNewItServiceStartsWithTheStandardWorkflow() {
         MvcTestResult workflow = get(uri(), admin);
 
@@ -67,6 +69,7 @@ class WorkflowApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-211", value = "スタッフはワークフローを見られ、変えられるのはサービスの主管部の責任者と管理者だけで、お客様は見られない")
     void staffSeeWorkflowsAndOnlyAdminsAndLeadsChangeThem() {
         assertThat(get(uri(), agent)).hasStatusOk();
         assertThat(put(uri(), standardBody(), agent)).hasStatus(HttpStatus.FORBIDDEN);
@@ -75,6 +78,7 @@ class WorkflowApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-212", value = "ワークフローを変えると、依頼は変えたステータスと遷移に従い、決めた遷移の先にだけ移れる")
     void requestsFollowTheEditedWorkflow() {
         List<Map<String, @Nullable Object>> statuses = statusesOf(get(uri(), admin));
         statuses.get(0).put("name", "受付");
@@ -115,6 +119,7 @@ class WorkflowApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-213", value = "ワークフローのステータスは 1〜20 個で、最初はサポート待ちの分類、解決済みの分類が要り、どこからも解決に行け、完了からは移れない")
     void rejectsAnInvalidWorkflow() {
         Map<String, Object> noResolution = Map.of(
                 "statuses", List.of(status(null, "受付", "WAITING_FOR_SUPPORT")), "initial", 0, "transitions", List.of());
@@ -135,6 +140,7 @@ class WorkflowApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-214", value = "依頼がいるステータスはワークフローから消せない")
     void keepsAStatusThatRequestsAreIn() {
         submit();
         List<Map<String, @Nullable Object>> statuses = statusesOf(get(uri(), admin));
@@ -147,6 +153,7 @@ class WorkflowApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-215")
     void statusesCanSwapNames() {
         List<Map<String, @Nullable Object>> statuses = statusesOf(get(uri(), admin));
         statuses.get(1).put("name", "お客様の返信待ち");

@@ -2,6 +2,7 @@ package com.example.backend.selfservice.knowledge.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
@@ -27,12 +28,14 @@ class ArticleTest {
     private static final Predicate<CustomerScopeId> REACHES_NOBODY = Set.<CustomerScopeId>of()::contains;
 
     @Test
+    @Requirement(id = "R69-0-363")
     void publicArticlesAreShownToCustomersWithoutAContract() {
         assertThat(article(Audience.PUBLIC, true).isVisibleTo(CUSTOMER, false, REACHES_NOBODY))
                 .isTrue();
     }
 
     @Test
+    @Requirement(id = "R69-0-363")
     void contractedArticlesNeedTheService() {
         Article article = article(Audience.CONTRACTED, true);
         assertThat(article.isVisibleTo(CUSTOMER, true, REACHES_NOBODY)).isTrue();
@@ -40,6 +43,7 @@ class ArticleTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-363")
     void customerArticlesNeedTheServiceAndANamedCustomer() {
         Article article = article(Audience.CUSTOMERS, true);
         assertThat(article.isVisibleTo(CUSTOMER, true, REACHES_COMPANY)).isTrue();
@@ -48,6 +52,7 @@ class ArticleTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-363")
     void staffArticlesAreHiddenFromCustomers() {
         Article article = article(Audience.STAFF, true);
         assertThat(article.isVisibleTo(CUSTOMER, true, REACHES_COMPANY)).isFalse();
@@ -55,6 +60,7 @@ class ArticleTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-363")
     void draftsAreHiddenFromCustomersWhateverTheAudience() {
         for (Audience audience : Audience.values()) {
             assertThat(article(audience, false).isVisibleTo(CUSTOMER, true, REACHES_COMPANY))

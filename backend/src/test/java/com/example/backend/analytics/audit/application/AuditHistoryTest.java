@@ -2,6 +2,7 @@ package com.example.backend.analytics.audit.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.analytics.audit.domain.AuditAction;
 import com.example.backend.analytics.audit.domain.AuditArea;
 import com.example.backend.analytics.audit.domain.AuditEntry;
@@ -26,6 +27,7 @@ class AuditHistoryTest {
             new User(new UserId(UUID.randomUUID()), new EmailAddress("admin@example.com"), "管理者", Role.ADMIN);
 
     @Test
+    @Requirement(id = "R69-0-280")
     void aFullPageWithNothingOlderHasNoNextPage() {
         StoredLog log = new StoredLog(AuditHistory.PAGE_SIZE);
 
@@ -38,6 +40,7 @@ class AuditHistoryTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-280")
     void olderEntriesContinueAfterTheLastOneShown() {
         StoredLog log = new StoredLog(AuditHistory.PAGE_SIZE + 1);
         AuditEntryId before = new AuditEntryId(UUID.randomUUID());

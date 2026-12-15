@@ -3,6 +3,7 @@ package com.example.backend.platform.itservice;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -54,6 +55,7 @@ class ItServiceStewardApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-148")
     void theLeadOfAnotherDepartmentChangesNothingOfThisOne() {
         String service = "/api/services/" + itServiceKey;
         String department = departmentPathOf(itServiceKey);
@@ -101,6 +103,7 @@ class ItServiceStewardApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-180", value = "サービスの設定を変えられるのは主管部の責任者と管理者だけで、責任者でない所属者は設定を見られるが変えられない")
     void theLeadOfTheDepartmentChangesTheSettingsOfItsServices() {
         String types = "/api/services/" + itServiceKey + "/request-types";
         assertThat(post(types, requestType("相談"), lead)).hasStatus(HttpStatus.CREATED);
@@ -121,6 +124,7 @@ class ItServiceStewardApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-181", value = "サービスは、見ている人がその設定を変えられるかどうかを示す")
     void servicesSayWhetherTheViewerManagesThem() {
         assertThat(get("/api/services/" + itServiceKey, lead))
                 .bodyJson()
@@ -137,6 +141,7 @@ class ItServiceStewardApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-177", value = "サービスを作り、ほかの主管部に移せるのは管理者だけで、主管部の責任者はサービスの名前と説明を変えられる")
     void onlyAdminsCreateServicesAndMoveThemToAnotherDepartment() {
         String department = read(get("/api/services/" + itServiceKey, admin), "$.departmentId");
         Map<String, Object> renamed =
@@ -151,6 +156,7 @@ class ItServiceStewardApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-148", value = "スタッフは主管部の営業時間を見られ、営業時間・チーム・当番・エスカレーションを変えられるのはその主管部の責任者と管理者だけ")
     void theLeadChangesTheTeamsOnCallAndHoursOfTheDepartment() {
         String department = departmentPathOf(itServiceKey);
         Map<String, Object> team =
@@ -165,6 +171,7 @@ class ItServiceStewardApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-180")
     void membersWhoDoNotLeadTheDepartmentChangeNoSettings() {
         String service = "/api/services/" + itServiceKey;
         String department = read(get(service, admin), "$.departmentId");

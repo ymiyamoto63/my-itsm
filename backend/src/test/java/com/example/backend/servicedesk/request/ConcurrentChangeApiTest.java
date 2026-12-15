@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.request;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,6 +54,7 @@ class ConcurrentChangeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-12", value = "依頼のステータス・担当者・優先度・ラベルは、見ていたときからほかの人が変えていれば変えず、競合として断る")
     void aChangeMadeFromAStaleViewOfTheAssigneeIsRefused() {
         assertThat(assign(firstId, seenAssignee(null), first)).hasStatusOk();
 
@@ -64,6 +66,7 @@ class ConcurrentChangeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-12")
     void ofTwoChangesSentAtOnceFromTheSameViewOnlyOneIsSaved() {
         List<Integer> statuses;
         try (ExecutorService senders = Executors.newFixedThreadPool(2)) {
@@ -78,6 +81,7 @@ class ConcurrentChangeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-12")
     void priorityAndLabelsAreCheckedAgainstWhatWasSeenToo() {
         assertThat(put(
                         "/api/requests/" + key + "/priority",

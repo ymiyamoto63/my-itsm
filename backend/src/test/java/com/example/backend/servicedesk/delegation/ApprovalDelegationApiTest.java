@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.Requirement;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -53,6 +54,7 @@ class ApprovalDelegationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-42", value = "スタッフは承認をほかのスタッフに任せられ、代理人には承認の依頼がメールで届き、代わりに決めた記録には誰の代理かが残る")
     void aDeputyApprovesInPlaceOfTheAbsentApprover() {
         assertThat(get(DELEGATE, lead)).hasStatusOk().bodyJson().isStrictlyEqualTo("""
                 {"delegate": null}
@@ -101,6 +103,7 @@ class ApprovalDelegationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-43", value = "承認の代理は本人が解除するまで続き、解除すると代理人はその承認を決められない")
     void theDelegationEndsWhenTheApproverClearsIt() {
         assertThat(put(DELEGATE, Map.of("email", deputyEmail), lead)).hasStatusOk();
         String key = read(submit(), "$.key");
@@ -117,6 +120,7 @@ class ApprovalDelegationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-44", value = "代理人がスタッフでなくなるか止められると、承認の代理は効かなくなる")
     void aDeputyWhoLeftTheStaffOrWasDeactivatedNoLongerApproves() {
         assertThat(put(DELEGATE, Map.of("email", deputyEmail), lead)).hasStatusOk();
         String key = read(submit(), "$.key");
@@ -141,6 +145,7 @@ class ApprovalDelegationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-45", value = "代理人の決定は承認者 1 人分の票として数え、本人が決めた分や代理人自身の分を重ねて数えない")
     void aDeputyDoesNotApproveTwiceForAnApproverWhoAlreadyDecided() {
         assertThat(put(DELEGATE, Map.of("email", colleagueEmail), lead)).hasStatusOk();
         String key = read(submit(), "$.key");
@@ -157,6 +162,7 @@ class ApprovalDelegationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-45")
     void anApproverWhoIsAlsoTheDeputyCastsOnlyOneVote() {
         assertThat(put(DELEGATE, Map.of("email", colleagueEmail), lead)).hasStatusOk();
         String key = read(submit(), "$.key");
@@ -181,6 +187,7 @@ class ApprovalDelegationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-46", value = "承認を任せられるのは自分以外の有効なスタッフだけで、お客様は承認の代理を決められない")
     void onlyStaffDelegateToAnotherActiveStaffMember() {
         assertThat(put(DELEGATE, Map.of("email", leadEmail), lead)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(put(DELEGATE, Map.of("email", "delegation.reporter@example.com"), lead))

@@ -3,6 +3,7 @@ package com.example.backend.configuration.asset.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,7 @@ class AssetDraftTest {
             new AssetType(new AssetTypeId(UUID.randomUUID()), "ノート PC", List.of("シリアル番号", "OS", "購入日"));
 
     @Test
+    @Requirement(id = "R69-0-302", value = "資産の種類の属性は重ならず 20 個までで、資産はその種類の属性だけを 200 文字までの値で持つ")
     void aTypeListsAtMostTwentyDistinctAttributes() {
         assertThat(new AssetTypeDraft(" PC ", List.of(" OS ", "色")))
                 .isEqualTo(new AssetTypeDraft("PC", List.of("OS", "色")));
@@ -27,6 +29,7 @@ class AssetDraftTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-302")
     void anAssetKeepsTheFilledAttributesOfItsTypeInTheTypesOrder() {
         AssetDraft draft = new AssetDraft(
                 LAPTOP.id(), "PC-1", null, null, Map.of("購入日", "2030-04-01", "シリアル番号", " SN-1 ", "OS", " "));
@@ -36,6 +39,7 @@ class AssetDraftTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-302")
     void anAssetOnlyHasAttributesOfItsTypeWithShortValues() {
         assertThatThrownBy(() -> new AssetDraft(LAPTOP.id(), "PC-1", null, null, Map.of("色", "黒")).attributesOf(LAPTOP))
                 .isInstanceOf(InvalidInputException.class);

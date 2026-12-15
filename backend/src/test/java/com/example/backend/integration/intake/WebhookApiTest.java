@@ -5,6 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.Requirement;
 import java.net.URI;
 import java.util.HashMap;
 import java.util.List;
@@ -41,6 +42,7 @@ class WebhookApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-252", value = "依頼用 Webhook の URL に件名と詳細を送ると、送るたびに新しい依頼が作られ、ほかの依頼と同じく受付の通知と承認の依頼が届く")
     void anOutsideToolOpensARequestThroughTheWebhook() {
         MvcTestResult created = createWebhook(itServiceKey, "監視ツール", typeId);
         assertThat(created).hasStatus(HttpStatus.CREATED);
@@ -63,6 +65,7 @@ class WebhookApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-252")
     void anOutsideToolMaySendFieldsThatTheWebhookDoesNotUse() {
         String url = read(createWebhook(itServiceKey, "監視ツール", typeId), "$.url");
         Map<String, Object> body = submission("余分な項目つき", "");
@@ -72,6 +75,7 @@ class WebhookApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-252")
     void everySubmissionOpensANewRequest() {
         String url = read(createWebhook(itServiceKey, "監視ツール", typeId), "$.url");
 
@@ -84,6 +88,7 @@ class WebhookApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-252")
     void aWebhookRequestNotifiesItsReporterAndAsksForApprovalLikeAnyOther() {
         askForApprovalOnArrival(itServiceKey, List.of(agentEmail), admin);
         String url = read(createWebhook(itServiceKey, "監視ツール", typeId), "$.url");
@@ -97,6 +102,7 @@ class WebhookApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-253", value = "知らないか消した依頼用 Webhook の URL への送信は見つからないとして断り、件名が空か 255 文字を超える送信も断る")
     void anUnknownOrDeletedWebhookIsNotFoundAndAnAlertMustBeValid() {
         MvcTestResult created = createWebhook(itServiceKey, "監視ツール", typeId);
         String url = read(created, "$.url");
@@ -113,6 +119,7 @@ class WebhookApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-386", value = "依頼用 Webhook を作り、消せるのは、そのサービスの主管部の責任者と管理者だけで、1 つのサービスに 10 個まで")
     void onlyAdminsAndLeadsManageWebhooksWithinTheirItService() {
         String otherItService = itServiceKey + "X";
         assertThat(post("/api/services", Map.of("key", otherItService, "name", "別", "description", ""), admin))
@@ -131,6 +138,7 @@ class WebhookApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-386")
     void aItServiceHasAtMostTenWebhooks() {
         for (int i = 0; i < 10; i++) {
             assertThat(createWebhook(itServiceKey, "監視 " + i, typeId)).hasStatus(HttpStatus.CREATED);
@@ -140,6 +148,7 @@ class WebhookApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-387", value = "依頼用 Webhook とメールの受付が使うリクエストタイプは消せない")
     void theRequestTypeForAWebhookCannotBeDeleted() {
         createWebhook(itServiceKey, "監視ツール", typeId);
         String types = "/api/services/" + itServiceKey + "/request-types/";
@@ -148,6 +157,7 @@ class WebhookApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-279")
     void creatingAndDeletingAWebhookIsAudited() {
         String id = read(createWebhook(itServiceKey, "監視ツール", typeId), "$.webhook.id");
         delete(webhooksUri(itServiceKey) + "/" + id, admin);

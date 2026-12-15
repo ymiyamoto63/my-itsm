@@ -2,6 +2,7 @@ package com.example.backend.analytics.monthlyreport.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.analytics.report.domain.Availability;
 import com.example.backend.analytics.report.domain.ContractReport;
 import com.example.backend.analytics.report.domain.CustomerReport;
@@ -25,6 +26,7 @@ class MonthlyReportLetterTest {
     private static final URI LINK = URI.create("https://desk.example.com/my-report?month=2026-11");
 
     @Test
+    @Requirement(id = "R69-0-287")
     void theLetterListsEachContractWithItsRequestsSlaAndAvailability() {
         MonthlyReportLetter letter = MonthlyReportLetter.of(
                 "東西物産",

@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.requestimport;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.UserId;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -78,6 +79,7 @@ class PastRequestImportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-78", value = "過去の問い合わせの取り込みは、すべての行を確かめて取り込めない行と理由を返し、1 行でも問題があれば何も登録しない")
     void aCheckReportsEveryRowThatCannotBeImportedAndSavesNothing() {
         String past = daysAgo(3);
         expectImported(List.of(row("OLD-1", "前に取り込んだ件", past, "")));
@@ -133,6 +135,7 @@ class PastRequestImportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-79", value = "取り込んだ問い合わせは作成日時の順に番号が付いた完了の記録になり、元の番号・報告者・顧客・担当者と社内メモの記録を持ち、お客様には見えない")
     void importedRequestsAreClosedRecordsNumberedInTheOrderTheyWereCreated() {
         Map<String, Object> newer = with(
                 with(
@@ -187,6 +190,9 @@ class PastRequestImportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(
+            id = "R69-0-83",
+            value = "取り込みの各列は上限ちょうど (元の番号 100 文字、件名 255 文字、詳細と記録 10,000 文字、元の人と顧客 255 文字) まで取り込める")
     void valuesAtTheirLimitsAreImported() {
         Map<String, Object> full = row("あ".repeat(100), "あ".repeat(255), daysAgo(1), "");
         full.put("details", "あ".repeat(10_000));
@@ -201,6 +207,7 @@ class PastRequestImportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-80", value = "取り込んだ問い合わせには社内メモを足せるが、ステータス・担当者・優先度・ラベルの変更、返信、移動はできず、一括の変更でも飛ばす")
     void importedRequestsTakeOnlyInternalNotes() {
         expectImported(List.of(row("OLD-1", "記録", daysAgo(2), "")));
         String key = itServiceKey + "-1";
@@ -259,6 +266,7 @@ class PastRequestImportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-80")
     void everyEndpointThatChangesARequestRefusesAnImportedOne() {
         String change = typeOf("変更", "CHANGE");
         String problem = typeOf("問題", "PROBLEM");
@@ -353,6 +361,7 @@ class PastRequestImportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-80")
     void theRecordsOfAnImportedChangeOrProblemStayAsTheyWere() {
         String change = typeOf("変更", "CHANGE");
         String problem = typeOf("問題", "PROBLEM");
@@ -378,6 +387,7 @@ class PastRequestImportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-81", value = "過去の問い合わせを取り込めるのは管理者だけで、完了のステータスが無いサービスには取り込めない")
     void onlyAdminsImportAndAServiceWithoutAClosedStatusTakesNone() {
         List<Map<String, Object>> rows = List.of(row("OLD-1", "記録", daysAgo(2), ""));
 
@@ -402,6 +412,7 @@ class PastRequestImportApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-84", value = "取り込んだ問い合わせの報告者「旧システムから移行」のアカウントは、管理者もユーザーとして変えたり招待したりできない")
     void theMigrationAccountIsNotAUserAdminsManage() {
         String migration = UserId.MIGRATION_ACCOUNT.value().toString();
 

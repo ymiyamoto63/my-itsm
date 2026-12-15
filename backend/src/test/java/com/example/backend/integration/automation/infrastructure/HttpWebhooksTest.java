@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.Requirement;
 import com.example.backend.integration.automation.domain.Trigger;
 import com.example.backend.integration.automation.domain.WebhookEvent;
 import com.example.backend.platform.workflow.domain.StatusCategory;
@@ -54,6 +55,7 @@ class HttpWebhooksTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-239")
     void anInternalAddressIsRefusedBeforeAnythingIsSent() {
         HttpWebhooks guarded = new HttpWebhooks(JsonMapper.builder().build(), false, true);
 
@@ -65,6 +67,7 @@ class HttpWebhooksTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-239")
     void plainHttpIsRefusedUnlessAllowed() {
         HttpWebhooks httpsOnly = new HttpWebhooks(JsonMapper.builder().build(), true, false);
 
@@ -76,6 +79,7 @@ class HttpWebhooksTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-239")
     void privateLoopbackLinkLocalAndSharedAddressesCountAsInternal() throws UnknownHostException {
         for (String internal : List.of(
                 "127.0.0.1",

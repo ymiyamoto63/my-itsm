@@ -126,6 +126,7 @@ class CustomerInvitationApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-199", value = "責任者は、ほかの顧客企業の組織にいるお客様を自部門の契約先の組織に招待できず、管理者はできる")
     void aLeadDoesNotPullACustomerOfAnotherCompanyIntoTheirContractor() {
         String carolEmail = "invite" + run + ".carol@example.com";
         signedIn(carolEmail, "キャロル", "CUSTOMER");

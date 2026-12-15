@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.intakeservice;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -55,6 +56,7 @@ class ContractedServiceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-47", value = "エージェントは依頼の画面で、依頼の届いたサービスと報告者の契約と、依頼に当てはめたプランを見られ、お客様は見られない")
     void agentsSeeTheServiceOfARequestAndTheReportersContracts() {
         openPortalOnlyTo(desk, List.of(customerEmail()), List.of(), admin);
         String key = read(submit(customer), "$.key");
@@ -73,6 +75,7 @@ class ContractedServiceApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-48", value = "報告者に契約の無いサービスへの依頼は、契約もプランも当てはめずに受け付ける")
     void aRequestToTheServiceOfThisAppHasNoContract() {
         String key = read(submit(stranger), "$.key");
 

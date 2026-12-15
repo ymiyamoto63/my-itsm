@@ -3,6 +3,7 @@ package com.example.backend.analytics.worklog;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.analytics.worklog.application.WorkLogBook;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +43,7 @@ class WorkLogApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-297", value = "スタッフは依頼に作業時間を記録でき、依頼ごとの記録と合計の時間を見られる")
     void agentsLogTimeOnARequestAndSeeTheTotal() {
         String key = submit("VPN に繋がらない");
         assertThat(log(key, 90, "2026-11-02", "  設定を確認  ", agent))
@@ -76,6 +78,7 @@ class WorkLogApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-298", value = "作業時間の記録を変え、消せるのは、記録した人と管理者だけ")
     void onlyTheAuthorOrAnAdminChangesALog() {
         String key = submit("プリンターが動かない");
         String id = read(log(key, 15, "2026-11-02", "最初", agent), "$.id");
@@ -105,6 +108,7 @@ class WorkLogApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-299", value = "作業時間はスタッフだけが扱え、1 件の記録は 1〜1440 分、メモは 1000 文字まで、1 つの依頼に 1000 件まで")
     void logsHaveLimitsAndAreOnlyForStaff() {
         String key = submit("お客様の依頼");
         assertThat(log(key, 0, "2026-11-02", "", agent)).hasStatus(HttpStatus.BAD_REQUEST);
@@ -120,6 +124,7 @@ class WorkLogApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-299")
     void aRequestHoldsALimitedNumberOfLogs() {
         String key = submit("長く続く依頼");
         for (int i = 1; i < WorkLogBook.MAX_PER_REQUEST; i++) {
@@ -135,6 +140,7 @@ class WorkLogApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-300", value = "作業時間の集計は、期間に入る作業日の記録を、人ごとと依頼ごとに合計する")
     void theReportTotalsTimeByPersonAndRequestWithinThePeriod() {
         String vpn = submit("VPN");
         String mail = submit("メール");

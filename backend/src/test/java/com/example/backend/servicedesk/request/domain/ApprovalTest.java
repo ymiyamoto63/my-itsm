@@ -2,6 +2,7 @@ package com.example.backend.servicedesk.request.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.Role;
@@ -59,6 +60,7 @@ class ApprovalTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-30")
     void enoughApprovalsOrASingleDeclineDecide() {
         WorkflowStatus approved = TestRequests.status(StatusCategory.IN_PROGRESS);
         WorkflowStatus declined = TestRequests.status(StatusCategory.RESOLVED);
@@ -81,6 +83,7 @@ class ApprovalTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-45")
     void aDeputyTakesTheSlotOfTheApproverWhoDelegatedOnlyWhileItWaits() {
         User deputy = customer("deputy");
         User colleague = customer("colleague");
@@ -116,6 +119,7 @@ class ApprovalTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-45")
     void anApproverWhoIsAlsoADeputyCastsOnlyTheirOwnVote() {
         User colleague = customer("colleague");
         ApprovalDelegation delegation = new ApprovalDelegation(manager.id(), Participant.of(colleague));
@@ -141,6 +145,7 @@ class ApprovalTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-45")
     void aDeputyOfTwoApproversCastsOneVote() {
         User deputy = customer("deputy");
         User colleague = customer("colleague");

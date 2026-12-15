@@ -3,6 +3,7 @@ package com.example.backend.alerting.oncall;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -47,6 +48,7 @@ class OnCallApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-276", value = "スタッフは当番表で、いまとこれからの当番を代わりの当番を含めて見られ、お客様は見られない")
     void staffSeeWhoIsOnCallNowAndNext() {
         ZonedDateTime now = ZonedDateTime.now(TOKYO).truncatedTo(ChronoUnit.MINUTES);
         LocalDateTime firstHandoff = now.minusHours(36).toLocalDateTime();
@@ -101,6 +103,7 @@ class OnCallApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-278", value = "当番と代わりの当番になれるのは、主管部に属するスタッフと管理者だけ")
     void onlyStaffWhoHandleTheItServiceCanBeOnCall() {
         handOnlyTo(itServiceKey, List.of("oncall.admin@example.com"), admin);
         assertThat(put(path, rotation(List.of(agentId), 1), admin)).hasStatus(HttpStatus.BAD_REQUEST);
@@ -108,6 +111,7 @@ class OnCallApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-278")
     void onlyStaffCanBeOnCall() {
         assertThat(put(path, rotation(List.of(agentId, customerId), 1), admin)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(put(path, rotation(List.of(UUID.randomUUID().toString()), 1), admin))
@@ -136,6 +140,7 @@ class OnCallApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-277", value = "当番表を決め、消せるのは主管部の責任者と管理者だけで、変更と削除は監査ログに残る")
     void changesAndRemovalAreAudited() {
         assertThat(put(path, rotation(List.of(agentId), 7), admin)).hasStatusOk();
         assertThat(put(path, rotation(List.of(agentId), 7), admin)).hasStatusOk();

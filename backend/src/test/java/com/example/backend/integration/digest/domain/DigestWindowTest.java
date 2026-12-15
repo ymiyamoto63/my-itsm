@@ -2,6 +2,7 @@ package com.example.backend.integration.digest.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -13,6 +14,7 @@ class DigestWindowTest {
     private static final LocalDate MONDAY = LocalDate.of(2026, 12, 14);
 
     @Test
+    @Requirement(id = "R69-0-241", value = "毎朝のまとめは営業日の決めた時刻から 1 時間の間だけ送り、その間を過ぎた分は送らず、次の日にまたがない")
     void theWindowOpensAtTheTimeForAnHourOnWorkingDays() {
         LocalTime at = LocalTime.of(8, 30);
         assertThat(DigestWindow.isOpen(at, MONDAY.atTime(8, 29, 59), DigestWindowTest::isWeekday))
@@ -28,6 +30,7 @@ class DigestWindowTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-241")
     void aLateTimeDoesNotSpillIntoTheNextDay() {
         LocalTime at = LocalTime.of(23, 30);
         LocalDateTime justAfterMidnight = MONDAY.plusDays(1).atTime(0, 10);

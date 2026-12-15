@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -49,6 +50,7 @@ class AttachmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-21", value = "依頼や返信に付けたファイルは依頼を見られる人だけがダウンロードでき、社内メモに付けたファイルはお客様には渡さない")
     void theReporterSendsAFileWithAReplyAndStaffDownloadIt() {
         String key = submit();
         MvcTestResult uploaded = upload("エラー画面.png", "image/png", "png-bytes", alice);
@@ -76,6 +78,7 @@ class AttachmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-22", value = "画像 (PNG・JPEG・GIF・WebP) のファイルだけを画面の中で見られ、ほかの形式はダウンロードだけができる")
     void imagesAreShownInPlaceToThoseWhoCanSeeThem() {
         String key = submit();
         MvcTestResult image = upload("画面.webp", "image/webp", "webp", alice);
@@ -101,6 +104,7 @@ class AttachmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-21")
     void filesSentWithARequestStayWithIt() {
         String id = read(upload("見積.pdf", "application/pdf", "pdf", alice), "$.id");
         String bobs = read(upload("ボブの.txt", "text/plain", "bob", bob), "$.id");
@@ -138,6 +142,7 @@ class AttachmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-21")
     void customersCannotDownloadTheFilesOfAnInternalNote() {
         String key = submit();
         String shared = read(upload("手順.txt", "text/plain", "steps", agent), "$.id");
@@ -154,6 +159,7 @@ class AttachmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-23")
     void aFileNotSentYetIsOnlyForTheOneWhoUploadedIt() {
         String id = read(upload("下書き.txt", "text/plain", "draft", alice), "$.id");
 
@@ -163,6 +169,7 @@ class AttachmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-23", value = "送る前のファイルはアップロードした本人だけが見られ、本人がまだ送っていないファイルだけを 1 回だけ依頼やコメントに付けられる")
     void onlyYourOwnFilesNotSentYetCanBeAttached() {
         String key = submit();
         String bobs = read(upload("ボブの.txt", "text/plain", "bob", bob), "$.id");
@@ -180,6 +187,7 @@ class AttachmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-19")
     void aCommentWithFilesNeedsNoText() {
         String key = submit();
         String id = read(upload("only.txt", "text/plain", "only", agent), "$.id");
@@ -191,6 +199,7 @@ class AttachmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-24")
     void aCommentHasAtMostTenFiles() {
         String key = submit();
         List<String> ids = IntStream.rangeClosed(1, 11)
@@ -202,6 +211,7 @@ class AttachmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-24")
     void atMostThirtyFilesWaitToBeSent() {
         String email = "attachment.many." + System.nanoTime() + "@example.com";
         RequestPostProcessor many = signedIn(email, "多い人", "AGENT");
@@ -217,6 +227,7 @@ class AttachmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-24", value = "添付ファイルは 1 件 10 MB まで、1 つのコメントに 10 件まで、送る前のものは 1 人 30 件までで、1 日送らないと消える")
     void filesMustHaveContentWithinTheLimit() {
         assertThat(upload("empty.txt", "text/plain", "", alice)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(upload("big.bin", "application/octet-stream", new byte[10 * 1024 * 1024 + 1], alice))
@@ -241,6 +252,7 @@ class AttachmentApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-24")
     void filesNotSentForADayAreDeletedOnTheNextUpload() {
         String stale = read(upload("古い.txt", "text/plain", "old", alice), "$.id");
         String bobs = read(upload("ボブの.txt", "text/plain", "bob", bob), "$.id");

@@ -5,6 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.Requirement;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
@@ -37,6 +38,7 @@ class BrandingApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-132", value = "管理者が決めたサービスデスクの名前・ブランドの色・ロゴは、ログインしていない人を含むすべての人に見える")
     void anyoneSeesTheNameOfTheServiceDesk() {
         assertThat(put("/api/settings/branding", Map.of("name", "サポート " + run), admin))
                 .hasStatusOk();
@@ -49,6 +51,7 @@ class BrandingApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-135")
     void administratorsRenameTheServiceDesk() {
         assertThat(put("/api/settings/branding", Map.of("name", "  ブランド商事 " + run + "  "), admin))
                 .hasStatusOk()
@@ -61,6 +64,7 @@ class BrandingApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-135", value = "名前・ブランドの色・ロゴの変更は監査ログに残り、同じ名前や色に変えたときは残らない")
     void renamingToTheSameNameLeavesNoTrace() {
         put("/api/settings/branding", Map.of("name", "同じ名前 " + run), admin);
         put("/api/settings/branding", Map.of("name", "同じ名前 " + run), admin);
@@ -69,6 +73,7 @@ class BrandingApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-133", value = "サービスデスクの名前は 1〜100 文字で、名前・ブランドの色・ロゴを変えられるのは管理者だけ")
     void aNameIsRequiredAndOnlyAdministratorsChangeIt() {
         assertThat(put("/api/settings/branding", Map.of("name", " "), admin)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(put("/api/settings/branding", Map.of("name", "あ".repeat(101)), admin))
@@ -83,6 +88,7 @@ class BrandingApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-132")
     void administratorsChooseTheBrandColorThatEveryoneSees() {
         put("/api/settings/branding/color", Map.of("color", "INDIGO"), admin);
         int before = actionsOf(adminEmail).size();
@@ -104,6 +110,7 @@ class BrandingApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-132")
     void theLogoIsShownToAnyone() {
         MvcTestResult set = upload(PNG, admin);
 
@@ -119,6 +126,7 @@ class BrandingApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-134", value = "ロゴは 512 KB までの PNG・JPEG・GIF・WebP の画像だけを受け付ける")
     void theLogoIsASmallImageSetByAdministrators() {
         delete("/api/settings/branding/logo", admin);
 
@@ -131,6 +139,7 @@ class BrandingApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-133")
     void administratorsRemoveTheLogo() {
         upload(PNG, admin);
 
@@ -148,6 +157,7 @@ class BrandingApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-136", value = "送信するメールの差出人の名前は、サービスデスクの名前になる")
     void mailIsSentInTheNameOfTheServiceDesk() {
         put("/api/settings/branding", Map.of("name", "ブランド商事 " + run), admin);
         String invited = "invited." + run + "@example.com";

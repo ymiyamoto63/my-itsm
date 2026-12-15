@@ -3,6 +3,7 @@ package com.example.backend.configuration.servicecatalog;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.jayway.jsonpath.JsonPath;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +33,7 @@ class ServiceCatalogApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-320", value = "サービスカタログはスタッフだけが見られ、サービスをティアの順、名前の順に並べる")
     void everyItServiceIsAServiceListedByTierAndName() {
         createService(stamp + " ろ", "TIER_2", admin);
         createService(stamp + " い", "TIER_2", admin);
@@ -47,6 +49,7 @@ class ServiceCatalogApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-321", value = "サービスのティアは 1〜4 から選んで変えられ、変更は監査ログに残る")
     void adminsChangeTheTierAndTheChangeIsAudited() {
         String id = createService(stamp, "TIER_3", admin);
 
@@ -69,6 +72,7 @@ class ServiceCatalogApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-322", value = "サービスカタログは主管部の責任者をサービスの持ち主として出し、責任者は自部門のサービスだけのティアとプラン・オプションを変えられる")
     void theLeadsOfTheOwningDepartmentOwnAndManageTheService() {
         String key = "SC" + RUNS.incrementAndGet() + (System.nanoTime() % 100_000);
         assertThat(post("/api/services", Map.of("key", key, "name", stamp, "description", ""), admin))
@@ -97,6 +101,7 @@ class ServiceCatalogApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-323")
     void aNewItServiceStartsWithTheStandardPlan() {
         String id = createService(stamp, "TIER_3", admin);
 

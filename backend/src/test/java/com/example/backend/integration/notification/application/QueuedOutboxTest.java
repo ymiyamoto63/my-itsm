@@ -2,6 +2,7 @@ package com.example.backend.integration.notification.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.integration.notification.domain.Mail;
 import com.example.backend.integration.notification.domain.QueuedMail;
 import com.example.backend.platform.identity.domain.EmailAddress;
@@ -153,6 +154,7 @@ class QueuedOutboxTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-267")
     void aMailThatFailsWaitsAMinuteBeforeTheNextTry() {
         FlakyCarrier carrier = new FlakyCarrier(1);
 
@@ -165,6 +167,7 @@ class QueuedOutboxTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-267")
     void aRetryWaitsUntilItIsDueAndThenSendsTheMail() {
         FlakyCarrier carrier = new FlakyCarrier(1);
         QueuedOutbox outbox = outbox(carrier);
@@ -181,6 +184,7 @@ class QueuedOutboxTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-267")
     void aSecondFailureWaitsTwiceAsLong() {
         FlakyCarrier carrier = new FlakyCarrier(2);
         QueuedOutbox outbox = outbox(carrier);
@@ -195,6 +199,7 @@ class QueuedOutboxTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-268", value = "10 回続けて送れなかったメールは送り直しをやめ、30 日間残してから消す")
     void theTenthFailureGivesUpAndKeepsTheMailForInspection() {
         FlakyCarrier carrier = new FlakyCarrier(QueuedMail.MAX_ATTEMPTS + 1);
         QueuedOutbox outbox = outbox(carrier);
@@ -228,6 +233,7 @@ class QueuedOutboxTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-266")
     void aMailSentInATransactionIsHandedOffOnlyAfterTheCommit() {
         FlakyCarrier carrier = new FlakyCarrier(0);
         List<Runnable> handedOff = new ArrayList<>();

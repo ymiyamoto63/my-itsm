@@ -61,6 +61,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-242", value = "サービスの受信アドレスに届いたメールは、差出人を報告者として件名と本文から依頼を作り、受信アドレスを返信先にした受付のメールを返す")
     void aMailToTheItServiceAddressOpensARequestForTheSender() {
         MvcTestResult received = receive(mail(customerEmail, address, "PC が動かない", "電源が入りません"));
 
@@ -97,6 +98,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-242")
     void aMailedRequestAsksForApprovalLikeAnyOther() {
         askForApprovalOnArrival(itServiceKey, List.of(agentEmail), admin);
 
@@ -106,6 +108,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-247")
     void theSameMailIsOnlyTakenOnce() {
         String raw = mail(customerEmail, address, "二重送信", "本文");
 
@@ -117,6 +120,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-247")
     void mailsWithoutAMessageIdAreTellApartByTheirContent() {
         String first = withoutMessageId(mail(customerEmail, address, "ID なし 1", "本文"));
         String second = withoutMessageId(mail(customerEmail, address, "ID なし 2", "本文"));
@@ -131,6 +135,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-243", value = "件名に依頼番号のある、画面で返信できるお客様のメールは依頼への返信になり、お客様の返信待ちから戻す")
     void theReportersReplyBecomesACommentAndHandsTheRequestBackToSupport() {
         String key = read(receive(mail(customerEmail, address, "VPN に入れない", "")), "$.request");
         assertThat(transition(key, "WAITING_FOR_CUSTOMER", agent)).hasStatusOk();
@@ -152,6 +157,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-245")
     void anAgentsReplyBecomesAPublicComment() {
         String key = read(receive(mail(customerEmail, address, "プリンター", "")), "$.request");
         String updatedBefore = read(get("/api/requests/" + key, agent), "$.updatedAt");
@@ -170,6 +176,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-245", value = "スタッフからのメールは DMARC の検証に合格したときだけ公開の返信になり、それ以外は社内メモになる")
     void anAgentsMailThatTheRelayDidNotVerifyBecomesAnInternalNote() {
         String key = read(receive(mail(customerEmail, address, "プリンター", "")), "$.request");
         String forged = "Authentication-Results: " + MAIL_RELAY + "; dmarc=fail header.from=example.com\r\n"
@@ -193,6 +200,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-246")
     void anAgentOutsideTheItServiceCannotCommentByMail() {
         String key = read(receive(mail(customerEmail, address, "人事の相談", "")), "$.request");
         String handlerEmail = "intake.handler." + itServiceKey.toLowerCase(Locale.ROOT) + "@example.com";
@@ -209,6 +217,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-244", value = "依頼に返信できない人のメールと、完了した依頼へのメールは、新しい依頼として扱う")
     void aMailAboutSomeoneElsesRequestOpensANewOne() {
         String key = read(receive(mail(customerEmail, address, "アリスの依頼", "")), "$.request");
 
@@ -219,6 +228,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-243")
     void aParticipantRepliesByMail() {
         inOneCompany(customerEmail, otherEmail);
         String key = read(receive(mail(customerEmail, address, "アリスの依頼", "")), "$.request");
@@ -332,6 +342,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-250", value = "報告者か担当者の確かめられたメールの宛先と CC にいる、報告者と同じ顧客企業でサービスを使えるお客様を、参加者に加える (20 人まで)")
     void customersCopiedOnAReplyTakePartToo() {
         inOneCompany(customerEmail, otherEmail);
         String key = read(receive(mail(customerEmail, address, "あとから共有", "")), "$.request");
@@ -345,6 +356,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-250")
     void onlyCustomersTheItServiceServesTakePartByCopy() {
         inOneCompany(customerEmail, otherEmail);
         openPortalOnlyTo(itServiceKey, List.of(customerEmail), List.of(), admin);
@@ -358,6 +370,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-250")
     void aCopyAddsParticipantsAndMailCopiesOnlyUpToTheLimit() {
         int run = RUNS.get();
         List<String> colleagues = new ArrayList<>();
@@ -400,6 +413,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-248")
     void anEmptyReplyFromAMailCopyIsIgnoredAndARealOneMovesTheRequestUp() {
         inOneCompany(customerEmail, otherEmail);
         String copied = "intake" + RUNS.get() + ".quiet@example.com";
@@ -418,6 +432,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-244")
     void aReplyToAClosedRequestOpensANewOne() {
         String key = read(receive(mail(customerEmail, address, "終わった依頼", "")), "$.request");
         assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
@@ -430,6 +445,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-248", value = "メールの返信は引用を除いた本文で残し、本文も添付も無い返信は取り込まず、ファイルだけの返信は受け付ける")
     void aReplyWithOnlyTheQuotedMailIsIgnored() {
         String key = read(receive(mail(customerEmail, address, "空の返信", "")), "$.request");
 
@@ -456,6 +472,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-246", value = "サービスを扱わない担当者と、サービスを使えないお客様のメールは受け付けず、依頼も返信も作らない")
     void onlyThoseTheItServiceServesOpenRequestsByMail() {
         openPortalOnlyTo(itServiceKey, List.of(customerEmail), List.of(), admin);
         handOnlyTo(itServiceKey, List.of(), admin);
@@ -470,6 +487,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-246")
     void aMailIsTakenOnlyWhenTheSendersContractHasTheOptionTheChannelRequestTypeNeeds() {
         String service = openPortalOnlyTo(itServiceKey, List.of(customerEmail), List.of(), admin);
         String option = read(
@@ -493,6 +511,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-242")
     void aMailedRequestTakesThePlanOfTheSendersContract() {
         openPortalOnlyTo(itServiceKey, List.of(customerEmail), List.of(), admin);
 
@@ -505,6 +524,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-243")
     void aReporterStillAnswersByMailAfterLeavingTheItService() {
         String key = read(receive(mail(customerEmail, address, "プリンター", "")), "$.request");
         assertThat(transition(key, "WAITING_FOR_CUSTOMER", agent)).hasStatusOk();
@@ -516,6 +536,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-243")
     void aReplyToTheOldKeyOfAMovedRequestReachesTheRequest() {
         String key = read(receive(mail(customerEmail, address, "プリンター", "")), "$.request");
         String other = "M" + RUNS.incrementAndGet() + "N";
@@ -535,6 +556,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-247", value = "同じメールの 2 度目と、自動送信のメールと、どの受信アドレスにも当たらないメールは取り込まない")
     void mailsNobodyShouldActOnAreIgnored() {
         assertThat(read(receive(mail("stranger@example.com", address, "知らない人", "")), "$.outcome"))
                 .isEqualTo("UNKNOWN_SENDER");
@@ -549,6 +571,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-242")
     void readsTheTextPartOfAMultipartMailWithAnEncodedSubject() {
         String raw = header(customerEmail, address, "=?UTF-8?B?" + base64("添付つきの相談") + "?=")
                 + "MIME-Version: 1.0\r\n"
@@ -576,6 +599,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-249", value = "メールの添付は 1 通 10 個まで取り込み、空のファイルは取り込まない")
     void theFilesOfAMailComeWithItWithinTheLimits() {
         StringBuilder raw = new StringBuilder(
                 header(customerEmail, address, "ファイルの多い相談")
@@ -600,6 +624,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-248")
     void aReplyByMailCanBeJustAFile() {
         String key = read(receive(mail(customerEmail, address, "相談", "本文")), "$.request");
         String raw = header(customerEmail, address, "Re: [" + key + "] 相談")
@@ -626,6 +651,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-242")
     void aMailWithoutTextOpensARequestWithoutDetails() {
         String raw = header(customerEmail, address, "HTML だけ")
                 + "MIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n<p>HTML</p>\r\n";
@@ -636,6 +662,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-242")
     void aMultipartMailWithoutTextOpensARequestWithoutDetails() {
         String raw = header(customerEmail, address, "HTML の部分だけ")
                 + "MIME-Version: 1.0\r\n"
@@ -659,6 +686,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-242")
     void recipientsThatAreNotAddressesAreSkipped() {
         String raw = "Message-ID: <" + itServiceKey + ".group@mail.example>\r\n"
                 + "From: Alice <" + customerEmail + ">\r\n"
@@ -669,6 +697,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-251", value = "受信用の API にメールを渡せるのは、メール受信サービスのトークンを持つものだけ")
     void onlyTheMailGatewayMayDeliverMail() {
         String raw = mail(customerEmail, address, "なりすまし", "");
 
@@ -702,6 +731,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-388", value = "メールの受付の受信アドレスとリクエストタイプは、主管部の責任者と管理者が決めて止められ、スタッフは見られる")
     void adminsAndLeadsTurnOffTheEmailChannelThatStaffSee() {
         assertThat(get(channelUri(itServiceKey), admin))
                 .bodyJson()
@@ -720,6 +750,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-388")
     void theEmailChannelMustBeValid() {
         String otherItService = itServiceKey + "X";
         assertThat(post("/api/services", Map.of("key", otherItService, "name", "別", "description", ""), admin))
@@ -736,6 +767,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-387")
     void theRequestTypeForEmailCannotBeDeleted() {
         String spare = createType(itServiceKey, "予備");
         String types = "/api/services/" + itServiceKey + "/request-types/";

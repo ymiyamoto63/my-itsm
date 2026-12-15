@@ -2,6 +2,7 @@ package com.example.backend.selfservice.announcement.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import java.time.Instant;
 import java.util.List;
@@ -13,6 +14,7 @@ class ServiceConditionTest {
     private static final Instant NOW = Instant.parse("2026-12-06T00:00:00Z");
 
     @Test
+    @Requirement(id = "R69-0-355")
     void anOutageOutranksMaintenanceAndInformationDoesNotChangeTheCondition() {
         assertThat(ServiceCondition.of(List.of())).isEqualTo(ServiceCondition.OPERATIONAL);
         assertThat(ServiceCondition.of(List.of(announcement(Tone.INFO, NOW)))).isEqualTo(ServiceCondition.OPERATIONAL);
@@ -23,6 +25,7 @@ class ServiceConditionTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-355")
     void workIsUpcomingFromJustAfterNowUntilTheEndOfTheWindow() {
         assertThat(announcement(Tone.MAINTENANCE, NOW).isUpcomingAt(NOW)).isFalse();
         assertThat(announcement(Tone.MAINTENANCE, NOW.plusSeconds(1)).isUpcomingAt(NOW))
@@ -37,6 +40,7 @@ class ServiceConditionTest {
     }
 
     @Test
+    @Requirement(id = "R69-0-355")
     void theStatusTakesItsConditionFromTheAnnouncementsShownNow() {
         ServiceStatus status = new ServiceStatus(
                 new ItServiceKey("ST"),
