@@ -1,4 +1,5 @@
 import { expect, signOut, test, confirmIn } from './fixtures'
+import { requirement } from './requirement'
 
 test('a customer shares a request with their organization', async ({ page, signIn, browser }) => {
   const organization = `総務部 ${String(Date.now())}`
@@ -45,69 +46,72 @@ test('a customer shares a request with their organization', async ({ page, signI
   await expect(page.getByText('別の会議室でも映りません')).toBeVisible()
 })
 
-test('requests are shared with the organization by default and the reporter can take it back', async ({
-  page,
-  signIn,
-  browser,
-}) => {
-  const summary = `複合機の紙詰まり ${String(Date.now())}`
+test(
+  'requests are shared with the organization by default and the reporter can take it back',
+  requirement('R68-3-2'),
+  async ({ page, signIn, browser }) => {
+    const summary = `複合機の紙詰まり ${String(Date.now())}`
 
-  await signIn('customer', 'portal/NET')
-  await page.getByRole('link', { name: /通信の障害/ }).click()
-  await page.getByLabel('件名').fill(summary)
-  await page.getByLabel('影響の大きさ').selectOption('チーム全体')
-  await expect(page.getByRole('radio', { name: /^サンプル商事 に共有/ })).toBeChecked()
-  await page.getByRole('button', { name: '送信' }).click()
-  await expect(page.getByText('サンプル商事 に共有').first()).toBeVisible()
+    await signIn('customer', 'portal/NET')
+    await page.getByRole('link', { name: /通信の障害/ }).click()
+    await page.getByLabel('件名').fill(summary)
+    await page.getByLabel('影響の大きさ').selectOption('チーム全体')
+    await expect(page.getByRole('radio', { name: /^サンプル商事 に共有/ })).toBeChecked()
+    await page.getByRole('button', { name: '送信' }).click()
+    await expect(page.getByText('サンプル商事 に共有').first()).toBeVisible()
 
-  const colleagueContext = await browser.newContext()
-  const colleague = await colleagueContext.newPage()
-  await colleague.goto('requests')
-  await colleague.getByLabel('メールアドレス').fill('customer2@example.com')
-  await colleague.getByLabel('パスワード').fill('password')
-  await colleague.getByRole('button', { name: 'ログイン' }).click()
-  await expect(colleague.getByRole('tab', { name: /自分の依頼/ })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  )
-  await expect(colleague.getByRole('link', { name: new RegExp(summary) })).toHaveCount(0)
-  await colleague.getByRole('tab', { name: /組織の依頼/ }).click()
-  await expect(colleague).toHaveURL(/view=organization/)
-  await colleague.getByRole('searchbox', { name: '依頼を探す' }).fill(summary)
-  await expect(colleague.getByRole('link', { name: new RegExp(summary) })).toContainText(
-    '顧客 一郎',
-  )
+    const colleagueContext = await browser.newContext()
+    const colleague = await colleagueContext.newPage()
+    await colleague.goto('requests')
+    await colleague.getByLabel('メールアドレス').fill('customer2@example.com')
+    await colleague.getByLabel('パスワード').fill('password')
+    await colleague.getByRole('button', { name: 'ログイン' }).click()
+    await expect(colleague.getByRole('tab', { name: /自分の依頼/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    await expect(colleague.getByRole('link', { name: new RegExp(summary) })).toHaveCount(0)
+    await colleague.getByRole('tab', { name: /組織の依頼/ }).click()
+    await expect(colleague).toHaveURL(/view=organization/)
+    await colleague.getByRole('searchbox', { name: '依頼を探す' }).fill(summary)
+    await expect(colleague.getByRole('link', { name: new RegExp(summary) })).toContainText(
+      '顧客 一郎',
+    )
+    const progress = colleague.getByRole('radiogroup', { name: '対応状況' })
+    await expect(progress.getByRole('radio', { name: /すべて/ })).toContainText('1')
+    await expect(progress.getByRole('radio', { name: /完了/ })).toContainText('0')
 
-  const otherCompanyContext = await browser.newContext()
-  const otherCompany = await otherCompanyContext.newPage()
-  await otherCompany.goto(new URL(page.url()).pathname)
-  await otherCompany.getByLabel('メールアドレス').fill('customer3@example.com')
-  await otherCompany.getByLabel('パスワード').fill('password')
-  await otherCompany.getByRole('button', { name: 'ログイン' }).click()
-  await expect(otherCompany.getByText('この依頼は見つかりませんでした。')).toBeVisible()
-  await expect(otherCompany.getByText(summary)).toHaveCount(0)
-  await otherCompanyContext.close()
+    const otherCompanyContext = await browser.newContext()
+    const otherCompany = await otherCompanyContext.newPage()
+    await otherCompany.goto(new URL(page.url()).pathname)
+    await otherCompany.getByLabel('メールアドレス').fill('customer3@example.com')
+    await otherCompany.getByLabel('パスワード').fill('password')
+    await otherCompany.getByRole('button', { name: 'ログイン' }).click()
+    await expect(otherCompany.getByText('この依頼は見つかりませんでした。')).toBeVisible()
+    await expect(otherCompany.getByText(summary)).toHaveCount(0)
+    await otherCompanyContext.close()
 
-  await page
-    .getByRole('region', { name: '共有先' })
-    .getByRole('radio', { name: /^自分だけ/ })
-    .check()
-  await expect(
-    page.getByRole('region', { name: '共有先' }).getByRole('radio', { name: /^自分だけ/ }),
-  ).toBeChecked()
-  await expect(page.locator('[data-test="shared-with"]')).toHaveCount(0)
+    await page
+      .getByRole('region', { name: '共有先' })
+      .getByRole('radio', { name: /^自分だけ/ })
+      .check()
+    await expect(
+      page.getByRole('region', { name: '共有先' }).getByRole('radio', { name: /^自分だけ/ }),
+    ).toBeChecked()
+    await expect(page.locator('[data-test="shared-with"]')).toHaveCount(0)
 
-  await colleague.reload()
-  await expect(colleague.getByRole('tab', { name: /組織の依頼/ })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  )
-  await expect(colleague.getByRole('link', { name: new RegExp(summary) })).toHaveCount(0)
-  await colleagueContext.close()
+    await colleague.reload()
+    await expect(colleague.getByRole('tab', { name: /組織の依頼/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    await expect(colleague.getByRole('link', { name: new RegExp(summary) })).toHaveCount(0)
+    await colleagueContext.close()
 
-  await page.getByRole('link', { name: '依頼の状況' }).first().click()
-  await expect(page.getByRole('link', { name: new RegExp(summary) })).toContainText('自分だけ')
-})
+    await page.getByRole('link', { name: '依頼の状況' }).first().click()
+    await expect(page.getByRole('link', { name: new RegExp(summary) })).toContainText('自分だけ')
+  },
+)
 
 test('an admin groups organizations under customer companies', async ({ page, signIn }) => {
   const company = `東西物産 ${String(Date.now())}`

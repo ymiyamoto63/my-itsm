@@ -9,19 +9,14 @@ import { useMyRequests } from '@/features/service-desk/request'
 import { cardClass } from '@/shared/ui/classes'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
-import { involves } from './my-requests'
 import RequestList from './RequestList.vue'
 import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const { data: user } = useCurrentUser()
 const itServices = useItServices()
-const requests = useMyRequests()
-const recent = computed(() => {
-  const viewer = user.value
-  if (viewer === undefined || viewer === null) return []
-  return (requests.data.value ?? []).filter((request) => involves(request, viewer.id)).slice(0, 5)
-})
+const requests = useMyRequests({ view: 'MINE', group: null, progress: 'ALL', text: '', limit: 5 })
+const recent = computed(() => requests.data.value?.requests ?? [])
 </script>
 
 <template>

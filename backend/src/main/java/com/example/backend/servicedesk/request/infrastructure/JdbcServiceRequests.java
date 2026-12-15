@@ -23,6 +23,8 @@ import com.example.backend.platform.workflow.domain.WorkflowStatus;
 import com.example.backend.servicedesk.delegation.domain.ApprovalDelegation;
 import com.example.backend.servicedesk.request.application.ServiceRequests;
 import com.example.backend.servicedesk.request.domain.Answer;
+import com.example.backend.servicedesk.request.domain.CustomerRequestFilter;
+import com.example.backend.servicedesk.request.domain.CustomerRequestPage;
 import com.example.backend.servicedesk.request.domain.DayCount;
 import com.example.backend.servicedesk.request.domain.ImportedOrigin;
 import com.example.backend.servicedesk.request.domain.Label;
@@ -144,6 +146,31 @@ class JdbcServiceRequests implements ServiceRequests {
             LEFT JOIN organizations shared ON shared.id = r.shared_with
             LEFT JOIN customer_companies shared_company ON shared_company.id = r.shared_with_company
             """);
+
+    private static final String SEEN_BY_CUSTOMER = """
+            WITH involved AS (
+                SELECT id FROM service_requests WHERE reporter_id = :customer
+                UNION
+                SELECT rp.request_id FROM request_participants rp
+                JOIN service_requests s ON s.id = rp.request_id
+                WHERE rp.user_id = :customer
+                  AND EXISTS (
+                      SELECT 1 FROM organization_members pm
+                      JOIN organizations po ON po.id = pm.organization_id
+                      JOIN organizations ro ON ro.company_id = po.company_id
+                      JOIN organization_members rm ON rm.organization_id = ro.id
+                      WHERE pm.user_id = rp.user_id AND rm.user_id = s.reporter_id)
+            ), sharing AS (
+                SELECT s.id, s.shared_with AS party FROM service_requests s
+                JOIN organization_members m ON m.organization_id = s.shared_with
+                WHERE m.user_id = :customer
+                UNION
+                SELECT s.id, s.shared_with_company FROM service_requests s
+                JOIN organizations o ON o.company_id = s.shared_with_company
+                JOIN organization_members m ON m.organization_id = o.id
+                WHERE m.user_id = :customer
+            )
+            """;
 
     private static final String NEWEST_FIRST = " ORDER BY r.updated_at DESC, r.id DESC";
     private static final String PRIORITY_RANK = Arrays.stream(Priority.values())
@@ -345,33 +372,96 @@ class JdbcServiceRequests implements ServiceRequests {
 
     @Override
     public List<ServiceRequest> findVisibleToCustomer(UserId customer) {
-        return jdbc.sql(SELECT + """
-                        WHERE r.id IN (
-                            SELECT id FROM service_requests WHERE reporter_id = :customer
-                            UNION
-                            SELECT rp.request_id FROM request_participants rp
-                            JOIN service_requests s ON s.id = rp.request_id
-                            WHERE rp.user_id = :customer
-                              AND EXISTS (
-                                  SELECT 1 FROM organization_members pm
-                                  JOIN organizations po ON po.id = pm.organization_id
-                                  JOIN organizations ro ON ro.company_id = po.company_id
-                                  JOIN organization_members rm ON rm.organization_id = ro.id
-                                  WHERE pm.user_id = rp.user_id AND rm.user_id = s.reporter_id)
-                            UNION
-                            SELECT s.id FROM service_requests s
-                            JOIN organization_members m ON m.organization_id = s.shared_with
-                            WHERE m.user_id = :customer
-                            UNION
-                            SELECT s.id FROM service_requests s
-                            JOIN organizations o ON o.company_id = s.shared_with_company
-                            JOIN organization_members m ON m.organization_id = o.id
-                            WHERE m.user_id = :customer
-                        )
+        return jdbc.sql(SEEN_BY_CUSTOMER + SELECT + """
+                        WHERE r.id IN (SELECT id FROM involved UNION SELECT id FROM sharing)
                         """ + NEWEST_FIRST)
                 .param("customer", customer.value())
                 .query(this::map)
                 .list();
+    }
+
+    @Override
+    public CustomerRequestPage findForCustomer(UserId customer, CustomerRequestFilter filter) {
+        String facts = SEEN_BY_CUSTOMER + customerFacts(filter.text().terms().size());
+        Map<UUID, Integer> groups = customerStatement(facts + """
+                        SELECT party, count(*) AS requests FROM facts WHERE party IS NOT NULL GROUP BY party
+                        """, customer, filter)
+                .query((rs, rowNum) -> Map.entry(rs.getObject("party", UUID.class), rs.getInt("requests")))
+                .list()
+                .stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        CustomerRequestPage.Counts counts = customerStatement(facts + """
+                        SELECT (SELECT count(*) FROM facts WHERE involved) AS mine,
+                               (SELECT count(*) FROM facts WHERE party IS NOT NULL) AS organization,
+                               count(*) AS every,
+                               count(*) FILTER (WHERE ongoing) AS ongoing,
+                               count(*) FILTER (WHERE NOT ongoing) AS done
+                        FROM chosen
+                        """, customer, filter)
+                .query((rs, rowNum) -> new CustomerRequestPage.Counts(
+                        rs.getInt("mine"),
+                        rs.getInt("organization"),
+                        rs.getInt("every"),
+                        rs.getInt("ongoing"),
+                        rs.getInt("done"),
+                        groups))
+                .single();
+        List<ServiceRequest> page = customerStatement(facts + SELECT + """
+                        WHERE r.id IN (
+                            SELECT id FROM chosen
+                            WHERE :progress = 'ALL' OR ongoing = (:progress = 'OPEN')
+                            ORDER BY updated_at DESC, id DESC
+                            LIMIT :limit)
+                        """ + NEWEST_FIRST, customer, filter)
+                .param("progress", filter.progress().name())
+                .param("limit", filter.limit())
+                .query(this::map)
+                .list();
+        return new CustomerRequestPage(page, counts);
+    }
+
+    private JdbcClient.StatementSpec customerStatement(String sql, UserId customer, CustomerRequestFilter filter) {
+        JdbcClient.StatementSpec statement = jdbc.sql(sql)
+                .param("customer", customer.value())
+                .param("view", filter.view().name())
+                .param("group", filter.group(), Types.OTHER);
+        List<String> terms = filter.text().terms();
+        for (int i = 0; i < terms.size(); i++) {
+            statement = statement.param("term" + i, "%" + escapeLike(terms.get(i)) + "%");
+        }
+        return statement;
+    }
+
+    private static String customerFacts(int terms) {
+        String matchesEveryTerm = IntStream.range(0, terms)
+                .mapToObj(term -> """
+                         AND (lower(normalize(p.key || '-' || r.number, NFKC))%1$s
+                              OR lower(normalize(r.summary, NFKC))%1$s
+                              OR lower(normalize(reporter.display_name, NFKC))%1$s
+                              OR lower(normalize(r.request_type_name, NFKC))%1$s)
+                        """.formatted(" LIKE :term" + term + " ESCAPE '\\'"))
+                .collect(Collectors.joining());
+        return """
+                , facts AS (
+                    SELECT r.id, r.updated_at,
+                           r.id IN (SELECT id FROM involved) AS involved,
+                           sharing.party,
+                           status.category NOT IN ('RESOLVED', 'CLOSED') AS ongoing,
+                           (TRUE %s) AS matches
+                    FROM service_requests r
+                    JOIN services p ON p.id = r.service_id
+                    JOIN workflow_statuses status ON status.id = r.status_id
+                    JOIN users reporter ON reporter.id = r.reporter_id
+                    LEFT JOIN sharing ON sharing.id = r.id
+                    WHERE r.id IN (SELECT id FROM involved) OR sharing.id IS NOT NULL
+                ), chosen AS (
+                    SELECT id, updated_at, ongoing FROM facts
+                    WHERE matches
+                      AND CASE WHEN :view = 'MINE' THEN involved
+                               ELSE party IS NOT NULL AND (CAST(:group AS uuid) IS NULL OR party = CAST(:group AS uuid))
+                          END
+                )
+                """.formatted(matchesEveryTerm);
     }
 
     @Override

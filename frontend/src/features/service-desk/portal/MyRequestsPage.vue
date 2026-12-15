@@ -12,19 +12,16 @@ import {
   primaryButtonClass,
   quietButtonClass,
 } from '@/shared/ui/classes'
+import { useDebounced } from '@/shared/ui/debounced'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import {
-  countIn,
-  filterRequests,
-  inOrganization,
-  inProgress,
-  inView,
+  countOf,
+  myRequestsFilter,
   progressFilters,
   requestViews,
   type ProgressFilter,
   type RequestView,
-  type Viewer,
 } from './my-requests'
 import RequestList from './RequestList.vue'
 import AppPage from '@/shared/ui/AppPage.vue'
@@ -32,34 +29,13 @@ import AppPage from '@/shared/ui/AppPage.vue'
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const requests = useMyRequests()
 const organizations = useMyOrganizations()
 const companies = useMyCompanies()
 const sharingName = useSharingName()
 const { data: user } = useCurrentUser()
 const text = ref('')
+const settledText = useDebounced(text)
 
-const viewer = computed<Viewer | undefined>(() =>
-  user.value === undefined || user.value === null
-    ? undefined
-    : {
-        id: user.value.id,
-        groupIds: [
-          ...(organizations.data.value ?? []).map((organization) => organization.id),
-          ...(companies.data.value ?? []).map((company) => company.id),
-        ],
-      },
-)
-const all = computed(() => requests.data.value ?? [])
-const groups = computed(() => [
-  ...(organizations.data.value ?? []).map((organization) => ({
-    kind: 'ORGANIZATION' as const,
-    ...organization,
-  })),
-  ...(companies.data.value ?? [])
-    .filter((company) => all.value.some((request) => request.sharedWith?.id === company.id))
-    .map((company) => ({ kind: 'COMPANY' as const, ...company })),
-])
 const hasOrganizations = computed(() => (organizations.data.value?.length ?? 0) > 0)
 
 function queryValue<T extends string>(name: string, allowed: readonly T[], fallback: T): T {
@@ -71,10 +47,34 @@ const view = computed<RequestView>(() =>
   hasOrganizations.value ? queryValue('view', requestViews, 'mine') : 'mine',
 )
 const progress = computed<ProgressFilter>(() => queryValue('progress', progressFilters, 'all'))
-const organizationId = computed(() => {
+const chosenGroup = computed(() => {
   const value = route.query.org
-  return groups.value.find((group) => group.id === value)?.id ?? null
+  const known = [...(organizations.data.value ?? []), ...(companies.data.value ?? [])]
+  return known.find((group) => group.id === value)?.id ?? null
 })
+
+const requests = useMyRequests(() =>
+  myRequestsFilter({
+    view: view.value,
+    organizationId: chosenGroup.value,
+    progress: progress.value,
+    text: settledText.value,
+  }),
+)
+const noCounts = { mine: 0, organization: 0, all: 0, open: 0, done: 0, groups: [] }
+const counts = computed(() => requests.data.value?.counts ?? noCounts)
+const groups = computed(() => [
+  ...(organizations.data.value ?? []).map((organization) => ({
+    kind: 'ORGANIZATION' as const,
+    ...organization,
+  })),
+  ...(companies.data.value ?? [])
+    .filter((company) => countOf(counts.value, company.id) > 0)
+    .map((company) => ({ kind: 'COMPANY' as const, ...company })),
+])
+const organizationId = computed(
+  () => groups.value.find((group) => group.id === chosenGroup.value)?.id ?? null,
+)
 
 function choose(change: { view?: RequestView; progress?: ProgressFilter; org?: string | null }) {
   const next = {
@@ -97,38 +97,19 @@ function clearFilters() {
 }
 
 function countView(option: RequestView) {
-  const current = viewer.value
-  return current === undefined
-    ? 0
-    : countIn(all.value, (request) => inView(request, option, current))
+  return option === 'mine' ? counts.value.mine : counts.value.organization
 }
 
-const narrowed = computed(() => {
-  const current = viewer.value
-  if (current === undefined) return []
-  return filterRequests(
-    all.value,
-    { view: view.value, organizationId: organizationId.value, progress: 'all', text: text.value },
-    current,
-  )
-})
-
 function countProgress(option: ProgressFilter) {
-  return countIn(narrowed.value, (request) => inProgress(request, option))
+  return counts.value[option]
 }
 
 function countOrganization(id: string | null) {
-  const current = viewer.value
-  if (current === undefined) return 0
-  return countIn(
-    all.value,
-    (request) => inView(request, 'organization', current) && inOrganization(request, id),
-  )
+  return id === null ? counts.value.organization : countOf(counts.value, id)
 }
 
-const shown = computed(() =>
-  narrowed.value.filter((request) => inProgress(request, progress.value)),
-)
+const shown = computed(() => requests.data.value?.requests ?? [])
+const limited = computed(() => shown.value.length < countProgress(progress.value))
 const viewIsEmpty = computed(() => countView(view.value) === 0)
 
 function moveTab(event: KeyboardEvent) {
@@ -214,6 +195,7 @@ const countClass = 'rounded-full bg-sunken-strong/70 px-1.5 text-xs tabular-nums
               <input
                 v-model="text"
                 type="search"
+                maxlength="200"
                 :placeholder="t('portal.searchRequestsPlaceholder')"
                 :class="[inlineInputClass, 'w-full pl-9']"
               />
@@ -275,9 +257,14 @@ const countClass = 'rounded-full bg-sunken-strong/70 px-1.5 text-xs tabular-nums
               {{ t('portal.clearFilters') }}
             </button>
           </EmptyState>
-          <div v-else-if="user" :class="[cardClass, 'mt-4 overflow-hidden']">
-            <RequestList :requests="shown" :viewer-id="user.id" />
-          </div>
+          <template v-else-if="user">
+            <div :class="[cardClass, 'mt-4 overflow-hidden']">
+              <RequestList :requests="shown" :viewer-id="user.id" />
+            </div>
+            <p v-if="limited" class="mt-3 text-xs text-muted">
+              {{ t('portal.limited', { count: shown.length }) }}
+            </p>
+          </template>
         </template>
       </div>
     </QueryState>

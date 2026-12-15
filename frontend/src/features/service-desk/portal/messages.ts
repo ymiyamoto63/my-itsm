@@ -48,6 +48,7 @@ export const portalMessages = {
     searchRequests: '依頼を探す',
     searchRequestsPlaceholder: 'キー・件名・送った人で探す',
     noMatch: '条件に合う依頼はありません。',
+    limited: '新しい {count} 件を表示しています。言葉や対応状況で絞り込んでください。',
     clearFilters: '条件を解除',
     you: 'あなた',
     sharedBadge: '{name} に共有',

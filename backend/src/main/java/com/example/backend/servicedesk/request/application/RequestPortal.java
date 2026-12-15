@@ -21,6 +21,8 @@ import com.example.backend.servicedesk.request.domain.Activity;
 import com.example.backend.servicedesk.request.domain.Actor;
 import com.example.backend.servicedesk.request.domain.Attachment;
 import com.example.backend.servicedesk.request.domain.AttachmentId;
+import com.example.backend.servicedesk.request.domain.CustomerRequestFilter;
+import com.example.backend.servicedesk.request.domain.CustomerRequestPage;
 import com.example.backend.servicedesk.request.domain.RequestContent;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.request.domain.RequestSubmitted;
@@ -145,6 +147,11 @@ public class RequestPortal {
     @Transactional(readOnly = true)
     public List<ServiceRequest> listMine(User customer) {
         return requests.findVisibleToCustomer(customer.id());
+    }
+
+    @Transactional(readOnly = true)
+    public CustomerRequestPage findMine(User customer, CustomerRequestFilter filter) {
+        return requests.findForCustomer(customer.id(), filter);
     }
 
     @Transactional(readOnly = true)

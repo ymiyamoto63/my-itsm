@@ -91,6 +91,9 @@ class CustomerReachableUseCasesTest {
             Map.entry("RequestMoves.currentKeyOf", "移した先の依頼が RequestPortal で見えるときだけ"),
             Map.entry("RequestPortal.activity", "get で見える依頼の、お客様に見せる活動だけ"),
             Map.entry("RequestPortal.assetsOf", "get で見える依頼の資産のうち、CustomerAssets.mine に入るものだけ"),
+            Map.entry(
+                    "RequestPortal.findMine",
+                    "findForCustomer が findVisibleToCustomer と同じ見える範囲 (SEEN_BY_CUSTOMER) から選ぶ"),
             Map.entry("RequestPortal.get", "ServiceRequest.isVisibleTo (報告者・参加者・組織の共有・承認者・スタッフ)"),
             Map.entry("RequestPortal.listMine", "findVisibleToCustomer が get と同じ範囲に絞る"),
             Map.entry("RequestPortal.reopen", "get で見える依頼のうち、mayTake で許した人だけ"),

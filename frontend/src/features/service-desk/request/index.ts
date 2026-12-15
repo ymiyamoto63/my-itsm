@@ -35,6 +35,8 @@ export {
   useStaff,
   useSubmitRequest,
   type ChangeRisk,
+  type MyRequests,
+  type MyRequestsFilter,
   type Priority,
   type StatusCategory,
   type ServiceRequest,

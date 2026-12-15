@@ -1,4 +1,10 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/vue-query'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { fieldKinds, customerScopeKinds, workCategories } from '@/features/platform/it-service'
@@ -174,10 +180,47 @@ export interface RequestInput {
   assetIds: string[]
 }
 
-const myRequestsQuery = queryOptions({
-  queryKey: ['requests', 'mine'],
-  queryFn: () => getJson('/api/requests/mine', z.array(requestSchema)),
+export interface MyRequestsFilter {
+  view: 'MINE' | 'ORGANIZATION'
+  group: string | null
+  progress: 'ALL' | 'OPEN' | 'DONE'
+  text: string
+  limit?: number
+}
+
+const countSchema = z.number().int().nonnegative()
+
+const myRequestsSchema = z.object({
+  requests: z.array(requestSchema),
+  counts: z.object({
+    mine: countSchema,
+    organization: countSchema,
+    all: countSchema,
+    open: countSchema,
+    done: countSchema,
+    groups: z.array(z.object({ id: z.uuid(), requests: countSchema })),
+  }),
 })
+export type MyRequests = z.infer<typeof myRequestsSchema>
+
+const myRequestsKey = ['requests', 'mine'] as const
+
+function myRequestsQuery(filter: MyRequestsFilter) {
+  return queryOptions({
+    queryKey: [...myRequestsKey, filter],
+    queryFn: () =>
+      getJson('/api/my-requests', myRequestsSchema, {
+        query: {
+          view: filter.view,
+          group: filter.group ?? undefined,
+          progress: filter.progress,
+          text: filter.text,
+          limit: filter.limit,
+        },
+      }),
+    placeholderData: keepPreviousData,
+  })
+}
 
 const approvalsQuery = queryOptions({
   queryKey: ['requests', 'approvals'],
@@ -219,8 +262,8 @@ const staffQuery = queryOptions({
   staleTime: 5 * 60 * 1000,
 })
 
-export function useMyRequests() {
-  return useQuery(myRequestsQuery)
+export function useMyRequests(filter: MaybeRefOrGetter<MyRequestsFilter>) {
+  return useQuery(() => myRequestsQuery(toValue(filter)))
 }
 
 export function useApprovals(enabled: MaybeRefOrGetter<boolean> = true) {
@@ -380,7 +423,7 @@ export function useSubmitRequest(itServiceKey: MaybeRefOrGetter<string>) {
     onSuccess: (request) => {
       queryClient.setQueryData(requestQuery(request.key).queryKey, request)
       return Promise.all([
-        queryClient.invalidateQueries({ queryKey: myRequestsQuery.queryKey }),
+        queryClient.invalidateQueries({ queryKey: myRequestsKey }),
         queryClient.invalidateQueries({ queryKey: ['queue'] }),
       ])
     },
@@ -396,7 +439,7 @@ export function useShareRequest(key: MaybeRefOrGetter<string>) {
       }),
     onSuccess: (request) => {
       queryClient.setQueryData(requestQuery(request.key).queryKey, request)
-      return queryClient.invalidateQueries({ queryKey: myRequestsQuery.queryKey })
+      return queryClient.invalidateQueries({ queryKey: myRequestsKey })
     },
   })
 }
@@ -459,7 +502,7 @@ function useRefreshAfterChange(key: MaybeRefOrGetter<string>) {
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: requestQuery(toValue(key)).queryKey }),
-      queryClient.invalidateQueries({ queryKey: myRequestsQuery.queryKey }),
+      queryClient.invalidateQueries({ queryKey: myRequestsKey }),
       queryClient.invalidateQueries({ queryKey: ['queue'] }),
     ])
 }
@@ -576,7 +619,7 @@ export function useMoveRequest(
     onSuccess: async (moved) => {
       await openMoved(moved.key)
       return Promise.all([
-        queryClient.invalidateQueries({ queryKey: myRequestsQuery.queryKey }),
+        queryClient.invalidateQueries({ queryKey: myRequestsKey }),
         queryClient.invalidateQueries({ queryKey: ['queue'] }),
       ])
     },
