@@ -23,9 +23,9 @@ description: 依頼の承認 (決裁、承認者の追加・削除、代理) や
 | `PendingApproval.slotFor` (request/domain) | `slotFor` |
 | `PendingApproval.outcome` と `needed` | `decide` の `NEEDED`、`ROSTER.needed` |
 | `AbsenceDelegation.delegate` / `clear` (delegation/application) | 「delegates to」「clears the delegation」 |
-| `JdbcRequestApprovals.lock` (`SELECT … FOR UPDATE`) | `explore({ locked: true })` と、ロックの中で 1 手ずつ進む `rosterMoves` |
+| `RequestLocks.lock` (依頼の行の `SELECT … FOR UPDATE`) | `explore({ locked: true })` と、ロックの中で 1 手ずつ進む `rosterMoves` |
 
-モデルが 1 手として扱うものは、コードでも 1 回のロックの中で進む。決裁と承認者の追加・削除は最初に `approvals.lock(...)` を呼び、`slotFor` は決裁済みの人を最初に外す。この前提は `codeProblems` (`COVERED` の表) がコードを読んで確かめる。
+モデルが 1 手として扱うものは、コードでも 1 回のロックの中で進む。決裁と承認者の追加・削除は最初に依頼の行をロックし (`RequestLocks.lock`、`RequestChanges.editable`)、`slotFor` は決裁済みの人を最初に外す。この前提は `codeProblems` (`COVERED` の表) がコードを読んで確かめる。
 
 - 同期のコミット: `8348758017e5c8a0db3c81e3d94e229f20c94712`
 
@@ -79,5 +79,5 @@ Java 11 以上が要る (Alloy 6.2.0 の jar は初回に Maven Central から�
 ## 範囲と前提
 
 - 範囲: `explore` は承認者 3 人・スタッフ 2 人・必要な承認 2 件。`exploreRoster` は承認者 2 人・ほかの人 2 人・必要な承認 2 件・承認者は 3 人まで。これより大きい場合は確かめていない。
-- 前提: PostgreSQL の `FOR UPDATE` が同じ依頼の承認の行への操作を 1 つずつにする。承認の段が複数あるとき (`ApprovalSteps`) の段の移り、権限 (`ItServiceReach.mayApprove`)、通知は対象外。
+- 前提: PostgreSQL の `FOR UPDATE` が同じ依頼の行への操作を 1 つずつにする。承認の段が複数あるとき (`ApprovalSteps`) の段の移り、権限 (`ItServiceReach.mayApprove`)、通知は対象外。
 - `COVERED` は各メソッドの最初の文だけを見る。ロックの後に別の依頼を読むような誤りは見ない。

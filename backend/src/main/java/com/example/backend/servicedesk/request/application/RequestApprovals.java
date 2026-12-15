@@ -11,8 +11,6 @@ public interface RequestApprovals {
 
     void open(RequestId request, StatusId status, ApprovalStep step);
 
-    void lock(RequestId request);
-
     Set<UserId> approversWhoMayDecide(RequestId request);
 
     void approve(RequestId request, UserId approver, UserId decidedBy, Instant at);

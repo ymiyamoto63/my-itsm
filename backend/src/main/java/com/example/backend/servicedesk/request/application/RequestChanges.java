@@ -40,6 +40,7 @@ public class RequestChanges {
     }
 
     private final ServiceRequests requests;
+    private final RequestLocks locks;
     private final RequestHistory history;
     private final StatusChanges statusChanges;
     private final Users users;
@@ -49,6 +50,7 @@ public class RequestChanges {
 
     RequestChanges(
             ServiceRequests requests,
+            RequestLocks locks,
             RequestHistory history,
             StatusChanges statusChanges,
             Users users,
@@ -56,6 +58,7 @@ public class RequestChanges {
             ItServiceHandlers itServiceAgents,
             List<UnfinishedWork> unfinished) {
         this.requests = requests;
+        this.locks = locks;
         this.history = history;
         this.statusChanges = statusChanges;
         this.users = users;
@@ -68,8 +71,12 @@ public class RequestChanges {
         return requests.findByKey(key).orElseThrow(() -> new NotFoundException("no request " + key.value()));
     }
 
+    public ServiceRequest locked(RequestKey key) {
+        return locks.lock(key);
+    }
+
     public ServiceRequest editable(RequestKey key) {
-        ServiceRequest request = get(key);
+        ServiceRequest request = locked(key);
         requireEditable(request);
         return request;
     }
@@ -87,7 +94,7 @@ public class RequestChanges {
     }
 
     public void lock(ServiceRequest first, ServiceRequest second) {
-        requests.lock(Set.of(first.id(), second.id()));
+        locks.lock(Set.of(first.id(), second.id()));
     }
 
     public void moveTo(RequestKey key, Actor actor, StatusId to) {

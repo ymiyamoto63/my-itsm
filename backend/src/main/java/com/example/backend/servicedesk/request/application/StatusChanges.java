@@ -16,27 +16,32 @@ import org.springframework.stereotype.Component;
 public class StatusChanges {
 
     private final ServiceRequests requests;
+    private final RequestLocks locks;
     private final RequestHistory history;
     private final ApprovalSteps approvalSteps;
     private final ItServiceWorkflows workflows;
 
     StatusChanges(
             ServiceRequests requests,
+            RequestLocks locks,
             RequestHistory history,
             ApprovalSteps approvalSteps,
             ItServiceWorkflows workflows) {
         this.requests = requests;
+        this.locks = locks;
         this.history = history;
         this.approvalSteps = approvalSteps;
         this.workflows = workflows;
     }
 
     public void arrived(ServiceRequest request, Actor actor) {
+        locks.lock(Set.of(request.id()));
         passThrough(
                 request, actor, approvalSteps.entered(request, request.status().id()));
     }
 
     public void move(ServiceRequest request, Actor actor, WorkflowStatus to) {
+        locks.requireHeld(request.id());
         passThrough(request, actor, moveOnce(request, actor, to));
     }
 

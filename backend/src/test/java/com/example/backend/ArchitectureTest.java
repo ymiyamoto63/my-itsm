@@ -12,6 +12,8 @@ import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.sli
 
 import com.example.backend.integration.notification.application.Outbox;
 import com.example.backend.platform.department.domain.BusinessCalendar;
+import com.example.backend.servicedesk.request.application.RequestLocks;
+import com.example.backend.servicedesk.request.application.ServiceRequests;
 import com.example.backend.shared.application.ClockConfiguration;
 import com.google.errorprone.annotations.CheckReturnValue;
 import com.tngtech.archunit.base.DescribedPredicate;
@@ -36,6 +38,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Component;
@@ -194,6 +197,15 @@ class ArchitectureTest {
             .haveFullyQualifiedName(PreAuthorize.class.getName())
             .because(
                     "use @AdminOnly, @StaffOnly, @SignedIn, @MailGatewayOnly or @Anyone so each access rule is written in one place");
+
+    @ArchTest
+    static final ArchRule requestsAreLockedThroughRequestLocks = noClasses()
+            .that()
+            .doNotHaveFullyQualifiedName(RequestLocks.class.getName())
+            .should()
+            .callMethod(ServiceRequests.class, "lock", Set.class)
+            .because("RequestLocks remembers which requests the transaction locked, so that a status change can refuse"
+                    + " to run on a request that nobody locked (docs/architecture.md, the concurrency of requests)");
 
     @ArchTest
     static final ArchRule controllersLiveInWeb = classes()

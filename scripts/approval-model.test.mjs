@@ -30,6 +30,6 @@ test('the approval code still makes the steps the model treats as atomic', requi
 })
 
 test('the code check fails when a step stops locking first', () => {
-  const unlocked = (file) => readFileSync(file, 'utf8').replace('approvals.lock(changes.editable(key).id());\n        ServiceRequest request = changes.get(key);\n        PendingApproval approval = pending(request);\n        if (approval.approvers().stream().noneMatch', 'ServiceRequest request = changes.get(key);\n        PendingApproval approval = pending(request);\n        if (approval.approvers().stream().noneMatch')
+  const unlocked = (file) => readFileSync(file, 'utf8').replace('ServiceRequest request = changes.editable(key);\n        PendingApproval approval = pending(request);\n        if (approval.approvers().stream().noneMatch', 'ServiceRequest request = changes.get(key);\n        PendingApproval approval = pending(request);\n        if (approval.approvers().stream().noneMatch')
   assert.equal(codeProblems(unlocked).length, 1)
 })

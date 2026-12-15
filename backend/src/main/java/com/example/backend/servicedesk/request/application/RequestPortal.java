@@ -47,6 +47,7 @@ public class RequestPortal {
     private final ServiceRequests requests;
     private final RequestActivities activities;
     private final ReporterReplies replies;
+    private final RequestLocks locks;
     private final StatusChanges statusChanges;
     private final ApplicationEventPublisher events;
     private final Organizations organizations;
@@ -63,6 +64,7 @@ public class RequestPortal {
             ServiceRequests requests,
             RequestActivities activities,
             ReporterReplies replies,
+            RequestLocks locks,
             StatusChanges statusChanges,
             ApplicationEventPublisher events,
             Organizations organizations,
@@ -77,6 +79,7 @@ public class RequestPortal {
         this.requests = requests;
         this.activities = activities;
         this.replies = replies;
+        this.locks = locks;
         this.statusChanges = statusChanges;
         this.events = events;
         this.organizations = organizations;
@@ -201,7 +204,7 @@ public class RequestPortal {
     }
 
     private ServiceRequest ownRequest(User reporter, RequestKey key, ReporterAction action) {
-        ServiceRequest request = get(reporter, key);
+        ServiceRequest request = locks.lock(get(reporter, key).key());
         if (!request.mayTake(reporter, action)) {
             throw new ForbiddenException("only the reporter can do this on " + key.value());
         }

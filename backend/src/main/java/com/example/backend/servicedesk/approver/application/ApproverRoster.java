@@ -53,8 +53,7 @@ public class ApproverRoster {
 
     @Transactional
     public PendingApproval add(RequestKey key, EmailAddress email) {
-        approvals.lock(changes.editable(key).id());
-        ServiceRequest request = changes.get(key);
+        ServiceRequest request = changes.editable(key);
         PendingApproval approval = pending(request);
         UserAccount account = users.findAccountByEmail(email)
                 .filter(found -> !found.deactivated())
@@ -83,8 +82,7 @@ public class ApproverRoster {
 
     @Transactional
     public PendingApproval remove(RequestKey key, UserId removed) {
-        approvals.lock(changes.editable(key).id());
-        ServiceRequest request = changes.get(key);
+        ServiceRequest request = changes.editable(key);
         PendingApproval approval = pending(request);
         if (approval.approvers().stream().noneMatch(approver -> approver.id().equals(removed))) {
             throw new NotFoundException("no approver " + removed.value() + " in " + key.value());

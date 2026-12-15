@@ -17,23 +17,27 @@ import org.springframework.stereotype.Component;
 public class ReporterReplies {
 
     private final ServiceRequests requests;
+    private final RequestLocks locks;
     private final RequestHistory history;
     private final StatusChanges statusChanges;
     private final ItServiceWorkflows workflows;
 
     ReporterReplies(
             ServiceRequests requests,
+            RequestLocks locks,
             RequestHistory history,
             StatusChanges statusChanges,
             ItServiceWorkflows workflows) {
         this.requests = requests;
+        this.locks = locks;
         this.history = history;
         this.statusChanges = statusChanges;
         this.workflows = workflows;
     }
 
     @CanIgnoreReturnValue
-    public Activity reply(ServiceRequest request, User customer, String body, List<Attachment> attachments) {
+    public Activity reply(ServiceRequest seen, User customer, String body, List<Attachment> attachments) {
+        ServiceRequest request = locks.lock(seen.key());
         Actor actor = Actor.of(customer);
         Activity reply = history.record(request, actor, new ActivityChange.Commented(body, false, attachments));
         if (request.status().category() == StatusCategory.WAITING_FOR_CUSTOMER) {
