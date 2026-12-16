@@ -13,7 +13,10 @@ test('an agent marks the services a request affects and sees it from the service
   await page.getByLabel('サービスを絞り込む').fill(stamp)
   await expect(page.getByRole('heading', { name: service })).toBeVisible()
   await expect(
-    page.getByRole('listitem').filter({ hasText: service }).getByText('責任者: ネットワーク 責任者'),
+    page
+      .getByRole('listitem')
+      .filter({ hasText: service })
+      .getByText('責任者: ネットワーク 責任者'),
   ).toBeVisible()
   await signOut(page)
 

@@ -16,7 +16,9 @@ test('a request goes through once enough approvers approve it', async ({ page, s
 
   await page.getByRole('link', { name: 'ワークフロー' }).click()
   await page.getByRole('checkbox', { name: '「サポート待ち」で承認を求める' }).check()
-  await page.getByLabel('承認者のメールアドレス').fill('system.regular@example.com\nadmin@example.com')
+  await page
+    .getByLabel('承認者のメールアドレス')
+    .fill('system.regular@example.com\nadmin@example.com')
   await page.getByLabel('必要な承認の数').fill('2')
   await page.getByLabel('承認されたら').selectOption({ label: '対応中' })
   await page.getByLabel('却下されたら').selectOption({ label: '解決済み' })
