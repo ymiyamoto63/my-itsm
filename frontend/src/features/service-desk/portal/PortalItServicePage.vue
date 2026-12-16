@@ -9,7 +9,8 @@ import { PortalBanner, useItService, useRequestTypes } from '@/features/platform
 import { cardClass } from '@/shared/ui/classes'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
-import { activeGroup, groupRequestTypes } from './request-type-groups'
+import { useCurrentUser } from '@/features/platform/auth'
+import { activeGroup, groupRequestTypes, raisableBy } from './request-type-groups'
 import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ itServiceKey: string }>()
@@ -17,7 +18,10 @@ const props = defineProps<{ itServiceKey: string }>()
 const { t } = useI18n()
 const itService = useItService(() => props.itServiceKey)
 const requestTypes = useRequestTypes(() => props.itServiceKey)
-const groups = computed(() => groupRequestTypes(requestTypes.data.value ?? []))
+const user = useCurrentUser()
+const groups = computed(() =>
+  groupRequestTypes(raisableBy(user.data.value?.role, requestTypes.data.value ?? [])),
+)
 const grouped = computed(() => groups.value.some((group) => group.name !== ''))
 const chosen = ref<string | null>(null)
 const active = computed(() => activeGroup(groups.value, chosen.value))

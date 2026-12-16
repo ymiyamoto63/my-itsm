@@ -111,7 +111,6 @@ class AgentLeakTest extends ApiTest {
             Map.entry(
                     "POST /api/legal-holds", "a hold names a company or a request, and the body generator names both"),
             Map.entry("POST /api/queue/bulk", "the change is one of several shapes the body generator does not pick"),
-            Map.entry("POST /api/requests/{key}/announcements", "only incidents and changes announce"),
             Map.entry("POST /api/requests/{key}/move", "a request cannot move to the service it is already in"),
             Map.entry("POST /api/services", "the body generator fills the new service's key with a request key"),
             Map.entry("POST /api/services/{itServiceKey}/requests", "staff raising a request own no assets to link"),
@@ -140,8 +139,8 @@ class AgentLeakTest extends ApiTest {
             RequestPostProcessor admin, RequestPostProcessor theirAgent, RequestPostProcessor customer) {
         created(post("/api/services", Map.of("key", SERVICE, "name", "A のサービス", "description", ""), admin));
         created(post("/api/services", Map.of("key", OTHER_SERVICE, "name", "B のサービス", "description", ""), admin));
-        typeId = type(SERVICE, "相談", admin);
-        owned.put("type", type(OTHER_SERVICE, "相談", admin));
+        typeId = type(SERVICE, "相談", "SERVICE_REQUEST", admin);
+        owned.put("type", type(OTHER_SERVICE, "設定の変更", "CHANGE", admin));
         String organization = read(created(post("/api/organizations", Map.of("name", MARK + "商事"), admin)), "$.id");
         created(post("/api/organizations/" + organization + "/members", Map.of("email", CUSTOMER), admin));
         ids.put("organization", organization);
@@ -343,11 +342,11 @@ class AgentLeakTest extends ApiTest {
         };
     }
 
-    private String type(String service, String name, RequestPostProcessor admin) {
+    private String type(String service, String name, String category, RequestPostProcessor admin) {
         return read(
                 created(post(
                         "/api/services/" + service + "/request-types",
-                        Map.of("name", name, "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
+                        Map.of("name", name, "description", "", "workCategory", category, "fields", List.of()),
                         admin)),
                 "$.id");
     }

@@ -119,13 +119,18 @@ public class MailIntake {
             }
             return commented;
         }
-        if (!reach.admitsMailFrom(
-                sender, route.get().itService(), route.get().requestType().id())) {
+        if (raisesAnInquiryAsStaff(sender, route.get())
+                || !reach.admitsMailFrom(
+                        sender, route.get().itService(), route.get().requestType().id())) {
             return MailOutcome.ignored(MailOutcome.Kind.NOT_ADMITTED);
         }
         ServiceRequest opened = open(route.get(), sender, mail);
         shareWithCopiedCustomers(opened, sender, mail);
         return new MailOutcome(MailOutcome.Kind.CREATED, opened.key());
+    }
+
+    private static boolean raisesAnInquiryAsStaff(User sender, MailRoute route) {
+        return sender.role().isStaff() && !route.requestType().acceptsReporter(sender);
     }
 
     private Optional<ServiceRequest> referenced(InboundMail mail, MailRoute route) {

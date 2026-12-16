@@ -1,3 +1,4 @@
+import { isStaff, type Role } from '@/features/platform/auth'
 import type { RequestType } from '@/features/platform/it-service'
 
 export interface RequestTypeGroup {
@@ -20,4 +21,9 @@ export function groupRequestTypes(types: RequestType[]): RequestTypeGroup[] {
 
 export function activeGroup(groups: RequestTypeGroup[], chosen: string | null): string | null {
   return groups.some((group) => group.name === chosen) ? chosen : null
+}
+
+export function raisableBy(role: Role | undefined, types: RequestType[]): RequestType[] {
+  if (role === undefined || !isStaff(role)) return types
+  return types.filter((type) => type.workCategory === 'PROBLEM' || type.workCategory === 'CHANGE')
 }

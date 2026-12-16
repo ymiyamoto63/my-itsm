@@ -47,7 +47,8 @@ test('an admin sets the portal look and a field shown for one option', async ({ 
 
   await page.getByRole('link', { name: 'リクエストタイプ' }).click()
   await page.getByRole('button', { name: /リクエストタイプを追加/ }).click()
-  await page.getByLabel('リクエストタイプ名').fill('PC の相談')
+  await page.getByLabel('リクエストタイプ名').fill('PC の設定の変更')
+  await page.getByLabel('作業の種類').selectOption('変更')
   await page.getByRole('button', { name: '項目を追加' }).click()
   const rows = page.locator('[data-test="field-row"]')
   await rows.nth(0).locator('[data-test="field-label"]').fill('OS')
@@ -57,14 +58,14 @@ test('an admin sets the portal look and a field shown for one option', async ({ 
   await rows.nth(1).locator('[data-test="field-label"]').fill('macOS のバージョン')
   await rows.nth(1).getByLabel('表示する条件').selectOption({ label: '「OS」が「Mac」のとき' })
   await page.getByRole('button', { name: '保存' }).click()
-  await expect(page.getByRole('button', { name: /PC の相談/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /PC の設定の変更/ })).toBeVisible()
 
   await page.goto(`portal/${key}`)
   await expect(page.locator('[data-test="portal-banner"]')).toHaveAttribute('data-color', 'GREEN')
   await expect(
     page.locator('[data-test="portal-banner"] [data-test="service-mark"]'),
   ).toHaveAttribute('data-icon', 'CLOUD')
-  await page.getByRole('link', { name: /PC の相談/ }).click()
+  await page.getByRole('link', { name: /PC の設定の変更/ }).click()
   await expect(page.getByLabel('macOS のバージョン')).toHaveCount(0)
   await page.getByLabel('OS').selectOption('Mac')
   await expect(page.getByLabel('macOS のバージョン')).toBeVisible()

@@ -188,6 +188,28 @@ class ClaudeAgentTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R72-1-4", value = "AI アシスタントは、管理者とエージェントには問題と変更のフォームだけを見せ、インシデントとサービス要求の依頼の案を作らない")
+    void showsStaffOnlyTheFormsTheyRaise() {
+        String changeType = read(
+                post(
+                        "/api/services/" + itServiceKey + "/request-types",
+                        Map.of("name", "設定の変更", "description", "", "workCategory", "CHANGE", "fields", List.of()),
+                        admin),
+                "$.id");
+        AssistantTools.Toolbox staff = tools.forAsker(signIn(email("agent")).user());
+
+        assertThat(staff.listRequestForms(itServiceKey))
+                .contains("- フォーム " + changeType + " 設定の変更")
+                .doesNotContain(typeId);
+        assertThat(staff.proposeRequest(itServiceKey, typeId, "自分の相談", null, null))
+                .contains("問題と変更の依頼だけ");
+        assertThat(staff.proposals()).isEmpty();
+        assertThat(staff.proposeRequest(itServiceKey, changeType, "設定を変える", null, null))
+                .contains("利用者が確かめて送るまで");
+        assertThat(staff.proposals()).hasSize(1);
+    }
+
+    @Test
     @Requirement(id = "R69-0-223", value = "AI アシスタントは依頼や返信の案を見せるだけで、利用者が確かめて送るまで依頼も返信も作らない")
     void proposesARequestWithoutCreatingIt() {
         String fieldsType = typeWithRequiredField();

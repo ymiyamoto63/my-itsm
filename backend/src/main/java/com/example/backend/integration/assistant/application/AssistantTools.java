@@ -242,7 +242,9 @@ public class AssistantTools {
                             .append(' ')
                             .append(itService.details().name())
                             .append('\n');
-                    for (RequestType type : itServices.listRequestTypesFor(asker, itService.key())) {
+                    for (RequestType type : itServices.listRequestTypesFor(asker, itService.key()).stream()
+                            .filter(type -> type.acceptsReporter(asker))
+                            .toList()) {
                         text.append("- フォーム ")
                                 .append(type.id().value())
                                 .append(' ')
@@ -286,6 +288,9 @@ public class AssistantTools {
             return answering(() -> {
                 ItServiceKey key = new ItServiceKey(service.strip());
                 RequestType type = itServices.getRequestTypeFor(asker, key, new RequestTypeId(uuidOf(form)));
+                if (!type.acceptsReporter(asker)) {
+                    return "スタッフが自分で出せるのは問題と変更の依頼だけです。お客様の問い合わせは、お客様に代わって出してください。";
+                }
                 RequestContent content =
                         RequestContent.fill(type, summary, details == null ? "" : details, answersOf(fields));
                 proposals.add(new Proposal.NewRequest(

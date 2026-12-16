@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import type { RequestType } from '@/features/platform/it-service'
-import { activeGroup, groupRequestTypes } from '../request-type-groups'
+import type { RequestType, WorkCategory } from '@/features/platform/it-service'
+import { activeGroup, groupRequestTypes, raisableBy } from '../request-type-groups'
 
-function type(name: string, group: string): RequestType {
+function type(
+  name: string,
+  group: string,
+  workCategory: WorkCategory = 'SERVICE_REQUEST',
+): RequestType {
   return {
     id: crypto.randomUUID(),
     name,
     description: '',
     group,
-    workCategory: 'SERVICE_REQUEST',
+    workCategory,
     standardChange: false,
     fields: [],
   }
@@ -44,5 +48,24 @@ describe('activeGroup', () => {
     expect(activeGroup(groups, '')).toBe('')
     expect(activeGroup(groups, null)).toBeNull()
     expect(activeGroup(groups, '別のサービスのグループ')).toBeNull()
+  })
+})
+
+describe('raisableBy', () => {
+  const types = [
+    type('障害', '', 'INCIDENT'),
+    type('相談', '', 'SERVICE_REQUEST'),
+    type('原因の調査', '', 'PROBLEM'),
+    type('設定の変更', '', 'CHANGE'),
+  ]
+  const names = (raisable: RequestType[]) => raisable.map((raised) => raised.name)
+  const everyType = names(types)
+  const raisedByStaff = ['原因の調査', '設定の変更']
+
+  it('offers staff only problems and changes and customers every type they see', () => {
+    expect(names(raisableBy('AGENT', types))).toEqual(raisedByStaff)
+    expect(names(raisableBy('ADMIN', types))).toEqual(raisedByStaff)
+    expect(names(raisableBy('CUSTOMER', types))).toEqual(everyType)
+    expect(names(raisableBy(undefined, types))).toEqual(everyType)
   })
 })

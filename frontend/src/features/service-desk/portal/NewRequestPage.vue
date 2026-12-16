@@ -20,6 +20,8 @@ import RequestForm from './RequestForm.vue'
 import SharingChoice from './SharingChoice.vue'
 import { AssetChoice } from '@/features/configuration/asset'
 import { emptyValues, fieldsOf, missingOf, toAnswers } from './request-form'
+import { useCurrentUser } from '@/features/platform/auth'
+import { raisableBy } from './request-type-groups'
 import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ itServiceKey: string; requestTypeId: string }>()
@@ -54,9 +56,9 @@ function drop(event: DragEvent) {
   attachments.addDropped(event)
 }
 
-const requestType = computed(() =>
-  requestTypes.data.value?.find((type) => type.id === props.requestTypeId),
-)
+const user = useCurrentUser()
+const raisable = computed(() => raisableBy(user.data.value?.role, requestTypes.data.value ?? []))
+const requestType = computed(() => raisable.value.find((type) => type.id === props.requestTypeId))
 const fields = computed(() => (requestType.value ? fieldsOf(requestType.value) : []))
 const values = ref(emptyValues())
 const attempted = ref(false)
