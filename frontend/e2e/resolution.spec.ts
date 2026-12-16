@@ -17,7 +17,7 @@ test('a customer and an agent talk a request through to resolution', async ({
   const agentContext = await browser.newContext()
   const agent = await agentContext.newPage()
   await agent.goto(`queue/${key}`)
-  await agent.getByLabel('メールアドレス').fill('agent@example.com')
+  await agent.getByLabel('メールアドレス').fill('network.lead@example.com')
   await agent.getByLabel('パスワード').fill('password')
   await agent.getByRole('button', { name: 'ログイン' }).click()
   await agent.getByRole('textbox', { name: '返信' }).fill('エラーメッセージを教えてください')

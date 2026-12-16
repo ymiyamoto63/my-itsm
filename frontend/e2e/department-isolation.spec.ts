@@ -4,7 +4,7 @@ test('agents of different departments see and change only what their departments
   page,
   signIn,
 }) => {
-  await signIn('cloud', 'services')
+  await signIn('cloud.regular', 'services')
   await expect(page.getByRole('link', { name: 'クラウド基盤', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'ネットワーク', exact: true })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'セキュリティ', exact: true })).toHaveCount(0)
@@ -17,7 +17,7 @@ test('agents of different departments see and change only what their departments
   await expect(page.getByRole('button', { name: /を編集$/ })).toHaveCount(0)
   await signOut(page)
 
-  await signIn('security', 'services')
+  await signIn('security.lead', 'services')
   await expect(page.getByRole('link', { name: 'セキュリティ', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'クラウド基盤', exact: true })).toHaveCount(0)
   await page.getByRole('link', { name: 'セキュリティ', exact: true }).click()

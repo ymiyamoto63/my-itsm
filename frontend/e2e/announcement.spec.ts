@@ -116,7 +116,7 @@ test(
   ),
   async ({ page, signIn }) => {
     const title = `回線の工事 ${String(Date.now())}`
-    await signIn('agent', 'my-work')
+    await signIn('network.lead', 'my-work')
     await page.getByRole('link', { name: 'お知らせの管理' }).first().click()
     await page.getByRole('button', { name: 'お知らせを追加' }).click()
     const scope = page.getByLabel('出す場所')

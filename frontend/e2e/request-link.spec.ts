@@ -24,7 +24,7 @@ test('an agent closes a duplicate and the customer is pointed to the original', 
   const agentContext = await browser.newContext()
   const agent = await agentContext.newPage()
   await agent.goto(`queue/${duplicate}`)
-  await agent.getByLabel('メールアドレス').fill('agent@example.com')
+  await agent.getByLabel('メールアドレス').fill('network.lead@example.com')
   await agent.getByLabel('パスワード').fill('password')
   await agent.getByRole('button', { name: 'ログイン' }).click()
   const card = agent.getByRole('region', { name: '関連する依頼' })

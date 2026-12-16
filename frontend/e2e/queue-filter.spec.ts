@@ -24,7 +24,7 @@ test('an agent narrows the queue and keeps the conditions as a shared view', asy
   expect(mailed.ok()).toBe(true)
   const viewName = `ネットワークの最高優先度 ${String(Date.now())}`
 
-  await signIn('agent', 'queue?view=open')
+  await signIn('network.lead', 'queue?view=open')
   const row = page.getByRole('link', { name: summary })
   await expect(row).toBeVisible()
 
@@ -89,7 +89,7 @@ test('an agent finds a request by a word in its details and keeps the search as 
   })
   expect(mailed.ok()).toBe(true)
 
-  await signIn('agent', 'queue?view=open')
+  await signIn('network.lead', 'queue?view=open')
   const rows = page.getByRole('table').locator('tbody tr')
   await expect(page.getByRole('link', { name: summary })).toBeVisible()
 
@@ -139,7 +139,7 @@ test('an agent narrows the queue to new requests from one customer and sorts the
     expect(mailed.ok()).toBe(true)
   }
 
-  await signIn('agent', 'queue?view=open')
+  await signIn('network.lead', 'queue?view=open')
   const filters = page.getByRole('group', { name: '絞り込み' })
   await filters.getByRole('searchbox', { name: '報告者 (名前・メール・組織)' }).fill('二郎')
   await filters.getByRole('button', { name: /作成日/ }).click()
@@ -187,7 +187,7 @@ test('an agent sees which customer company a request came from and narrows the q
   })
   expect(mailed.ok()).toBe(true)
 
-  await signIn('agent', 'queue?view=open')
+  await signIn('network.lead', 'queue?view=open')
   const filters = page.getByRole('group', { name: '絞り込み' })
   await filters.getByRole('button', { name: /報告者の組織/ }).click()
   await page.getByRole('checkbox', { name: 'サンプル工業' }).check()
@@ -219,7 +219,7 @@ test('an agent narrows the queue by the plan that applied to the requests', asyn
   await expect(page).toHaveURL(/\/requests\/CLD-\d+$/)
   await signOut(page)
 
-  await signIn('agent', 'queue?view=open')
+  await signIn('cloud.regular', 'queue?view=open')
   const filters = page.getByRole('group', { name: '絞り込み' })
   const row = page.getByRole('link', { name: summary })
   await filters.getByRole('button', { name: /SLA のプラン/ }).click()

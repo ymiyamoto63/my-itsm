@@ -13,7 +13,7 @@ test('an agent marks the services a request affects and sees it from the service
   await page.getByLabel('サービスを絞り込む').fill(stamp)
   await expect(page.getByRole('heading', { name: service })).toBeVisible()
   await expect(
-    page.getByRole('listitem').filter({ hasText: service }).getByText('責任者: エージェント 花子'),
+    page.getByRole('listitem').filter({ hasText: service }).getByText('責任者: ネットワーク 責任者'),
   ).toBeVisible()
   await signOut(page)
 
@@ -26,12 +26,12 @@ test('an agent marks the services a request affects and sees it from the service
   const key = page.url().split('/').at(-1) ?? ''
   await signOut(page)
 
-  await signIn('agent', `queue/${key}`)
+  await signIn('network.lead', `queue/${key}`)
   const card = page.getByRole('region', { name: '影響するサービス' })
   await openSection(page, '影響するサービス')
   await card.getByLabel('サービスを付ける').selectOption({ label: service })
   await expect(card.getByText(service)).toBeVisible()
-  await expect(card.getByText('(責任者: エージェント 花子)')).toBeVisible()
+  await expect(card.getByText('(責任者: ネットワーク 責任者)')).toBeVisible()
 
   await page.goto('services')
   await page.getByLabel('サービスを絞り込む').fill(stamp)

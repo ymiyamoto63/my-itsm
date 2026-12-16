@@ -60,7 +60,7 @@ test(
   ),
   async ({ page, signIn }) => {
     const stamp = String(Date.now())
-    await signIn('agent')
+    await signIn('network.lead')
     const files = await openNetworkFiles(page)
     await files.getByRole('button', { name: 'ファイルを追加' }).click()
     const form = files.getByRole('form', { name: 'ファイルを配る' })
@@ -105,7 +105,7 @@ test(
   ),
   async ({ page, signIn }) => {
     const stamp = String(Date.now())
-    await signIn('agent')
+    await signIn('network.lead')
     const files = await openNetworkFiles(page)
     await addStaffFiles(files, [
       { name: `b-${stamp}.txt`, text: '1234567890' },
@@ -143,7 +143,7 @@ test(
   ),
   async ({ page, signIn }) => {
     const stamp = String(Date.now())
-    await signIn('agent')
+    await signIn('network.lead')
     const files = await openNetworkFiles(page)
     const title = 'VPN クライアントの設定例'
 
@@ -190,7 +190,7 @@ test(
   ),
   async ({ page, signIn }) => {
     const stamp = String(Date.now())
-    await signIn('agent')
+    await signIn('network.lead')
     const files = await openNetworkFiles(page)
     await files.getByRole('button', { name: 'ファイルを追加' }).click()
     const form = files.getByRole('form', { name: 'ファイルを配る' })

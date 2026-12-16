@@ -3,7 +3,7 @@ import { expect, openReplyTool, signOut, statusMessage, test } from './fixtures'
 
 test('customers read the articles agents publish', async ({ page, signIn }) => {
   const title = `Wi-Fi が遅いとき ${String(Date.now())}`
-  await signIn('agent')
+  await signIn('network.lead')
   await page.getByRole('link', { name: 'ナレッジ' }).click()
   await page.getByRole('link', { name: 'ネットワーク' }).click()
   await page.getByRole('button', { name: /記事を追加/ }).click()
@@ -21,7 +21,7 @@ test('customers read the articles agents publish', async ({ page, signIn }) => {
   await expect(page.getByRole('link', { name: new RegExp(title) })).toHaveCount(0)
   await signOut(page)
 
-  await signIn('agent', 'knowledge/NET')
+  await signIn('network.lead', 'knowledge/NET')
   await page.getByRole('button', { name: new RegExp(title) }).click()
   await page.getByRole('checkbox', { name: /ポータルに公開する/ }).check()
   await page.getByRole('button', { name: '保存' }).click()
@@ -51,7 +51,7 @@ test('customers search articles and agents paste one into a reply', async ({ pag
   const key = page.url().split('/').at(-1) ?? ''
   await signOut(page)
 
-  await signIn('agent', `queue/${key}`)
+  await signIn('network.lead', `queue/${key}`)
   await openReplyTool(page, '記事を挿入')
   const finder = page.getByRole('region', { name: '記事を探す' })
   await finder.getByRole('searchbox', { name: '記事を検索' }).fill('VPN')
@@ -87,7 +87,7 @@ test('a customer solves their problem from a suggested article without sending',
   await expect(statusMessage(page)).toHaveText('ご意見ありがとうございます。')
   await signOut(page)
 
-  await signIn('agent', 'knowledge/NET')
+  await signIn('network.lead', 'knowledge/NET')
   await expect(page.getByRole('button', { name: /VPN につながらないとき/ })).toContainText(
     /役に立った [1-9]/,
   )
@@ -117,7 +117,7 @@ test('articles show their thumbnail, or the default image without one', async ({
   signIn,
 }) => {
   const title = `プリンターの紙詰まり ${String(Date.now())}`
-  await signIn('agent', 'knowledge/NET')
+  await signIn('network.lead', 'knowledge/NET')
   await page.getByRole('button', { name: /記事を追加/ }).click()
   await page.getByLabel('タイトル').fill(title)
   await page.getByLabel('本文').fill('トレイを開けて紙を取り除いてください。')
@@ -152,7 +152,7 @@ test('articles show their thumbnail, or the default image without one', async ({
   await expect(page.getByRole('article').locator('img')).toHaveJSProperty('naturalWidth', 32)
   await signOut(page)
 
-  await signIn('agent', 'knowledge/NET')
+  await signIn('network.lead', 'knowledge/NET')
   await page.getByRole('button', { name: new RegExp(title) }).click()
   await page.getByRole('button', { name: '標準の画像に戻す' }).click()
   await expect(preview.locator('[data-default-thumbnail]')).toBeVisible()
@@ -165,7 +165,7 @@ test('articles show their thumbnail, or the default image without one', async ({
 
 test('an article for named customers reaches only those customers', async ({ page, signIn }) => {
   const title = `本社の無線の設定 ${String(Date.now())}`
-  await signIn('agent', 'knowledge/NET')
+  await signIn('network.lead', 'knowledge/NET')
   await page.getByRole('button', { name: /記事を追加/ }).click()
   await page.getByLabel('タイトル').fill(title)
   await page.getByLabel('本文').fill('本社では専用の SSID を使ってください。')

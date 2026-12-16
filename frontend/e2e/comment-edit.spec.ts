@@ -15,7 +15,7 @@ test('an agent corrects a reply, deletes a note and the customer sees the correc
   const key = portalUrl.split('/').at(-1) ?? ''
   await signOut(page)
 
-  await signIn('agent', `queue/${key}`)
+  await signIn('network.lead', `queue/${key}`)
   await page.getByRole('textbox', { name: '返信' }).fill('再起動をおためしください')
   await page.getByRole('button', { name: '返信する' }).click()
   const reply = page.getByRole('listitem').filter({ hasText: '再起動をおためしください' })

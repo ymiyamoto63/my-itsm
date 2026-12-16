@@ -23,7 +23,7 @@ test('an admin freezes changes and a change planned in the freeze is marked', as
   await expect(panel.getByText(freezeName)).toBeVisible()
   await signOut(page)
 
-  await signIn('agent', 'portal/NET')
+  await signIn('network.lead', 'portal/NET')
   await page.getByRole('link', { name: /構成の変更/ }).click()
   const summary = `凍結中の切り替え ${stamp}`
   await page.getByLabel('件名').fill(summary)

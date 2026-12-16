@@ -14,7 +14,7 @@ test('an agent moves a request to the right service and the old link follows it'
   expect(oldKey).toMatch(/^SYS-/)
   await signOut(page)
 
-  await signIn('agent', `queue/${oldKey}`)
+  await signIn('admin', `queue/${oldKey}`)
   const card = page.getByRole('region', { name: 'ほかのサービスへ移す' })
   await openSection(page, 'ほかのサービスへ移す')
   await card.getByRole('button', { name: '移す先を選ぶ' }).click()

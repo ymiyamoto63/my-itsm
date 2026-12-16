@@ -42,20 +42,20 @@ test('customers see a short menu', async ({ page, signIn }) => {
 })
 
 test('the account menu and the notices sit at the top right', async ({ page, signIn }) => {
-  await signIn('agent')
+  await signIn('network.lead')
 
   await page.getByRole('button', { name: /^お知らせ/ }).click()
   await expect(page.getByRole('dialog')).toContainText('お知らせ')
   await page.keyboard.press('Escape')
 
   await page.getByRole('button', { name: 'ユーザーメニュー' }).click()
-  await expect(page.getByRole('menu')).toContainText('agent@example.com')
+  await expect(page.getByRole('menu')).toContainText('network.lead@example.com')
   await expect(page.getByRole('menu')).toContainText('エージェント')
 })
 
 test('a phone opens the menu from the top bar', async ({ page, signIn }) => {
   await page.setViewportSize({ width: 390, height: 800 })
-  await signIn('agent')
+  await signIn('network.lead')
   await expect(page.getByRole('navigation', { name: 'メインメニュー' })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'メニューを開く' }).click()
@@ -150,7 +150,7 @@ test('staff jump to a page or a request from the move dialog and fold a menu gro
   page,
   signIn,
 }) => {
-  await signIn('agent')
+  await signIn('network.lead')
   const menu = page.getByRole('navigation', { name: 'メインメニュー' })
   await expect(menu.getByRole('link', { name: '依頼の状況' })).toHaveCount(0)
 

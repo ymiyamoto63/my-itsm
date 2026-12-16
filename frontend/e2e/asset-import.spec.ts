@@ -13,7 +13,7 @@ test('an agent imports assets from a CSV file after fixing the rows it rejects',
     buffer: Buffer.from(String.fromCodePoint(0xfeff) + [header, ...rows].join('\r\n') + '\r\n'),
   })
 
-  await signIn('agent', 'assets')
+  await signIn('network.lead', 'assets')
   await page.getByRole('button', { name: 'CSV から取り込む' }).click()
   const panel = page.getByRole('region', { name: 'CSV から資産を取り込む' })
   await panel

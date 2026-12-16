@@ -9,7 +9,7 @@ test('an agent reads the report of the requests of a service', async ({ page, si
   await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
   await signOut(page)
 
-  await signIn('agent', '')
+  await signIn('network.lead', '')
   await page.getByRole('link', { name: '依頼の統計', exact: true }).click()
   await page
     .getByRole('combobox', { name: /^サービス/ })

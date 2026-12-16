@@ -19,7 +19,7 @@ test('an admin sets up the on-call rotation and agents see who is on call', asyn
     await overrides.getByRole('button', { name: '交代を削除' }).first().click()
   }
   const members = editor.getByRole('list', { name: 'メンバー (この順番で回ります)' })
-  for (const name of ['エージェント 花子', '管理者 太郎']) {
+  for (const name of ['ネットワーク 責任者', 'ネットワーク 社員', '管理者 太郎']) {
     const remove = members.getByRole('button', { name: `${name} を外す` })
     if ((await remove.count()) > 0) await remove.click()
   }
@@ -34,21 +34,21 @@ test('an admin sets up the on-call rotation and agents see who is on call', asyn
   await expect(now).toContainText('管理者 太郎')
 
   await editor.getByRole('button', { name: '交代を加える' }).click()
-  await overrides.getByLabel('代わる人').selectOption({ label: 'エージェント 花子' })
+  await overrides.getByLabel('代わる人').selectOption({ label: 'ネットワーク 責任者' })
   await overrides.getByLabel('開始').fill('2020-01-01T00:00')
   await overrides.getByLabel('終了').fill('2099-01-01T00:00')
   await editor.getByRole('button', { name: '保存' }).click()
-  await expect(now).toContainText('エージェント 花子')
+  await expect(now).toContainText('ネットワーク 責任者')
   await expect(now).toContainText('交代')
 
   const agentContext = await browser.newContext()
   const agent = await agentContext.newPage()
   await agent.goto('on-call')
-  await agent.getByLabel('メールアドレス').fill('agent@example.com')
+  await agent.getByLabel('メールアドレス').fill('network.lead@example.com')
   await agent.getByLabel('パスワード').fill('password')
   await agent.getByRole('button', { name: 'ログイン' }).click()
   await agent.getByRole('combobox', { name: '主管部' }).selectOption({ label: 'ネットワーク部' })
-  await expect(agent.getByRole('region', { name: 'いまの当番' })).toContainText('エージェント 花子')
+  await expect(agent.getByRole('region', { name: 'いまの当番' })).toContainText('ネットワーク 責任者')
   await expect(agent.getByRole('form', { name: '当番表' })).toBeVisible()
   await agent.getByRole('combobox', { name: '主管部' }).selectOption({ label: 'クラウド部' })
   await expect(agent.getByRole('form', { name: '当番表' })).toHaveCount(0)

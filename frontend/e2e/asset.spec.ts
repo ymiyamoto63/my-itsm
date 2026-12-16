@@ -1,11 +1,11 @@
-import { expect, test, openSection } from './fixtures'
+import { expect, signOut, test, openSection } from './fixtures'
 
 test('an agent records an asset and ties it to a request about it', async ({ page, signIn }) => {
   const stamp = String(Date.now())
   const assetName = `PC-${stamp}`
   const summary = `画面が映らない ${stamp}`
 
-  await signIn('agent', 'portal/NET')
+  await signIn('network.lead', 'portal/NET')
   await page.getByRole('link', { name: /通信の障害/ }).click()
   await page.getByLabel('件名').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
@@ -47,7 +47,7 @@ test('an agent records what a server runs on and sees it from both sides', async
   signIn,
 }) => {
   const name = `APP-${String(Date.now())}`
-  await signIn('agent', 'assets')
+  await signIn('network.lead', 'assets')
   await page.getByRole('button', { name: '資産を追加' }).click()
   const editor = page.getByRole('form', { name: '新しい資産' })
   await editor.getByLabel('種類').selectOption({ label: 'サーバー' })
@@ -75,7 +75,12 @@ test('an agent records what a server runs on and sees it from both sides', async
 
 test('an agent records the servers a service rests on', async ({ page, signIn }) => {
   const name = `PORTAL-${String(Date.now())}`
-  await signIn('agent', 'assets')
+  await signIn('cloud.regular', 'services/CLD?section=assets')
+  const storage = page.getByRole('region', { name: '支える資産' })
+  await expect(storage.getByRole('link', { name: /STORAGE-01/ })).toBeVisible()
+  await signOut(page)
+
+  await signIn('network.lead', 'assets')
   await page.getByRole('button', { name: '資産を追加' }).click()
   const editor = page.getByRole('form', { name: '新しい資産' })
   await editor.getByLabel('種類').selectOption({ label: 'サーバー' })
@@ -85,10 +90,6 @@ test('an agent records the servers a service rests on', async ({ page, signIn })
   await expect(
     page.getByRole('region', { name: '支えるサービス' }).getByText(/支えるサービスはありません/),
   ).toBeVisible()
-
-  await page.goto('services/CLD?section=assets')
-  const mail = page.getByRole('region', { name: '支える資産' })
-  await expect(mail.getByRole('link', { name: /STORAGE-01/ })).toBeVisible()
 
   await page.goto('services/NET?section=assets')
   const portal = page.getByRole('region', { name: '支える資産' })
@@ -122,7 +123,7 @@ test('a failing server shows its impact and suggests the services a request affe
   })
   expect(mailed.ok()).toBe(true)
 
-  await signIn('agent', 'assets')
+  await signIn('network.lead', 'assets')
   await page.getByLabel('資産を検索').fill('VM-HOST-01')
   await page
     .getByRole('navigation', { name: '資産の一覧' })

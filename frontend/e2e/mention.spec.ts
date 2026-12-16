@@ -22,7 +22,7 @@ test('an agent mentions a colleague in an internal note by picking them while ty
   })
   expect(mailed.ok()).toBe(true)
 
-  await signIn('agent', 'queue?view=open')
+  await signIn('network.lead', 'queue?view=open')
   await page.getByRole('link', { name: summary }).click()
   await page.getByRole('radio', { name: '社内メモ' }).click()
   const note = page.getByRole('textbox', { name: '社内メモ' })

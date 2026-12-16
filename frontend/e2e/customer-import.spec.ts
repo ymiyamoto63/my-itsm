@@ -23,7 +23,7 @@ test('an admin imports customer companies, organizations and customers from a CS
   const panel = page.getByRole('region', { name: 'CSV から顧客企業・組織・お客様を取り込む' })
   await panel
     .getByLabel('CSV のファイル')
-    .setInputFiles(csv([...rows, `${company},${organization},agent@example.com,`]))
+    .setInputFiles(csv([...rows, `${company},${organization},network.lead@example.com,`]))
   const problems = panel.getByRole('table', { name: '取り込めない行' })
   await expect(problems.getByRole('row')).toHaveCount(2)
   await expect(problems.getByRole('row').nth(1)).toContainText('4')
