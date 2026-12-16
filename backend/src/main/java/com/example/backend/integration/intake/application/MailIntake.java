@@ -121,7 +121,9 @@ public class MailIntake {
         }
         if (raisesAnInquiryAsStaff(sender, route.get())
                 || !reach.admitsMailFrom(
-                        sender, route.get().itService(), route.get().requestType().id())) {
+                        sender,
+                        route.get().itService(),
+                        route.get().requestType().id())) {
             return MailOutcome.ignored(MailOutcome.Kind.NOT_ADMITTED);
         }
         ServiceRequest opened = open(route.get(), sender, mail);
