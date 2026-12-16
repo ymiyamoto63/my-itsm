@@ -26,7 +26,7 @@ test('an agent mentions a colleague in an internal note by picking them while ty
   await page.getByRole('link', { name: summary }).click()
   await page.getByRole('radio', { name: '社内メモ' }).click()
   const note = page.getByRole('textbox', { name: '社内メモ' })
-  await note.pressSequentially(`確認を @管理`)
+  await note.pressSequentially(`確認を @管理者`)
   const menu = page.getByRole('listbox', { name: 'メンションする人' })
   await expect(menu.getByRole('option', { name: '@管理者 太郎' })).toBeVisible()
   await note.press('Enter')
