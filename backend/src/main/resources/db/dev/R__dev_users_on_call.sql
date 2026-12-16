@@ -6,7 +6,7 @@ FROM departments
 WHERE name = 'ネットワーク部'
 ON CONFLICT (department_id) DO NOTHING;
 
--- 2026-12 の整理の前の当番。作り直さずに残っている DB (デモ環境など) では外す
+-- why: 作り直さない DB (デモ環境など) に残る、2026-12 の整理の前の当番を外す
 DELETE FROM on_call_members m
 USING users u
 WHERE u.id = m.user_id

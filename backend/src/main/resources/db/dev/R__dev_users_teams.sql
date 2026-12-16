@@ -7,7 +7,7 @@ CROSS JOIN (VALUES ('回線', 'ROUND_ROBIN'), ('アカウント', 'MANUAL')) AS 
 WHERE d.name = 'ネットワーク部'
 ON CONFLICT (department_id, name) DO NOTHING;
 
--- 2026-12 の整理の前のチームのメンバー。作り直さずに残っている DB (デモ環境など) では外す
+-- why: 作り直さない DB (デモ環境など) に残る、2026-12 の整理の前のチームのメンバーを外す
 DELETE FROM team_members m
 USING users u
 WHERE u.id = m.user_id AND u.email IN ('agent@example.com', 'cloud@example.com', 'security@example.com');

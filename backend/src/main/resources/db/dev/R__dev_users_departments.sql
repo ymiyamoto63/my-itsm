@@ -19,7 +19,7 @@ JOIN departments d ON d.name = m.department
 JOIN users u ON u.email = m.email
 ON CONFLICT DO NOTHING;
 
--- 2026-12 の整理の前の所属。作り直さずに残っている DB (デモ環境など) では外す
+-- why: 作り直さない DB (デモ環境など) に残る、2026-12 の整理の前の所属を外す
 DELETE FROM department_members m
 USING users u, departments d
 WHERE u.id = m.user_id AND d.id = m.department_id

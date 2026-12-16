@@ -17,7 +17,7 @@ INSERT INTO users (email, display_name, password_hash, role) VALUES
     ('customer3@example.com',           '顧客 三郎',           '{bcrypt}$2a$10$0JdBwLYjaOxRiuFkzF3aIO2GCZkqJiRYeFXEu8TIn4XR6uEnJQCXi', 'CUSTOMER')
 ON CONFLICT (email) DO NOTHING;
 
--- 2026-12 の整理の前のスタッフのアカウント。作り直さずに残っている DB (デモ環境など) では無効にする
+-- why: 作り直さない DB (デモ環境など) に残る、2026-12 の整理の前のスタッフのアカウントを無効にする
 UPDATE users SET deactivated_at = now()
 WHERE email IN ('agent@example.com', 'cloud@example.com', 'security@example.com') AND deactivated_at IS NULL;
 
