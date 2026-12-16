@@ -327,6 +327,8 @@ class RetentionApiTest extends ApiTest {
     @Test
     @Requirement(id = "R59-2-1", value = "契約がすべて終わった顧客企業は、最後の契約の終わりから決めた日数の後に、依頼と資産を消し、お客様のアカウントを止めて名前とメールアドレスを消す")
     void theDataOfACompanyIsDeletedSomeDaysAfterItsLastContractEnds() {
+        assertThat(put("/api/settings/retention", FIVE_YEARS, admin)).hasStatusOk();
+        retention.tick();
         String bob = email("bob");
         signedIn(bob, "ボブ", "CUSTOMER");
         String organization =
