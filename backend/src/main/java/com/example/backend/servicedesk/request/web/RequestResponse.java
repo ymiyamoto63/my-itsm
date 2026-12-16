@@ -55,9 +55,10 @@ record RequestResponse(
             List<ParticipantResponse> approvedBy,
             List<Delegation> delegations,
             int needed,
-            boolean awaitsYou) {}
+            boolean awaitsYou,
+            boolean stuck) {}
 
-    static RequestResponse of(ServiceRequest request, User viewer) {
+    static RequestResponse of(ServiceRequest request, User viewer, boolean approvalStuck) {
         return new RequestResponse(
                 request.key().value(),
                 request.key().itService().value(),
@@ -101,7 +102,8 @@ record RequestResponse(
                                                 ParticipantResponse.of(delegation.delegate())))
                                         .toList(),
                                 request.approval().needed(),
-                                request.approval().awaits(viewer)),
+                                request.approval().awaits(viewer),
+                                approvalStuck),
                 viewer.role().isStaff() ? request.labels().names() : List.of(),
                 request.createdAt(),
                 request.updatedAt(),

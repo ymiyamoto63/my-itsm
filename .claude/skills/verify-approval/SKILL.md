@@ -64,6 +64,7 @@ node --test scripts/approval-model.test.mjs
 | `ApprovalSteps.entered`、`Workflows.checkApprovers` | `approvalOpens` (開いたときに決められる承認者がいるかは確かめない) |
 | `organization_members`、`department_members` の変更 | `leaveOrganization`、`joinOrganization`、`staffLosesApproval` |
 | `RequestPortal` の共有 | `shareWithOrganization`、`shareWithCompany` |
+| `PendingApproval.stuck`、`StuckApprovals` (スタッフに出す止まった承認) | `shownAsStuck` |
 
 ```
 node --test scripts/approval-scope.test.mjs
@@ -71,7 +72,7 @@ node --test scripts/approval-scope.test.mjs
 
 Java 11 以上が要る (Alloy 6.2.0 の jar は初回に Maven Central から取る)。3 秒ほど。
 
-- いまは止まる例が 4 つあり、`expect 1` (反例あり) として記録している。直したら、そのコマンドの `expect` と `EXPECTED` を 0 (見つからない) にする。例の中身は `java -jar <jar> exec -c <コマンド名> -t text scripts/approval-scope.als` で手順として読める。
+- 承認者だけで見ると止まる例はいまもある (`openedApprovalHasSomeoneToDecide` などは `expect 1`)。直し方は、止まった承認を自動で通さずスタッフに出すこと (フェーズ 71-1)。`everyWaitingApprovalCanMoveOnOrIsShownAsStuck` (`expect 0`) は、承認待ちの依頼が、まだ決めていない人の誰かが承認できるか、スタッフに止まっていると出るかのどちらかであることを確かめる。前に見つかった 4 つの例は、スタッフに出ないまま止まる例として `expect 0` で残している。`aStaffApproverAddedToAStuckApprovalCanDecide` は、止まった承認にスタッフの承認者を足せば決められることを確かめる。例の中身は `java -jar <jar> exec -c <コマンド名> -t text scripts/approval-scope.als` で手順として読める。
 - `waitingApprovalCanMoveOnWhenNobodyMoves` (`expect 0`) は対照。これが見つかるようになったら、モデルかコードに新しい穴がある。
 - `codeProblems` の失敗は、モデルの前提にした文がコードから消えたことを表す。意図した変更なら、モデルを直してから `COVERED` を直す。
 - 範囲 (利用者 3 人・会社 2 つ・依頼 1 件・承認 1 件・6 手) を広げると数分かかる。CI の範囲は広げない。

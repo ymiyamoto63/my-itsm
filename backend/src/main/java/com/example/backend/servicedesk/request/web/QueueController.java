@@ -26,17 +26,17 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class QueueController {
 
+    private final RequestResponses responses;
     private final RequestDesk desk;
 
-    QueueController(RequestDesk desk) {
+    QueueController(RequestDesk desk, RequestResponses responses) {
+        this.responses = responses;
         this.desk = desk;
     }
 
     @GetMapping("/api/queue")
     List<RequestResponse> queue(@AuthenticationPrincipal SignedInUser signedIn, @ParameterObject QueueQuery query) {
-        return desk.queue(signedIn.user(), query.toFilter()).stream()
-                .map(request -> RequestResponse.of(request, signedIn.user()))
-                .toList();
+        return responses.list(desk.queue(signedIn.user(), query.toFilter()), signedIn.user());
     }
 
     @PostMapping("/api/requests/{key}/transitions")
@@ -44,7 +44,7 @@ class QueueController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody TransitionRequest request) {
-        return RequestResponse.of(
+        return responses.of(
                 desk.changeStatus(signedIn.user(), RequestKey.parse(key), request.status()), signedIn.user());
     }
 
@@ -53,7 +53,7 @@ class QueueController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody AssignRequest request) {
-        return RequestResponse.of(
+        return responses.of(
                 desk.assign(signedIn.user(), RequestKey.parse(key), request.assignee(), request.seenAssignee()),
                 signedIn.user());
     }
@@ -78,7 +78,7 @@ class QueueController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody TeamRequest request) {
-        return RequestResponse.of(
+        return responses.of(
                 desk.assignTeam(
                         signedIn.user(),
                         RequestKey.parse(key),
@@ -92,7 +92,7 @@ class QueueController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody PriorityRequest request) {
-        return RequestResponse.of(
+        return responses.of(
                 desk.changePriority(signedIn.user(), RequestKey.parse(key), request.priority(), request.seenPriority()),
                 signedIn.user());
     }
@@ -102,7 +102,7 @@ class QueueController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody LabelsRequest request) {
-        return RequestResponse.of(
+        return responses.of(
                 desk.changeLabels(signedIn.user(), RequestKey.parse(key), request.toLabels(), request.seenLabels()),
                 signedIn.user());
     }

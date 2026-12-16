@@ -14,6 +14,8 @@ public interface PortalAudiences {
 
     Set<UserId> customersOf(ItServiceId itService);
 
+    Set<UserId> admittedAmong(ItServiceId itService, Set<UserId> candidates);
+
     boolean admitsOrganization(ItServiceId itService, OrganizationId organization);
 
     boolean admitsCompany(ItServiceId itService, CustomerCompanyId company);

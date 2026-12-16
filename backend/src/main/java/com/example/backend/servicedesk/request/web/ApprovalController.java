@@ -15,17 +15,17 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class ApprovalController {
 
+    private final RequestResponses responses;
     private final Approvals approvals;
 
-    ApprovalController(Approvals approvals) {
+    ApprovalController(Approvals approvals, RequestResponses responses) {
+        this.responses = responses;
         this.approvals = approvals;
     }
 
     @GetMapping("/api/approvals")
     List<RequestResponse> awaiting(@AuthenticationPrincipal SignedInUser signedIn) {
-        return approvals.awaiting(signedIn.user()).stream()
-                .map(request -> RequestResponse.of(request, signedIn.user()))
-                .toList();
+        return responses.list(approvals.awaiting(signedIn.user()), signedIn.user());
     }
 
     @PostMapping("/api/requests/{key}/approval")
@@ -33,7 +33,6 @@ class ApprovalController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody DecisionRequest body) {
-        return RequestResponse.of(
-                approvals.decide(signedIn.user(), RequestKey.parse(key), body.decision()), signedIn.user());
+        return responses.of(approvals.decide(signedIn.user(), RequestKey.parse(key), body.decision()), signedIn.user());
     }
 }

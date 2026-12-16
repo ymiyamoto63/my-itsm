@@ -51,6 +51,9 @@ const approvedBy = computed(
         {{ t('request.approval.approvedBy', { names: approvedBy }) }}
       </template>
     </p>
+    <p v-if="request.approval.stuck" class="mt-2 font-semibold text-danger">
+      {{ t('request.approval.stuck') }}
+    </p>
     <template v-if="request.approval.awaitsYou">
       <p class="mt-3">{{ t('request.approval.yourTurn') }}</p>
       <div class="mt-3 flex flex-wrap gap-2">

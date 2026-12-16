@@ -63,7 +63,7 @@ public class Approvals {
         if (approval == null) {
             throw new ConflictException(key.value() + " is not waiting for approval");
         }
-        UserId slot = approval.slotFor(approver)
+        UserId slot = approval.slotFor(approver.id())
                 .orElseThrow(() -> new ForbiddenException("only its approvers can decide on " + key.value()));
         if (!reach.mayApprove(approver, key.itService())) {
             throw new ForbiddenException(approver.displayName() + " can no longer approve in " + key.value());

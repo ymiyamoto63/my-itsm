@@ -1,6 +1,5 @@
 package com.example.backend.servicedesk.request.web;
 
-import com.example.backend.platform.identity.domain.User;
 import com.example.backend.servicedesk.request.domain.CustomerRequestPage;
 import java.util.Comparator;
 import java.util.List;
@@ -12,12 +11,10 @@ record MyRequestsResponse(List<RequestResponse> requests, Counts counts) {
 
     record GroupCount(UUID id, int requests) {}
 
-    static MyRequestsResponse of(CustomerRequestPage page, User viewer) {
+    static MyRequestsResponse of(CustomerRequestPage page, List<RequestResponse> requests) {
         CustomerRequestPage.Counts counts = page.counts();
         return new MyRequestsResponse(
-                page.requests().stream()
-                        .map(request -> RequestResponse.of(request, viewer))
-                        .toList(),
+                requests,
                 new Counts(
                         counts.mine(),
                         counts.organization(),

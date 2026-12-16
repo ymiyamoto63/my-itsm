@@ -215,6 +215,7 @@ export const queueMessages = {
     noNextStatus: 'この依頼はこれ以上進められません。',
     assignee: '担当者',
     unassigned: '未割り当て',
+    approvalStuck: '承認が止まっています',
     assignToMe: '自分に割り当てる',
     team: '担当チーム',
     noTeam: '担当チームなし',

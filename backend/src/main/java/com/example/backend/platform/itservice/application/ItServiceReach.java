@@ -2,6 +2,7 @@ package com.example.backend.platform.itservice.application;
 
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.CustomerReach;
 import com.example.backend.platform.itservice.domain.ItService;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
@@ -17,8 +18,10 @@ import com.example.backend.shared.application.MailGatewayOnly;
 import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.application.StaffOnly;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -115,6 +118,19 @@ public class ItServiceReach {
     @Transactional(readOnly = true)
     public boolean mayApprove(User user, ItServiceKey key) {
         return user.role().isStaff() ? handlers.approvesFor(user.id(), key) : admitsCustomer(user, key);
+    }
+
+    @Transactional(readOnly = true)
+    public Set<UserId> approversAmong(ItServiceKey key, Set<UserId> candidates) {
+        if (candidates.isEmpty()) {
+            return Set.of();
+        }
+        Set<UserId> approvers = new HashSet<>(handlers.approversOf(key));
+        approvers.retainAll(candidates);
+        itServices
+                .findByKey(key)
+                .ifPresent(itService -> approvers.addAll(audiences.admittedAmong(itService.id(), candidates)));
+        return Set.copyOf(approvers);
     }
 
     @MailGatewayOnly

@@ -15,15 +15,17 @@ export const ALLOY = {
 export const ALLOY_CACHE = join(process.env.XDG_CACHE_HOME ?? join(homedir(), '.cache'), 'my-itsm-alloy')
 
 export const EXPECTED = {
-  openedApprovalHasSomeoneToDecide: { found: true, means: '開いた承認に、決められる承認者が 1 人もいないことがある (ワークフローの承認者が報告者と別の会社の顧客)' },
-  waitingApprovalCanMoveOn: { found: true, means: '承認待ちのまま、誰も決められない、または必要な数が集まったのに待ち続けることがある' },
-  waitingApprovalCanMoveOnWhenItOpensWell: { found: true, means: '開いたときに全員が決められても、承認者や報告者が組織を抜けるか、スタッフが承認の権限を失うと止まる' },
+  openedApprovalHasSomeoneToDecide: { found: true, means: '開いた承認に、決められる承認者が 1 人もいないことがある (ワークフローの承認者が報告者と別の会社の顧客。スタッフに止まった承認として出す)' },
+  waitingApprovalCanMoveOn: { found: true, means: '承認者だけでは、誰も決められない、または必要な数が集まったのに待ち続けることがある (自動では通さず、スタッフに止まった承認として出す)' },
+  waitingApprovalCanMoveOnWhenItOpensWell: { found: true, means: '開いたときに全員が決められても、承認者や報告者が組織を抜けるか、スタッフが承認の権限を失うと承認者だけでは止まる (スタッフに止まった承認として出す)' },
   waitingApprovalCanMoveOnWhenNobodyMoves: { found: false, means: '開いたときに全員が決められて、誰も組織を出入りせず権限も変わらなければ止まらない (モデルにほかの穴が無いことの対照)' },
   sharingStaysWithinTheReportersCompanies: { found: true, means: '共有した組織・会社は、報告者がその会社を抜けた後も残る' },
-  workflowApproverOfAnotherCompany: { found: true, means: '止まる例 1: ワークフローの承認者が報告者と別の会社の顧客' },
-  approverLeavesAfterTheFirstApproval: { found: true, means: '止まる例 2: 1 人が承認した後、残りの承認者が組織を抜ける' },
-  reporterLeaves: { found: true, means: '止まる例 3: 報告者が組織を抜ける' },
-  onlyStaffApproverLosesApproval: { found: true, means: '止まる例 4: ただ 1 人のスタッフの承認者が承認の権限を失う' },
+  everyWaitingApprovalCanMoveOnOrIsShownAsStuck: { found: false, means: '承認待ちは、承認者の誰かが進められるか、スタッフに止まった承認として出る' },
+  aStaffApproverAddedToAStuckApprovalCanDecide: { found: false, means: '止まった承認にスタッフが承認できるスタッフを足すと、その人が決められる' },
+  workflowApproverOfAnotherCompany: { found: false, means: '止まる例 1 (ワークフローの承認者が報告者と別の会社の顧客) がスタッフに出ない' },
+  approverLeavesAfterTheFirstApproval: { found: false, means: '止まる例 2 (1 人が承認した後、残りの承認者が組織を抜ける) がスタッフに出ない' },
+  reporterLeaves: { found: false, means: '止まる例 3 (報告者が組織を抜ける) がスタッフに出ない' },
+  onlyStaffApproverLosesApproval: { found: false, means: '止まる例 4 (ただ 1 人のスタッフの承認者が承認の権限を失う) がスタッフに出ない' },
 }
 
 export async function alloyJar() {
@@ -87,6 +89,8 @@ export const COVERED = [
   { file: `${BACKEND}/request/domain/PendingApproval.java`, text: 'case APPROVED -> approvedBy.size() + 1 >= needed', assumes: '承認が決まるかは決裁のときにだけ調べる (approve)' },
   { file: `${BACKEND}/request/application/Approvals.java`, text: 'if (!reach.mayApprove(approver, key.itService()))', assumes: '決裁できるのは承認の権限がある人だけ (mayApprove)' },
   { file: `${BACKEND}/approver/application/ApproverRoster.java`, text: 'if (approval.approvers().size() - 1 < approval.needed())', assumes: '承認者の削除は、残りが必要な数を下回らないときだけ (removeApprover)' },
+  { file: `${BACKEND}/approver/application/ApproverRoster.java`, text: 'if (!added.role().isStaff()', assumes: 'スタッフは報告者の会社にかかわらず承認者に足せる (addApprover)' },
+  { file: `${BACKEND}/request/domain/PendingApproval.java`, text: 'return approvedBy.size() >= needed || stillToDecide().stream().noneMatch(mayApprove::contains);', assumes: '必要な数が集まったか、まだ決めていない人の誰も承認できない承認を、止まった承認として出す (shownAsStuck)' },
 ]
 
 export function codeProblems(read) {
