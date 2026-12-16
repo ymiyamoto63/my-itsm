@@ -19,10 +19,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class AssetLinkController {
 
+    private final RequestResponses responses;
     private final AssetLinks links;
     private final RequestPortal portal;
 
-    AssetLinkController(AssetLinks links, RequestPortal portal) {
+    AssetLinkController(AssetLinks links, RequestPortal portal, RequestResponses responses) {
+        this.responses = responses;
         this.links = links;
         this.portal = portal;
     }
@@ -48,8 +50,6 @@ class AssetLinkController {
 
     @GetMapping("/api/assets/{id}/requests")
     List<RequestResponse> requests(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id) {
-        return links.requestsUsing(signedIn.user(), new AssetId(id)).stream()
-                .map(request -> RequestResponse.of(request, signedIn.user()))
-                .toList();
+        return responses.list(links.requestsUsing(signedIn.user(), new AssetId(id)), signedIn.user());
     }
 }

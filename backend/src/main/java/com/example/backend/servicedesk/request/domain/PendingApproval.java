@@ -8,6 +8,8 @@ import com.example.backend.servicedesk.delegation.domain.ApprovalDelegation;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public record PendingApproval(
         List<Participant> approvers,
@@ -32,18 +34,31 @@ public record PendingApproval(
     }
 
     public boolean awaits(User user) {
-        return slotFor(user).isPresent();
+        return slotFor(user.id()).isPresent();
     }
 
-    public Optional<UserId> slotFor(User user) {
-        if (voters.contains(user.id())) {
+    public Set<UserId> stillToDecide() {
+        return Stream.concat(
+                        approvers.stream().map(Participant::id),
+                        delegations.stream()
+                                .map(delegation -> delegation.delegate().id()))
+                .filter(candidate -> slotFor(candidate).isPresent())
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    public boolean stuck(Set<UserId> mayApprove) {
+        return approvedBy.size() >= needed || stillToDecide().stream().noneMatch(mayApprove::contains);
+    }
+
+    public Optional<UserId> slotFor(UserId user) {
+        if (voters.contains(user)) {
             return Optional.empty();
         }
-        if (isApprover(user.id())) {
-            return Optional.of(user.id()).filter(this::waitsOn);
+        if (isApprover(user)) {
+            return Optional.of(user).filter(this::waitsOn);
         }
         return delegations.stream()
-                .filter(delegation -> delegation.delegate().id().equals(user.id()))
+                .filter(delegation -> delegation.delegate().id().equals(user))
                 .map(ApprovalDelegation::delegator)
                 .filter(this::waitsOn)
                 .findFirst();

@@ -131,6 +131,9 @@ fact traces {
 pred someoneCanMoveItOn {
   always all a: Pending | (some u: User | awaits[a, u] and mayApprove[u]) and #countedApprovals[a] < needed[a]
 }
+pred shownAsStuck[a: Approval] {
+  #countedApprovals[a] >= needed[a] or no ((deciding[a] - a.approvedBy) & { u: User | mayApprove[u] })
+}
 pred everyApproverMayDecideWhenItOpens { all a: Approval | deciding[a] = a.approvers }
 pred nobodyMoves { always (organizations' = organizations and ApprovingStaff' = ApprovingStaff) }
 
@@ -153,32 +156,43 @@ assert sharingStaysWithinTheReportersCompanies {
 }
 check sharingStaysWithinTheReportersCompanies for 3 but 1 Request, 0 Approval, 2 Company, 1..4 steps expect 1
 
+assert everyWaitingApprovalCanMoveOnOrIsShownAsStuck { always all a: Pending | shownAsStuck[a] or {
+  (some u: User | awaits[a, u] and mayApprove[u]) and #countedApprovals[a] < needed[a] } }
+check everyWaitingApprovalCanMoveOnOrIsShownAsStuck for 3 but 1 Request, 1 Approval, 2 Company, 1..6 steps expect 0
+
+assert aStaffApproverAddedToAStuckApprovalCanDecide {
+  always all a: Approval, s: User | (shownAsStuck[a] and s.role = Staff and addApprover[a, s])
+    implies after (awaits[a, s] and mayApprove[s])
+}
+check aStaffApproverAddedToAStuckApprovalCanDecide for 3 but 1 Request, 1 Approval, 2 Company, 1..6 steps expect 0
+
 run workflowApproverOfAnotherCompany {
   some a: Approval | a.approvers.role = Customer and no deciding[a]
     and some a.approvers.organizations and some a.request.reporter.organizations
-} for 3 but 1 Request, 1 Approval, 2 Company, 1..1 steps expect 1
+    and not shownAsStuck[a]
+} for 3 but 1 Request, 1 Approval, 2 Company, 1..1 steps expect 0
 
 run approverLeavesAfterTheFirstApproval {
   some a: Approval, disj x, y: User - Approval.request.reporter {
     a.approvalsNeeded = 2 and a.approvers = x + y and x.role = Customer and y.role = Customer
     approve[a, x]
     after leaveOrganization[y, y.organizations]
-    after after (a in Pending and no u: User | awaits[a, u])
+    after after (a in Pending and (no u: User | awaits[a, u]) and not shownAsStuck[a])
   }
-} for 3 but 1 Request, 1 Approval, 2 Company, 1..4 steps expect 1
+} for 3 but 1 Request, 1 Approval, 2 Company, 1..4 steps expect 0
 
 run reporterLeaves {
   some a: Approval {
     a.approvalsNeeded = 1 and a.approvers.role = Customer and a.request.reporter not in a.approvers
     leaveOrganization[a.request.reporter, a.request.reporter.organizations]
-    after (a in Pending and no u: User | awaits[a, u])
+    after (a in Pending and (no u: User | awaits[a, u]) and not shownAsStuck[a])
   }
-} for 3 but 1 Request, 1 Approval, 2 Company, 1..3 steps expect 1
+} for 3 but 1 Request, 1 Approval, 2 Company, 1..3 steps expect 0
 
 run onlyStaffApproverLosesApproval {
   some a: Approval {
     a.approvers.role = Staff and a.approvalsNeeded = #a.approvers
     staffLosesApproval[a.approvers]
-    after (a in Pending and no u: User | awaits[a, u] and mayApprove[u])
+    after (a in Pending and (no u: User | awaits[a, u] and mayApprove[u]) and not shownAsStuck[a])
   }
-} for 3 but 1 Request, 1 Approval, 2 Company, 1..3 steps expect 1
+} for 3 but 1 Request, 1 Approval, 2 Company, 1..3 steps expect 0

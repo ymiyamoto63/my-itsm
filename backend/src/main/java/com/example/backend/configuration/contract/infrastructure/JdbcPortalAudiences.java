@@ -88,6 +88,27 @@ class JdbcPortalAudiences implements PortalAudiences {
     }
 
     @Override
+    public Set<UserId> admittedAmong(ItServiceId itService, Set<UserId> candidates) {
+        if (candidates.isEmpty()) {
+            return Set.of();
+        }
+        String admitted = itServices.openToEveryone().contains(itService)
+                ? "SELECT u.id FROM users u WHERE u.id = ANY(:candidates) AND u.role = 'CUSTOMER'"
+                : CONTRACTED + """
+                        SELECT DISTINCT u.id FROM contracted c
+                        JOIN organization_members m ON m.organization_id = c.organization_id
+                        JOIN users u ON u.id = m.user_id
+                        WHERE c.service_id = :itService AND u.id = ANY(:candidates) AND u.role = 'CUSTOMER'
+                        """;
+        return Set.copyOf(jdbc.sql(admitted)
+                .param("now", OffsetDateTime.now(clock))
+                .param("itService", itService.value())
+                .param("candidates", candidates.stream().map(UserId::value).toArray(UUID[]::new))
+                .query((rs, rowNum) -> new UserId(rs.getObject("id", UUID.class)))
+                .list());
+    }
+
+    @Override
     public boolean admitsOrganization(ItServiceId itService, OrganizationId organization) {
         return itServices.openToEveryone().contains(itService)
                 || jdbc.sql(CONTRACTED + """

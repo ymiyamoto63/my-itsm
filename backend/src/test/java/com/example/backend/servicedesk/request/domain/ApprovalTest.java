@@ -83,6 +83,44 @@ class ApprovalTest {
     }
 
     @Test
+    @Requirement(id = "R71-1-1")
+    void anApprovalIsStuckWhenNobodyStillToDecideMayApproveOrEnoughHaveApproved() {
+        User deputy = customer("deputy");
+        User colleague = customer("colleague");
+        WorkflowStatus approved = TestRequests.status(StatusCategory.IN_PROGRESS);
+        WorkflowStatus declined = TestRequests.status(StatusCategory.RESOLVED);
+        List<Participant> approvers = List.of(Participant.of(manager), Participant.of(colleague));
+        ApprovalDelegation delegation = new ApprovalDelegation(manager.id(), Participant.of(deputy));
+
+        PendingApproval waiting = new PendingApproval(
+                approvers,
+                List.of(Participant.of(colleague)),
+                Set.of(colleague.id()),
+                List.of(delegation),
+                2,
+                approved,
+                declined);
+        assertThat(waiting.stillToDecide()).containsExactlyInAnyOrder(manager.id(), deputy.id());
+        assertThat(waiting.stuck(Set.of(manager.id()))).isFalse();
+        assertThat(waiting.stuck(Set.of(deputy.id()))).isFalse();
+        assertThat(waiting.stuck(Set.of(colleague.id(), stranger.id()))).isTrue();
+
+        PendingApproval enough = new PendingApproval(
+                approvers,
+                List.of(Participant.of(colleague)),
+                Set.of(colleague.id()),
+                List.of(),
+                1,
+                approved,
+                declined);
+        assertThat(enough.stuck(Set.of(manager.id()))).isTrue();
+
+        PendingApproval nobody = new PendingApproval(List.of(), List.of(), Set.of(), List.of(), 0, approved, declined);
+        assertThat(nobody.stillToDecide()).isEmpty();
+        assertThat(nobody.stuck(Set.of(manager.id()))).isTrue();
+    }
+
+    @Test
     @Requirement(id = "R69-0-45")
     void aDeputyTakesTheSlotOfTheApproverWhoDelegatedOnlyWhileItWaits() {
         User deputy = customer("deputy");
@@ -101,10 +139,10 @@ class ApprovalTest {
 
         assertThat(waiting.involves(deputy)).isTrue();
         assertThat(waiting.involves(stranger)).isFalse();
-        assertThat(waiting.slotFor(deputy)).contains(manager.id());
-        assertThat(waiting.slotFor(manager)).contains(manager.id());
-        assertThat(waiting.slotFor(colleague)).contains(colleague.id());
-        assertThat(waiting.slotFor(stranger)).isEmpty();
+        assertThat(waiting.slotFor(deputy.id())).contains(manager.id());
+        assertThat(waiting.slotFor(manager.id())).contains(manager.id());
+        assertThat(waiting.slotFor(colleague.id())).contains(colleague.id());
+        assertThat(waiting.slotFor(stranger.id())).isEmpty();
 
         PendingApproval decided = new PendingApproval(
                 List.of(Participant.of(manager), Participant.of(colleague)),
@@ -114,7 +152,7 @@ class ApprovalTest {
                 2,
                 approved,
                 declined);
-        assertThat(decided.slotFor(deputy)).isEmpty();
+        assertThat(decided.slotFor(deputy.id())).isEmpty();
         assertThat(decided.awaits(deputy)).isFalse();
     }
 
@@ -129,7 +167,7 @@ class ApprovalTest {
 
         PendingApproval waiting =
                 new PendingApproval(approvers, List.of(), Set.of(), List.of(delegation), 2, approved, declined);
-        assertThat(waiting.slotFor(colleague)).contains(colleague.id());
+        assertThat(waiting.slotFor(colleague.id())).contains(colleague.id());
 
         PendingApproval voted = new PendingApproval(
                 approvers,
@@ -139,8 +177,8 @@ class ApprovalTest {
                 2,
                 approved,
                 declined);
-        assertThat(voted.slotFor(colleague)).isEmpty();
-        assertThat(voted.slotFor(manager)).contains(manager.id());
+        assertThat(voted.slotFor(colleague.id())).isEmpty();
+        assertThat(voted.slotFor(manager.id())).contains(manager.id());
         assertThat(voted.approver(manager.id())).contains(Participant.of(manager));
     }
 
@@ -164,7 +202,7 @@ class ApprovalTest {
                 approved,
                 declined);
 
-        assertThat(voted.slotFor(deputy)).isEmpty();
+        assertThat(voted.slotFor(deputy.id())).isEmpty();
     }
 
     private static User customer(String name) {

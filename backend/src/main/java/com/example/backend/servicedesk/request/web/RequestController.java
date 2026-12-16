@@ -5,6 +5,7 @@ import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.servicedesk.request.application.RequestPortal;
 import com.example.backend.servicedesk.request.domain.CustomerRequestFilter;
+import com.example.backend.servicedesk.request.domain.CustomerRequestPage;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.shared.domain.SearchTerms;
 import jakarta.validation.Valid;
@@ -27,11 +28,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class RequestController {
 
+    private final RequestResponses responses;
     private final RequestPortal portal;
 
     record SharingBody(@Nullable UUID sharedWith) {}
 
-    RequestController(RequestPortal portal) {
+    RequestController(RequestPortal portal, RequestResponses responses) {
+        this.responses = responses;
         this.portal = portal;
     }
 
@@ -40,7 +43,7 @@ class RequestController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String itServiceKey,
             @Valid @RequestBody SubmitRequestRequest request) {
-        RequestResponse created = RequestResponse.of(
+        RequestResponse created = responses.of(
                 portal.submit(
                         signedIn.user(),
                         new ItServiceKey(itServiceKey),
@@ -58,9 +61,7 @@ class RequestController {
 
     @GetMapping("/api/requests/mine")
     List<RequestResponse> mine(@AuthenticationPrincipal SignedInUser signedIn) {
-        return portal.listMine(signedIn.user()).stream()
-                .map(request -> RequestResponse.of(request, signedIn.user()))
-                .toList();
+        return responses.list(portal.listMine(signedIn.user()), signedIn.user());
     }
 
     @GetMapping("/api/my-requests")
@@ -72,12 +73,13 @@ class RequestController {
             @RequestParam(defaultValue = "") String text,
             @RequestParam(defaultValue = "100") int limit) {
         CustomerRequestFilter filter = new CustomerRequestFilter(view, group, progress, new SearchTerms(text), limit);
-        return MyRequestsResponse.of(portal.findMine(signedIn.user(), filter), signedIn.user());
+        CustomerRequestPage page = portal.findMine(signedIn.user(), filter);
+        return MyRequestsResponse.of(page, responses.list(page.requests(), signedIn.user()));
     }
 
     @GetMapping("/api/requests/{key}")
     RequestResponse get(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
-        return RequestResponse.of(portal.get(signedIn.user(), RequestKey.parse(key)), signedIn.user());
+        return responses.of(portal.get(signedIn.user(), RequestKey.parse(key)), signedIn.user());
     }
 
     @GetMapping("/api/requests/{key}/activity")
@@ -107,17 +109,17 @@ class RequestController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @RequestBody SharingBody request) {
-        return RequestResponse.of(
+        return responses.of(
                 portal.share(signedIn.user(), RequestKey.parse(key), request.sharedWith()), signedIn.user());
     }
 
     @PostMapping("/api/requests/{key}/resolve")
     RequestResponse resolve(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
-        return RequestResponse.of(portal.resolve(signedIn.user(), RequestKey.parse(key)), signedIn.user());
+        return responses.of(portal.resolve(signedIn.user(), RequestKey.parse(key)), signedIn.user());
     }
 
     @PostMapping("/api/requests/{key}/reopen")
     RequestResponse reopen(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
-        return RequestResponse.of(portal.reopen(signedIn.user(), RequestKey.parse(key)), signedIn.user());
+        return responses.of(portal.reopen(signedIn.user(), RequestKey.parse(key)), signedIn.user());
     }
 }

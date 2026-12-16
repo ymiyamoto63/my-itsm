@@ -416,6 +416,12 @@ const emptyMessage = computed(() =>
                   </td>
                   <td class="px-3 py-3 whitespace-nowrap">
                     <StatusBadge :status="request.status" />
+                    <span
+                      v-if="request.approval?.stuck"
+                      class="mt-1 block text-xs font-semibold text-danger"
+                    >
+                      {{ t('queue.approvalStuck') }}
+                    </span>
                   </td>
                   <td class="px-3 py-3">
                     <span class="flex flex-col items-start gap-1">

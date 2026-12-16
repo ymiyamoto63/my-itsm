@@ -15627,9 +15627,12 @@
           "needed" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "stuck" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "approvedBy", "approvers", "awaitsYou", "delegations", "needed" ]
+        "required" : [ "approvedBy", "approvers", "awaitsYou", "delegations", "needed", "stuck" ]
       },
       "com.example.backend.servicedesk.request.web.RequestResponse.Delegation" : {
         "type" : "object",

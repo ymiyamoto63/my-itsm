@@ -1621,6 +1621,7 @@ interface Schemas {
     awaitsYou: boolean
     delegations: (Schemas["com.example.backend.servicedesk.request.web.RequestResponse.Delegation"])[]
     needed: number
+    stuck: boolean
   }
   "com.example.backend.servicedesk.request.web.RequestResponse.Delegation": {
     approverId: string
