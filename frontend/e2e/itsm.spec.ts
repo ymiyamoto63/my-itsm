@@ -59,6 +59,21 @@ test('an agent ties incidents to the problem behind them', async ({ page, signIn
 })
 
 test(
+  'staff see only problem and change forms in the help center',
+  requirement(
+    'R72-1-5',
+    'ヘルプセンターのサービスの画面では、管理者とエージェントには問題と変更のリクエストタイプだけが出る',
+  ),
+  async ({ page, signIn }) => {
+    await signIn('network.lead', 'portal/NET')
+    await expect(page.getByRole('link', { name: /問題の調査/ })).toBeVisible()
+    await expect(page.getByRole('link', { name: /構成の変更/ })).toBeVisible()
+    await expect(page.getByRole('link', { name: /通信の障害/ })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /監視アカウントの申請/ })).toHaveCount(0)
+  },
+)
+
+test(
   'an agent plans changes and sees where they overlap',
   requirement('R65-4-1'),
   async ({ page, signIn }) => {

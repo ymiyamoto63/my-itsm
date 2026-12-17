@@ -1,19 +1,20 @@
-import { expect, signOut, test, openSection } from './fixtures'
+import { expect, test, openSection, signOut } from './fixtures'
 
 test('an agent records an asset and ties it to a request about it', async ({ page, signIn }) => {
   const stamp = String(Date.now())
   const assetName = `PC-${stamp}`
   const summary = `画面が映らない ${stamp}`
 
-  await signIn('network.lead', 'portal/NET')
+  await signIn('customer', 'portal/NET')
   await page.getByRole('link', { name: /通信の障害/ }).click()
   await page.getByLabel('件名').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
   const key = page.url().split('/').at(-1) ?? ''
+  await signOut(page)
 
-  await page.getByRole('link', { name: '資産', exact: true }).click()
+  await signIn('network.lead', 'assets')
   await page.getByRole('button', { name: '資産を追加' }).click()
   const editor = page.getByRole('form', { name: '新しい資産' })
   await editor.getByLabel('種類').selectOption({ label: 'ノート PC' })

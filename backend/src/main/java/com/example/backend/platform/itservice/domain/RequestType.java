@@ -39,4 +39,8 @@ public record RequestType(
     public boolean isOfferedTo(User viewer) {
         return viewer.role().isStaff() || workCategory.isOfferedToCustomers();
     }
+
+    public boolean acceptsReporter(User reporter) {
+        return reporter.role().isStaff() ? workCategory.isRaisedByStaff() : workCategory.isOfferedToCustomers();
+    }
 }

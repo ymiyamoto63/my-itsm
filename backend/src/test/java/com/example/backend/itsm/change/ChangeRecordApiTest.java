@@ -32,7 +32,7 @@ class ChangeRecordApiTest extends ApiTest {
         itServiceKey = "CR" + KEYS.incrementAndGet();
         assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "変更管理", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
-        change = submit(type("サーバーの更新", "CHANGE", false));
+        change = submit(type("サーバーの更新", "CHANGE", false), agent);
     }
 
     @Test
@@ -180,7 +180,7 @@ class ChangeRecordApiTest extends ApiTest {
     @Test
     @Requirement(id = "R69-0-334", value = "変更の記録はスタッフだけが扱え、変更でない依頼には無い")
     void onlyStaffRecordChangesAndOnlyChangesHaveARecord() {
-        String incident = submit(type("障害", "INCIDENT", false));
+        String incident = submit(type("障害", "INCIDENT", false), alice);
         Map<String, Object> record = Map.of("type", "NORMAL", "rollbackPlan", "");
         assertThat(get(recordOf(incident), agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(put(recordOf(incident), record, agent)).hasStatus(HttpStatus.NOT_FOUND);
@@ -229,11 +229,11 @@ class ChangeRecordApiTest extends ApiTest {
         return read(created, "$.id");
     }
 
-    private String submit(String typeId) {
+    private String submit(String typeId, RequestPostProcessor reporter) {
         MvcTestResult created = post(
                 "/api/services/" + itServiceKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "作業", "details", "", "answers", Map.of()),
-                agent);
+                reporter);
         assertThat(created).hasStatus(HttpStatus.CREATED);
         return read(created, "$.key");
     }

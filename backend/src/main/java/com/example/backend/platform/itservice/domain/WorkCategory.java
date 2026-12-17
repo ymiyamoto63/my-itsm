@@ -9,4 +9,8 @@ public enum WorkCategory {
     public boolean isOfferedToCustomers() {
         return this != PROBLEM;
     }
+
+    public boolean isRaisedByStaff() {
+        return this == PROBLEM || this == CHANGE;
+    }
 }

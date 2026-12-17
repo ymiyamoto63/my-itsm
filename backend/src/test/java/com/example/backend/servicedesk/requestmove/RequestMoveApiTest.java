@@ -178,7 +178,7 @@ class RequestMoveApiTest extends ApiTest {
         String incidentType = type(from, "障害", "INCIDENT");
         String changeType = type(from, "変更", "CHANGE");
         String problem = submit(from, problemType);
-        String incident = submit(from, incidentType);
+        String incident = submit(from, incidentType, customer);
         String change = submit(from, changeType);
         assertThat(put(
                         "/api/requests/" + problem + "/problem-record",
@@ -219,7 +219,7 @@ class RequestMoveApiTest extends ApiTest {
     @Requirement(id = "R69-0-89")
     void aMoveKeepsTheLinkToTheProblemOfAnIncidentThatStaysAnIncident() {
         String problem = submit(from, type(from, "問題の調査", "PROBLEM"));
-        String incident = submit(from, type(from, "障害", "INCIDENT"));
+        String incident = submit(from, type(from, "障害", "INCIDENT"), customer);
         assertThat(post(
                         "/api/requests/" + incident + "/links",
                         Map.of("kind", "CAUSED_BY", "target", problem, "closeAsDuplicate", false),
@@ -315,11 +315,15 @@ class RequestMoveApiTest extends ApiTest {
     }
 
     private String submit(String itServiceKey, String type) {
+        return submit(itServiceKey, type, agent);
+    }
+
+    private String submit(String itServiceKey, String type, RequestPostProcessor reporter) {
         return read(
                 post(
                         "/api/services/" + itServiceKey + "/requests",
                         Map.of("requestTypeId", type, "summary", "調べる", "details", "", "answers", Map.of()),
-                        agent),
+                        reporter),
                 "$.key");
     }
 

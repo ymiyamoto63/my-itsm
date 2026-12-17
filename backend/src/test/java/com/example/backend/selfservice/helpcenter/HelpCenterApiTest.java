@@ -80,6 +80,22 @@ class HelpCenterApiTest extends ApiTest {
         assertThat(readAll(found, "$.articles[*].title")).hasSize(HelpCenterResults.LIMIT);
     }
 
+    @Test
+    @Requirement(id = "R72-1-2", value = "ヘルプセンターの検索は、管理者とエージェントには問題と変更のリクエストタイプだけを出す")
+    void staffFindOnlyTheRequestTypesTheyRaise() {
+        requestType(first, "障害の連絡 " + word, "", "INCIDENT");
+        requestType(first, "相談 " + word, "", "SERVICE_REQUEST");
+        requestType(first, "原因の調査 " + word, "", "PROBLEM");
+        requestType(first, "設定の変更 " + word, "", "CHANGE");
+
+        for (RequestPostProcessor staff : List.of(agent, admin)) {
+            assertThat(readAll(search(word, staff), "$.requestTypes[*].name"))
+                    .containsExactlyInAnyOrder("原因の調査 " + word, "設定の変更 " + word);
+        }
+        assertThat(readAll(search(word, alice), "$.requestTypes[*].name"))
+                .containsExactlyInAnyOrder("障害の連絡 " + word, "相談 " + word, "設定の変更 " + word);
+    }
+
     private int run() {
         return RUNS.get();
     }
