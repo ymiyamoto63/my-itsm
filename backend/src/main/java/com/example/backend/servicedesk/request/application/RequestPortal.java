@@ -106,6 +106,10 @@ public class RequestPortal {
             List<AttachmentId> attachmentIds,
             Set<AssetId> assetIds) {
         RequestType type = itServices.getRequestTypeFor(reporter, itServiceKey, typeId);
+        if (!type.acceptsReporter(reporter)) {
+            throw new ForbiddenException(
+                    "staff raise only problems and changes themselves; submit inquiries on behalf of the customer");
+        }
         if (assetIds.size() > AssetLinks.MAX_ASSETS) {
             throw new InvalidInputException("a request uses at most " + AssetLinks.MAX_ASSETS + " assets");
         }

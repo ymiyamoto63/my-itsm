@@ -222,7 +222,7 @@ class CustomerLeakTest extends ApiTest {
                 "/api/requests/" + ids.get("request") + "/sharing",
                 Map.of("sharedWith", ids.get("organization")),
                 customer));
-        String incident = submit(incidentType, admin);
+        String incident = submit(incidentType, customer);
         ok(put("/api/requests/" + ids.get("request") + "/labels", Map.of("labels", List.of(MARK)), admin));
         ok(put("/api/requests/" + incident + "/major-incident", Map.of(), admin));
         String assetType = read(

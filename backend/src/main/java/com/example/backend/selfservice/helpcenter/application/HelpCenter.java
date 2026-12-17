@@ -41,7 +41,8 @@ public class HelpCenter {
         List<ItService> all = itServices.listItServicesFor(viewer);
         List<FoundRequestType> types = all.stream()
                 .flatMap(itService -> itServices.listRequestTypesFor(viewer, itService.key()).stream()
-                        .filter(type -> search.matches(type.name(), type.description(), type.group()))
+                        .filter(type -> type.acceptsReporter(viewer)
+                                && search.matches(type.name(), type.description(), type.group()))
                         .map(type -> new FoundRequestType(itService, type)))
                 .toList();
         List<FoundArticle> articles = new ArrayList<>();

@@ -515,6 +515,17 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R72-1-3", value = "サービスを扱うスタッフが受信アドレスに送った新しいメールは、インシデントとサービス要求の依頼にならず受け付けない")
+    void aStaffMailDoesNotOpenAnInquiry() {
+        MvcTestResult received = receive(mail(agentEmail, address, "自分の相談", "本文"));
+
+        assertThat(read(received, "$.outcome")).isEqualTo("NOT_ADMITTED");
+        assertThat(received).bodyJson().extractingPath("$.request").isNull();
+        assertThat(read(receive(mail(customerEmail, address, "お客様の相談", "本文")), "$.outcome"))
+                .isEqualTo("CREATED");
+    }
+
+    @Test
     @Requirement(id = "R69-0-246", value = "サービスを扱わない担当者と、サービスを使えないお客様のメールは受け付けず、依頼も返信も作らない")
     void onlyThoseTheItServiceServesOpenRequestsByMail() {
         openPortalOnlyTo(itServiceKey, List.of(customerEmail), List.of(), admin);
