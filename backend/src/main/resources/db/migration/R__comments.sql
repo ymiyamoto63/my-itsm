@@ -154,7 +154,7 @@ COMMENT ON COLUMN service_plans.id IS 'プラン ID';
 COMMENT ON COLUMN service_plans.service_id IS 'サービス: サービス (サービス)。サービスを作ると「標準」のプランが 1 つできる。サービスを消すとプランも消える';
 COMMENT ON COLUMN service_plans.name IS '名前: サービスの中で、大文字と小文字を区別せずに一意';
 COMMENT ON COLUMN service_plans.description IS '説明';
-COMMENT ON COLUMN service_plans.availability_target IS '稼働率の目標: 月の稼働率の約束 (%)。0 より大きく 100 以下で、小数第 3 位まで。空なら目標なし。顧客のレポートで、契約の稼働率と比べる';
+COMMENT ON COLUMN service_plans.availability_target IS '稼働率の目標: 月の稼働率の約束 (%)。0 より大きく 100 以下で、小数第 3 位まで。空なら目標なし。顧客ごとの実績で、契約の稼働率と比べる';
 COMMENT ON COLUMN service_plans.position IS '順位: サービスの中の並び。0 が最下位で、大きいほど上位';
 COMMENT ON TABLE service_options IS 'オプション: 契約に足せる、サービスの追加の機能。';
 COMMENT ON COLUMN service_options.id IS 'オプション ID';
@@ -387,7 +387,7 @@ COMMENT ON COLUMN plan_sla_goals.plan_id IS 'プラン: プランを消すと消
 COMMENT ON COLUMN plan_sla_goals.metric_id IS '指標: 指標を消すと消える';
 COMMENT ON COLUMN plan_sla_goals.priority IS '優先度';
 COMMENT ON COLUMN plan_sla_goals.target_minutes IS '目標の分: 1 から 60000';
-COMMENT ON TABLE request_sla_results IS '依頼の SLA の結果: 依頼の指標が止まったときに残す、その指標の結果。あとで指標・目標・営業時間を変えたり消したりしても、止まった指標はこの結果で数えるので、出したレポートが変わらない。依頼を再オープンして指標がまた動き出すと消え、次に止まったときに残し直す。解決した依頼は、ここにある結果だけを数える。依頼を別のサービスへ移すと消える。';
+COMMENT ON TABLE request_sla_results IS '依頼の SLA の結果: 依頼の指標が止まったときに残す、その指標の結果。あとで指標・目標・営業時間を変えたり消したりしても、止まった指標はこの結果で数えるので、出した依頼の統計や実績が変わらない。依頼を再オープンして指標がまた動き出すと消え、次に止まったときに残し直す。解決した依頼は、ここにある結果だけを数える。依頼を別のサービスへ移すと消える。';
 COMMENT ON COLUMN request_sla_results.request_id IS '依頼: 依頼を消すと消える';
 COMMENT ON COLUMN request_sla_results.metric_id IS '指標: 止まったときの指標の ID。指標を消しても結果は残るので、外部キーにしない';
 COMMENT ON COLUMN request_sla_results.metric_name IS '指標の名前: 止まったときの名前。指標が残っていればいまの名前で、消えていればこの名前で数える';

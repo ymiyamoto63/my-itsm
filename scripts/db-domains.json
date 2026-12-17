@@ -373,7 +373,7 @@
       },
       {
         "name": "月次の報告",
-        "about": "顧客企業ごとに、前の月の顧客別のレポートをお客様へメールで送る設定。",
+        "about": "顧客企業ごとに、前の月の顧客ごとの実績をお客様へメールで送る設定。",
         "tables": [
           "monthly_reports",
           "monthly_report_recipients"
