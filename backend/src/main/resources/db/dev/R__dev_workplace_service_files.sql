@@ -13,7 +13,7 @@ FROM (VALUES
      'STAFF', E'拠点のルーターが応答しないときの手順\n1. 監視画面で拠点の回線の状態を確かめる\n2. 回線が正常なら、リモートでルーターを再起動する\n3. 10 分たっても戻らなければ、保守業者に連絡する (保守の窓口は台帳を参照)')
 ) AS f (id, title, kind, file_name, audience, body)
 JOIN services s ON s.key = 'NET'
-JOIN users u ON u.email = 'agent@example.com'
+JOIN users u ON u.email = 'network.lead@example.com'
 ON CONFLICT DO NOTHING;
 
 INSERT INTO service_file_customers (file_id, company_id)
@@ -29,6 +29,6 @@ SELECT '7b3f2a10-5c1d-4e8a-9f00-000000000002'::uuid, s.id, '昨年度の作業�
        E'2025 年度の作業計画',
        'STAFF', 'PUBLISHED', u.id, now() - interval '400 days'
 FROM services s
-JOIN users u ON u.email = 'agent@example.com'
+JOIN users u ON u.email = 'network.lead@example.com'
 WHERE s.key = 'NET'
 ON CONFLICT DO NOTHING;

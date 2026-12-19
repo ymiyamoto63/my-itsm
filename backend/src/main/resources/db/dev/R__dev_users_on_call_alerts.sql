@@ -14,7 +14,7 @@ SELECT a.id::uuid, p.id, '019acb00-0000-7000-8000-0000000a1e01', a.alias, a.mess
        CASE WHEN a.status = 'ACKNOWLEDGED' THEN u.id END,
        CASE WHEN a.status = 'ACKNOWLEDGED' THEN now() - a.age / 2 END
 FROM services p
-JOIN users u ON u.email = 'agent@example.com'
+JOIN users u ON u.email = 'network.lead@example.com'
 JOIN (VALUES
         ('019acb00-0000-7000-8000-0000000a1e11', 'vpn-gw-01', 'VPN ゲートウェイの応答がない',
          'vpn-gw-01 への ping が 3 分間失敗しています。', 'HIGHEST', 'OPEN', 3, interval '20 minutes'),

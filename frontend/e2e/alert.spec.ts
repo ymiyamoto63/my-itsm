@@ -1,5 +1,5 @@
 import { request } from '@playwright/test'
-import { confirmIn, expect, statusMessage, test } from './fixtures'
+import { confirmIn, expect, signOut, statusMessage, test } from './fixtures'
 
 test('an admin connects a monitoring tool and staff handle its alerts', async ({
   page,
@@ -72,13 +72,20 @@ test('agents see alerts and only the lead of the department manages the integrat
   page,
   signIn,
 }) => {
-  await signIn('agent', 'alerts')
+  await signIn('network.lead', 'alerts')
   await page.getByRole('combobox', { name: /^サービス/ }).selectOption('NET')
   await page.getByRole('button', { name: '確認済み' }).click()
   await expect(
     page.getByRole('list', { name: '確認済み' }).getByText('コアスイッチの CPU 使用率が高い'),
   ).toBeVisible()
   await expect(page.getByRole('region', { name: '受け口' })).toBeVisible()
-  await page.getByRole('combobox', { name: /^サービス/ }).selectOption('CLD')
+  await signOut(page)
+
+  await signIn('network.regular', 'alerts')
+  await page.getByRole('combobox', { name: /^サービス/ }).selectOption('NET')
+  await page.getByRole('button', { name: '確認済み' }).click()
+  await expect(
+    page.getByRole('list', { name: '確認済み' }).getByText('コアスイッチの CPU 使用率が高い'),
+  ).toBeVisible()
   await expect(page.getByRole('region', { name: '受け口' })).toHaveCount(0)
 })

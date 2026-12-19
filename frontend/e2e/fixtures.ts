@@ -1,6 +1,12 @@
 import { expect, test as base, type Locator, type Page } from '@playwright/test'
 
-type Account = 'admin' | 'agent' | 'cloud' | 'security' | 'customer' | 'customer3'
+type Account =
+  | 'admin'
+  | 'system.regular'
+  | `${'network' | 'cloud' | 'security'}.${'lead' | 'regular' | 'contract'}`
+  | 'customer'
+  | 'customer2'
+  | 'customer3'
 
 export const test = base.extend<{ signIn: (account: Account, path?: string) => Promise<void> }>({
   page: async ({ page }, use) => {

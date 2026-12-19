@@ -8,6 +8,6 @@ SELECT '6f1d6c1e-5a3b-4c2d-9e8f-000000000061', p.id, t.id, '{年月} のルー�
     (date_trunc('month', current_date) + INTERVAL '1 month' + TIME '09:00') AT TIME ZONE 'Asia/Tokyo'
 FROM services p
 JOIN request_types t ON t.service_id = p.id AND t.name = '構成の変更'
-JOIN users u ON u.email = 'agent@example.com'
+JOIN users u ON u.email = 'network.lead@example.com'
 WHERE p.key = 'NET'
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE SET reporter_id = EXCLUDED.reporter_id;

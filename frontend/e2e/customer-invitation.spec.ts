@@ -9,7 +9,7 @@ test(
   ),
   async ({ page, signIn }) => {
     const email = `invited-${String(Date.now())}@example.com`
-    await signIn('agent', 'my-work')
+    await signIn('network.lead', 'my-work')
     await page.getByRole('link', { name: 'お客様の招待' }).first().click()
     await page.getByLabel('組織').selectOption({ label: 'サンプル商事 大阪支店 (サンプル商事)' })
     await page.getByLabel('メールアドレス').fill(email)

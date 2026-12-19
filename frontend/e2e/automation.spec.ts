@@ -20,11 +20,11 @@ test('an automation rule answers and assigns new requests', async ({ page, signI
   await page.getByLabel('コメントの本文').fill('受け付けました。担当者からご連絡します。')
   await page.getByRole('button', { name: '操作を追加' }).click()
   await page.getByLabel('2 番目の操作').selectOption('ASSIGN')
-  await page.getByLabel('担当者を変える').selectOption({ label: 'エージェント 花子' })
+  await page.getByLabel('担当者を変える').selectOption({ label: 'システム管理 社員' })
   await page.getByRole('button', { name: '保存' }).click()
   const rule = page.getByRole('article', { name: '受付の自動返信' })
   await expect(rule).toContainText('依頼が作られたとき')
-  await expect(rule).toContainText('担当者を エージェント 花子 にする')
+  await expect(rule).toContainText('担当者を システム管理 社員 にする')
   await signOut(page)
 
   await signIn('customer', `portal/${key}`)
@@ -36,9 +36,9 @@ test('an automation rule answers and assigns new requests', async ({ page, signI
   const requestKey = page.url().split('/').at(-1) ?? ''
   await signOut(page)
 
-  await signIn('agent', `queue/${requestKey}`)
+  await signIn('system.regular', `queue/${requestKey}`)
   await expect(
-    page.getByText('自動化ルール「受付の自動返信」が担当者を エージェント 花子 さんにしました'),
+    page.getByText('自動化ルール「受付の自動返信」が担当者を システム管理 社員 さんにしました'),
   ).toBeVisible()
   await signOut(page)
 
@@ -124,7 +124,7 @@ test('a rule notes priority changes on requests with its label', async ({ page, 
   const requestKey = page.url().split('/').at(-1) ?? ''
   await signOut(page)
 
-  await signIn('agent', `queue/${requestKey}`)
+  await signIn('system.regular', `queue/${requestKey}`)
   await choose(page.getByLabel('優先度', { exact: true }), '高')
   await expect(page.getByText('優先度を「中」から「高」に変更しました')).toBeVisible()
   await expect(page.getByText('優先度が変わったので見直してください')).toHaveCount(0)
@@ -172,7 +172,7 @@ test('a rule labels a request and hands it to a team', async ({ page, request, s
   await expect(rule).toContainText('ラベル「引き継ぎ」を付ける')
   await signOut(page)
 
-  await signIn('agent', 'queue?view=open')
+  await signIn('network.lead', 'queue?view=open')
   await page.getByRole('link', { name: summary }).click()
   const labels = page.getByLabel('ラベル', { exact: true })
   await labels.fill(route)

@@ -16,7 +16,9 @@ test('a request goes through once enough approvers approve it', async ({ page, s
 
   await page.getByRole('link', { name: 'ワークフロー' }).click()
   await page.getByRole('checkbox', { name: '「サポート待ち」で承認を求める' }).check()
-  await page.getByLabel('承認者のメールアドレス').fill('agent@example.com\nadmin@example.com')
+  await page
+    .getByLabel('承認者のメールアドレス')
+    .fill('system.regular@example.com\nadmin@example.com')
   await page.getByLabel('必要な承認の数').fill('2')
   await page.getByLabel('承認されたら').selectOption({ label: '対応中' })
   await page.getByLabel('却下されたら').selectOption({ label: '解決済み' })
@@ -33,7 +35,7 @@ test('a request goes through once enough approvers approve it', async ({ page, s
   await expect(approval.getByRole('button', { name: '承認する' })).toHaveCount(0)
   await signOut(page)
 
-  await signIn('agent')
+  await signIn('system.regular')
   await page.getByRole('link', { name: '承認', exact: true }).click()
   await page.getByRole('link', { name: new RegExp(summary) }).click()
   await page.getByRole('button', { name: '承認する' }).click()
@@ -42,7 +44,7 @@ test('a request goes through once enough approvers approve it', async ({ page, s
   await expect(waiting.getByRole('button', { name: '承認する' })).toHaveCount(0)
   await signOut(page)
 
-  await signIn('agent', 'queue')
+  await signIn('system.regular', 'queue')
   await page.goto(`queue/${key}-1`)
   const approvers = page.getByRole('region', { name: '承認者', exact: true })
   await expect(approvers.getByText('承認済み')).toBeVisible()

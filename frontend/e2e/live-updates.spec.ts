@@ -6,7 +6,7 @@ test('the queue and the request page update without reloading', async ({
   browser,
 }) => {
   const summary = `プリンターが動かない ${String(Date.now())}`
-  await signIn('agent', 'queue?view=unassigned')
+  await signIn('network.lead', 'queue?view=unassigned')
   await expect(page.getByRole('heading', { name: 'キュー' })).toBeVisible()
 
   const customerContext = await browser.newContext()

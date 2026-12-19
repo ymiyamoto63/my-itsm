@@ -38,7 +38,7 @@ test(
     await expect(page.getByText(/この承認は止まっています/)).toHaveCount(0)
     await signOut(page)
 
-    await signIn('agent', 'queue?view=open')
+    await signIn('system.regular', 'queue?view=open')
     const row = page.getByRole('row', { name: new RegExp(summary) })
     await expect(row.getByText('承認が止まっています')).toBeVisible()
     await row.getByRole('link', { name: summary }).click()
@@ -46,7 +46,7 @@ test(
     await expect(waiting.getByText(/この承認は止まっています/)).toBeVisible()
 
     const approvers = page.getByRole('region', { name: '承認者', exact: true })
-    await approvers.getByLabel('足す承認者のメールアドレス').fill('agent@example.com')
+    await approvers.getByLabel('足す承認者のメールアドレス').fill('system.regular@example.com')
     await approvers.getByRole('button', { name: '足す' }).click()
     await expect(waiting.getByText(/この承認は止まっています/)).toHaveCount(0)
     await waiting.getByRole('button', { name: '承認する' }).click()

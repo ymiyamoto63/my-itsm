@@ -5,7 +5,7 @@ test('an agent raises a request for a customer who then sees it as their own', a
   signIn,
 }) => {
   const summary = `電話での受付 ${String(Date.now())}`
-  await signIn('agent', 'queue')
+  await signIn('network.lead', 'queue')
   await page.getByRole('link', { name: '代わりに依頼を出す' }).click()
   await page.getByRole('combobox', { name: /^サービス/ }).selectOption({ label: 'ネットワーク' })
   await page.getByLabel('リクエストタイプ').selectOption({ label: '通信の障害' })

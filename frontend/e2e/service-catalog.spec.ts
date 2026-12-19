@@ -13,7 +13,7 @@ test('a department lead changes the tier of a service and agents find it there',
   await expect(tier3.getByRole('heading', { name })).toBeVisible()
   await signOut(page)
 
-  await signIn('agent', 'services')
+  await signIn('network.lead', 'services')
   await page.getByLabel('サービスを絞り込む').fill(name)
   await page.getByRole('link', { name }).click()
   await expect(page.getByText('ネットワーク部')).toBeVisible()

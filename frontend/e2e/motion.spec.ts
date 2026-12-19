@@ -15,7 +15,7 @@ test('menus open with a short motion that stops when the OS asks for less motion
   page,
   signIn,
 }) => {
-  await signIn('agent', 'work')
+  await signIn('network.lead', 'work')
   expect(await menuAnimation(page)).toEqual({ name: 'pop-in', duration: '0.15s' })
 
   await page.keyboard.press('Escape')

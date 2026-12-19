@@ -11,7 +11,13 @@ const route = useRoute()
 const router = useRouter()
 const queryClient = useQueryClient()
 const showDevAccounts = import.meta.env.DEV
-const devAccounts = ['admin@example.com', 'agent@example.com', 'customer@example.com']
+const devAccounts = [
+  'admin@example.com',
+  'network.lead@example.com',
+  'network.regular@example.com',
+  'network.contract@example.com',
+  'customer@example.com',
+]
 
 function isInternalPath(value: unknown): value is string {
   return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')

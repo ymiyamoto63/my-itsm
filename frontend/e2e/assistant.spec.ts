@@ -36,7 +36,7 @@ test('the assistant panel answers that no AI is connected and forgets the talk a
   await expect(log).toContainText('依頼の状況は?')
   await signOut(page)
 
-  await signIn('agent', '')
+  await signIn('network.lead', '')
   await expect(panel.getByRole('log')).toHaveCount(0)
   await expect(panel.getByRole('button', { name: 'この依頼を要約して' })).toBeVisible()
   await panel.getByRole('button', { name: 'AI アシスタントを閉じる' }).click()

@@ -23,7 +23,7 @@ test('an agent saves a reply template and pastes it into a reply filled in for t
   })
   expect(mailed.ok()).toBe(true)
 
-  await signIn('agent', 'reply-templates/NET')
+  await signIn('network.lead', 'reply-templates/NET')
   await page.getByRole('button', { name: 'テンプレートを追加' }).click()
   await page.getByLabel('名前').fill(name)
   await page.getByLabel('本文').fill('{報告者} 様、{依頼番号} の件でお待たせしています。{自分}')
@@ -40,7 +40,7 @@ test('an agent saves a reply template and pastes it into a reply filled in for t
   await finder.getByRole('button', { name: `${name} を返信に貼り付け` }).click()
   const reply = page.getByRole('textbox', { name: '返信', exact: true })
   await expect(reply).toHaveValue(
-    `顧客 一郎 様、${key} の件でお待たせしています。エージェント 花子`,
+    `顧客 一郎 様、${key} の件でお待たせしています。ネットワーク 責任者`,
   )
   await page.getByRole('button', { name: '返信する' }).click()
   await expect(page.getByText(`顧客 一郎 様、${key} の件でお待たせしています。`)).toBeVisible()

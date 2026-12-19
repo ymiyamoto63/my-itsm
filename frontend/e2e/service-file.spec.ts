@@ -23,7 +23,7 @@ test('a file for every customer waits for another lead to approve it', async ({ 
   await contractService(page, '配布ファイル')
   await signOut(page)
 
-  await signIn('cloud', `portal/${key}`)
+  await signIn('cloud.regular', `portal/${key}`)
   const files = page.getByRole('region', { name: '配布ファイル' })
   await files.getByRole('button', { name: 'ファイルを追加' }).click()
   await files.getByLabel('ファイル', { exact: true }).setInputFiles({
@@ -42,7 +42,7 @@ test('a file for every customer waits for another lead to approve it', async ({ 
   await expect(page.getByRole('link', { name: `${title} をダウンロード` })).toHaveCount(0)
   await signOut(page)
 
-  await signIn('admin')
+  await signIn('cloud.lead')
   await page.getByRole('link', { name: '承認', exact: true }).click()
   await page.getByRole('link', { name: new RegExp(`配布ファイルの公開: ${title}`) }).click()
   await expect(page.getByRole('link', { name: /手順書\.txt/ })).toBeVisible()

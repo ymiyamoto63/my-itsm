@@ -17,7 +17,7 @@ test('an agent works a request and the customer sees only the public reply', asy
   const agentContext = await browser.newContext()
   const agent = await agentContext.newPage()
   await agent.goto('queue?view=unassigned')
-  await agent.getByLabel('メールアドレス').fill('agent@example.com')
+  await agent.getByLabel('メールアドレス').fill('network.lead@example.com')
   await agent.getByLabel('パスワード').fill('password')
   await agent.getByRole('button', { name: 'ログイン' }).click()
   await agent.getByRole('link', { name: summary }).click()
