@@ -125,3 +125,7 @@ jobs:
       - name: Check that the app answers
         if: steps.server.outputs.up == 'true'
         run: curl --fail --silent --show-error --retry 36 --retry-delay 5 --retry-all-errors "$APP_BASE_URL/readyz"
+
+      - name: Say how to mark the fix
+        if: failure()
+        run: echo "::error::デプロイに失敗しました。直す pull request には、マージの前に hotfix のラベルを付けてください (手戻りの記録に使う。docs/decisions.md)"

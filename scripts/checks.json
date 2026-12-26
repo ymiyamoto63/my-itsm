@@ -187,6 +187,12 @@
       "about": "GitHub の Actions の画面から、版 (`v1.2.3`) を入れて main で動かす。`publish` を付けなければ証跡を作って成果物に残すだけで、付けるとリリースを公開する。`CI passed` が通っていないコミットと、すでにある版では失敗する。要件の文章は `scripts/requirement-texts.mjs` がテストのコードから書き出す。証跡の作り方に関わるファイルを変えた pull request でも、公開の手前まで動く。"
     },
     {
+      "path": ".github/workflows/quality-trends.yml",
+      "runs": "`.github/workflows/quality-trends.yml`",
+      "title": "品質の推移",
+      "about": "毎週月曜の 3 時 (日本時間) に main で、コードの重複、複雑な関数への集中度、結果の変わるテスト、デプロイの失敗と手戻りを測る。合否には使わない。結果の変わるテストは、同じコミットですべてのテストを 3 回ずつ流して見つける。記録は `quality-history` ブランチの `history.jsonl` に 1 行ずつ加え、グラフのレポート (HTML と PDF) は成果物に残す。測れない指標があると失敗するが、測れた分は記録する。このワークフローを変えた pull request では、記録を加えずに動かす。"
+    },
+    {
       "path": "scripts/fail-first-tests.mjs",
       "runs": "CI の New requirement tests fail on the code before the change (PR だけ)",
       "title": "新しい要件のテストが変更前に落ちること",

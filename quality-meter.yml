@@ -18,6 +18,13 @@ requirements:
   texts: frontend/test-results/requirement-texts.json
   reports: [frontend/test-results/evidence.json]
   evidence: [screenshot, video]
+trends:
+  duplication: { format: jscpd-json, path: trends/jscpd-report.json }
+  repeatedTests:
+    - { format: junit-xml, path: "trends/repeat-backend-*/TEST-*.xml" }
+    - { format: junit-xml, path: "trends/repeat-frontend/*.xml" }
+    - { format: playwright-json, path: "trends/repeat-e2e-*/results.json" }
+  deployments: { workflow: deploy.yml, step: Start the new version, reworkLabel: hotfix, reworkSince: 2026-12-26, path: trends/deployments.json }
 gates:
   branchCoverage: { min: 80 }
   architecture: { maxNew: 0 }
