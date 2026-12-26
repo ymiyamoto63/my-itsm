@@ -181,6 +181,12 @@
       "about": "必要なときに、あるコミットの要件と証拠の報告書 (Markdown) を作る。要件はそのコミットのテストのコードから読み、要件ごとの証拠と、証拠の強さ (モデル検査、プロパティテスト、全 API の掃討、E2E、API・単体の例) ごとの件数を並べる。合否はそのコミットの `CI passed` で示す。`CI passed` が通ったコミットでは、要件のテストはすべて走って通っている (要件のテストが必ず走ることは `scripts/check-requirements.mjs` が守る)。報告書はリポジトリに置かず、CI でも作らない。処理は `scripts/evidence.mjs` にあり、`scripts/evidence.test.mjs` で検査する。"
     },
     {
+      "path": ".github/workflows/release.yml",
+      "runs": "`.github/workflows/release.yml`",
+      "title": "リリースと要件の証跡",
+      "about": "GitHub の Actions の画面から、版 (`v1.2.3`) を入れて main で動かす。`publish` を付けなければ証跡を作って成果物に残すだけで、付けるとリリースを公開する。`CI passed` が通っていないコミットと、すでにある版では失敗する。要件の文章は `scripts/requirement-texts.mjs` がテストのコードから書き出す。証跡の作り方に関わるファイルを変えた pull request でも、公開の手前まで動く。"
+    },
+    {
       "path": "scripts/fail-first-tests.mjs",
       "runs": "CI の New requirement tests fail on the code before the change (PR だけ)",
       "title": "新しい要件のテストが変更前に落ちること",
