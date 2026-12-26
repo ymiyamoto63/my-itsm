@@ -56,3 +56,30 @@ test('a customer and an agent talk a request through to resolution', async ({
   await expect(page.getByRole('textbox', { name: '返信' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: '再オープンする' })).toHaveCount(0)
 })
+
+test('a customer keeps the reply they typed while the one before was being sent', async ({
+  page,
+  signIn,
+}) => {
+  await signIn('customer', 'portal/NET')
+  await page.getByRole('link', { name: /通信の障害/ }).click()
+  await page.getByLabel('件名').fill(`返信を続けて書く ${String(Date.now())}`)
+  await page.getByLabel('影響の大きさ').selectOption('自分だけ')
+  await page.getByRole('button', { name: '送信' }).click()
+  await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
+
+  const held = Promise.withResolvers<undefined>()
+  await page.route('**/api/requests/*/replies', async (route) => {
+    await held.promise
+    await route.continue()
+  })
+  const reply = page.getByRole('textbox', { name: '返信' })
+  await reply.fill('先に送る返信')
+  await page.getByRole('button', { name: '返信する' }).click()
+  await expect(page.getByRole('button', { name: '送信中' })).toBeVisible()
+  await reply.fill('続けて書いた返信')
+  held.resolve(undefined)
+  await expect(page.getByRole('button', { name: '返信する' })).toBeEnabled()
+  await expect(page.getByText('先に送る返信')).toBeVisible()
+  await expect(reply).toHaveValue('続けて書いた返信')
+})
