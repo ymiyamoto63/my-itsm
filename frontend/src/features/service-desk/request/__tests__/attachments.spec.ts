@@ -84,6 +84,9 @@ describe('useAttachmentDrafts', () => {
     drafts.remove(drafts.drafts.value[0]?.key ?? -1)
     expect(drafts.tooMany.value).toBe(false)
     expect(drafts.ids.value).toHaveLength(10)
+
+    drafts.removeSent(drafts.drafts.value)
+    expect(drafts.drafts.value).toEqual([])
   })
 
   it('removes the sent files and keeps the one added while they were being sent', async () => {
