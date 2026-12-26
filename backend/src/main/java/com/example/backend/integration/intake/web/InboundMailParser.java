@@ -98,7 +98,7 @@ final class InboundMailParser {
             for (int i = 0; i < multipart.getCount(); i++) {
                 files.addAll(files(multipart.getBodyPart(i)));
             }
-            return files;
+            return List.copyOf(files);
         }
         String name = part.getFileName();
         if (name == null) {
