@@ -53,7 +53,21 @@ jobs:
           node-version-file: frontend/.node-version
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: docker compose up --build --detach --wait
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: maven-
+      - name: Build the Docker images without downloading from Maven Central
+        run: |
+          mkdir -p ~/.m2
+          docker buildx create --use --driver docker-container
+          docker buildx bake --allow="fs.read=$HOME/.m2" --file compose.yaml --load backend web \
+            --set backend.tags=my-itsm-backend:latest --set web.tags=my-itsm-web:latest \
+            --set "backend.contexts.maven-cache=$HOME/.m2"
+      - run: docker compose up --no-build --detach --wait
       - run: npm ci
         working-directory: frontend
       - run: npx playwright install --with-deps chromium
