@@ -67,7 +67,7 @@ jobs:
           E2E_EVIDENCE: 'true'
       - run: node scripts/requirement-texts.mjs > frontend/test-results/requirement-texts.json
         if: always()
-      - uses: ymiyamoto63/quality-meter@b79705809eebd3016a9c20ed279aa3f4b5c5f274
+      - uses: ymiyamoto63/quality-meter@e67e453da761df07a4f79eb0fa65a9493d2c485d
         if: always()
         with:
           command: requirements
