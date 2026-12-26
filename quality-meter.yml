@@ -25,6 +25,12 @@ trends:
     - { format: junit-xml, path: "trends/repeat-frontend/*.xml" }
     - { format: playwright-json, path: "trends/repeat-e2e-*/results.json" }
   deployments: { workflow: deploy.yml, step: Start the new version, reworkLabel: hotfix, reworkSince: 2026-12-26, path: trends/deployments.json }
+verification:
+  logic: quality-meter-logic.yml
+  reports:
+    - { format: jbmc-json, path: "verification/jbmc/*.json" }
+    - { format: alloy-receipt, path: verification/alloy/receipt.json }
+    - { format: junit-xml, path: "verification/tests/TEST-*PropertyTest.xml" }
 gates:
   branchCoverage: { min: 80 }
   architecture: { maxNew: 0 }

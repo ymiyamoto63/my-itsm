@@ -378,7 +378,7 @@ jobs:
         with:
           name: quality-frontend
           path: frontend/coverage
-      - uses: ymiyamoto63/quality-meter@0ba2029810cb1d4bf98ed4da133c3822abb993ed
+      - uses: ymiyamoto63/quality-meter@27ee22d05df0a64fbfe55bf3ccde76df919c7ad0
         with:
           base: HEAD^1
           report-only: true

@@ -1,0 +1,81 @@
+version: 1
+logic:
+  - id: retention
+    name: データの保存期間と削除
+    risk: 残すべき依頼や添付を消してしまい、元に戻せない
+    code: [backend/src/main/java/com/example/backend/servicedesk/retention/domain/*.java]
+    properties:
+      - text: 受け付けた設定では、依頼は 1 年から 30 年、添付は 1 年以上で依頼より長くない期間だけ残る
+        by: code-proof
+        name: com.example.backend.servicedesk.retention.domain.RetentionPolicyProof.keptYearsStayInRange
+        reached: com.example.backend.servicedesk.retention.domain.RetentionPolicyProof.somePolicyIsAccepted
+      - text: 受け付けた設定では、期限切れのファイルと契約が終わった会社のデータを残す日数は 0 日から 3650 日
+        by: code-proof
+        name: com.example.backend.servicedesk.retention.domain.RetentionPolicyProof.keptDaysStayInRange
+        reached: com.example.backend.servicedesk.retention.domain.RetentionPolicyProof.somePolicyIsAccepted
+      - text: 設定した期間が過ぎていないデータは、消えない
+  - id: approval
+    name: 依頼の承認
+    risk: 承認を待つ依頼が、誰にも気づかれずに止まる
+    code: [backend/src/main/java/com/example/backend/servicedesk/request/domain/PendingApproval.java, backend/src/main/java/com/example/backend/servicedesk/request/application/Approvals.java, backend/src/main/java/com/example/backend/servicedesk/request/infrastructure/ApproverScope.java, backend/src/main/java/com/example/backend/servicedesk/approver/application/ApproverRoster.java]
+    properties:
+      - text: 承認待ちの依頼は、承認者の誰かが進められるか、止まった承認としてスタッフに見える
+        by: design-model
+        name: everyWaitingApprovalCanMoveOnOrIsShownAsStuck
+        assumes: [プログラムが模型のとおりに動く (模型の前提にした 7 か所のコードが変わっていないことは、CI が確かめる)]
+      - text: 止まった承認に、承認の権限を持つスタッフを足すと、その人が決められる
+        by: design-model
+        name: aStaffApproverAddedToAStuckApprovalCanDecide
+      - text: 承認者とその代理人は、自分が承認するはずの依頼だけを見て、承認を待つ
+        by: property-test
+        name: CustomerVisibilityPropertyTest.approversAndTheirDelegatesSeeAndAwaitExactlyTheRequestsTheRulesSay
+  - id: customer-visibility
+    name: お客様に見せる依頼の範囲
+    risk: ほかの会社の依頼が見えてしまう
+    code: [backend/src/main/java/com/example/backend/servicedesk/request/infrastructure/JdbcServiceRequests.java]
+    properties:
+      - text: お客様は、自分の依頼と、組織や会社に共有された依頼だけを見られる
+        by: property-test
+        name: CustomerVisibilityPropertyTest.aCustomerSeesExactlyTheRequestsTheRulesShowThem
+      - text: お客様は、報告者と同じ会社にいる間だけ、参加者として依頼を見られる
+        by: property-test
+        name: CustomerVisibilityPropertyTest.aCustomerTakesPartOnlyWhileInTheReportersCompany
+  - id: contract-access
+    name: 契約によるサービスの利用可否
+    risk: 契約のない会社に使わせる、または契約した会社が使えない
+    code: [backend/src/main/java/com/example/backend/configuration/contract/infrastructure/JdbcPortalAudiences.java]
+    properties:
+      - text: サービスは、契約の規則が認める人、組織、会社にだけ開く
+        by: property-test
+        name: PortalAudiencesPropertyTest.contractsAdmitExactlyWhomTheRulesAdmit
+      - text: 契約は、規則の言う範囲にだけ効く
+        by: property-test
+        name: PortalAudiencesPropertyTest.contractsApplyAndGovernExactlyWhereTheRulesSay
+  - id: sla-clock
+    name: 対応期限 (SLA) の時計
+    risk: 期限を守れたかどうかを誤って報告する
+    code: [backend/src/main/java/com/example/backend/servicedesk/sla/domain/SlaMetric.java, backend/src/main/java/com/example/backend/platform/department/domain/BusinessCalendar.java]
+    properties:
+      - text: 経過時間は、時刻が進んでも減らない
+        by: property-test
+        name: SlaMetricPropertyTest.elapsedTimeNeverGoesDown
+      - text: 経過時間は、受け付けからの営業時間を超えない
+        by: property-test
+        name: SlaMetricPropertyTest.elapsedTimeIsAtMostTheWorkingTimeSinceSubmission
+      - text: 動いている時計だけが、1 分に 1 分ずつ進む
+        by: property-test
+        name: SlaMetricPropertyTest.aRunningClockCountsEveryMinuteAndAnyOtherClockStandsStill
+      - text: 営業時間は、期間をどこで分けても合計が変わらない
+        by: property-test
+        name: BusinessCalendarPropertyTest.workingTimeAddsUpAcrossAnySplit
+  - id: on-call
+    name: 障害対応の当番表
+    risk: 障害が起きたとき、誰にも連絡が届かない時間ができる
+    code: [backend/src/main/java/com/example/backend/alerting/oncall/domain/OnCallRotation.java]
+    properties:
+      - text: 当番の予定は、期間を隙間も重なりもなく覆う
+        by: property-test
+        name: OnCallRotationPropertyTest.theTimelineCoversTheWholeRangeWithoutGapsOrOverlaps
+      - text: 予定のどの時点でも、その人が当番になる
+        by: property-test
+        name: OnCallRotationPropertyTest.everyMomentOfAShiftHasItsPersonOnCall

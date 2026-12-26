@@ -6,3 +6,4 @@ playwright-report/
 /fail-first-tests.json
 .playwright-cli/
 /trends/
+/verification/
