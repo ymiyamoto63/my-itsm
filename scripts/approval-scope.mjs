@@ -52,14 +52,19 @@ function sha1Of(bytes) {
   return createHash('sha1').update(bytes).digest('hex')
 }
 
+export function execModel(jar, model, out) {
+  const run = spawnSync('java', ['-jar', jar, 'exec', '-q', '-f', '-c', '*', '-o', out, '-t', 'text', model], { encoding: 'utf8' })
+  if (run.error) throw new Error(`java を起動できない (Alloy には Java 11 以上が要る): ${run.error.message}`)
+  const receipt = join(out, 'receipt.json')
+  if (!existsSync(receipt)) throw new Error(`Alloy が結果を書かなかった:\n${run.stdout}${run.stderr}`)
+  return { run, receipt }
+}
+
 export function runModel(jar, model = MODEL) {
   const out = mkdtempSync(join(tmpdir(), 'approval-scope-'))
   try {
-    const run = spawnSync('java', ['-jar', jar, 'exec', '-q', '-f', '-c', '*', '-o', out, '-t', 'text', model], { encoding: 'utf8' })
-    if (run.error) throw new Error(`java を起動できない (Alloy には Java 11 以上が要る): ${run.error.message}`)
-    const receiptPath = join(out, 'receipt.json')
-    if (!existsSync(receiptPath)) throw new Error(`Alloy が結果を書かなかった:\n${run.stdout}${run.stderr}`)
-    const { commands } = JSON.parse(readFileSync(receiptPath, 'utf8'))
+    const { run, receipt } = execModel(jar, model, out)
+    const { commands } = JSON.parse(readFileSync(receipt, 'utf8'))
     const results = Object.fromEntries(Object.entries(commands).map(([name, command]) => [name, (command.solution ?? []).some((solution) => (solution.instances ?? []).length > 0)]))
     return { results, expectsMet: run.status === 0 }
   } finally {
@@ -97,4 +102,9 @@ export function codeProblems(read) {
   return COVERED.filter(({ file, text }) => !read(file).includes(text)).map(
     ({ file, assumes }) => `${file} がモデルの前提 (${assumes}) から外れた: コードを戻すか、${MODEL} を直してから COVERED を更新する`,
   )
+}
+
+if (import.meta.main) {
+  const { receipt } = execModel(await alloyJar(), MODEL, 'verification/alloy')
+  console.log(receipt)
 }

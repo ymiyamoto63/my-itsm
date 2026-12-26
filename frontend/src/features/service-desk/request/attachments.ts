@@ -78,8 +78,9 @@ export function useAttachmentDrafts(upload: Upload = uploadAttachment) {
     drafts.value = drafts.value.filter((draft) => draft.key !== key)
   }
 
-  function clear() {
-    drafts.value = []
+  function removeSent(sent: AttachmentDraft[]) {
+    const keys = new Set(sent.map((draft) => draft.key))
+    drafts.value = drafts.value.filter((draft) => !keys.has(draft.key))
   }
 
   const uploading = computed(() =>
@@ -107,7 +108,7 @@ export function useAttachmentDrafts(upload: Upload = uploadAttachment) {
     addDropped,
     addPasted,
     remove: removeDraft,
-    clear,
+    removeSent,
     uploading,
     ids,
     tooMany,

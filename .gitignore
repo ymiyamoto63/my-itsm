@@ -5,3 +5,5 @@ playwright-report/
 /.verify-evidence/
 /fail-first-tests.json
 .playwright-cli/
+/trends/
+/verification/

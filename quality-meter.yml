@@ -13,8 +13,27 @@ projects:
       path: "target/surefire-reports/TEST-*.ArchitectureTest.xml"
       rules: [ArchitectureTest.layersDependInward, ArchitectureTest.applicationResultsAreUsed, ArchitectureTest.domainIsPlainJava, ArchitectureTest.onlyWebUsesHttp, ArchitectureTest.onlyInfrastructureUsesJdbc, ArchitectureTest.transactionsStartInApplication, ArchitectureTest.useCasesDeclareWhoMayCallThem, ArchitectureTest.scheduledJobsRunOnTokyoTime, ArchitectureTest.servicesAreCalledThroughTheirPublicMethods, ArchitectureTest.webCallsOnlyGuardedUseCases, ArchitectureTest.aiToolsReadOtherFeaturesAsTheAsker, ArchitectureTest.accessRulesAreSpelledOutOnce, ArchitectureTest.requestsAreLockedThroughRequestLocks, ArchitectureTest.controllersLiveInWeb, ArchitectureTest.repositoriesLiveInInfrastructure, ArchitectureTest.featuresLiveInAGroup, ArchitectureTest.groupsAreFreeOfCycles, ArchitectureTest.featuresAreFreeOfCycles, ArchitectureTest.featuresTalkThroughApplicationOrDomain, ArchitectureTest.featuresStaySmall, ArchitectureTest.sharedDependsOnNoFeature, ArchitectureTest.noFieldInjection, ArchitectureTest.noStandardStreams, ArchitectureTest.noGenericExceptions, ArchitectureTest.noJavaUtilLogging, ArchitectureTest.noLegacyDateTypes, ArchitectureTest.timeComesFromTheClock, ArchitectureTest.mailIsQueuedWithTheChangeThatCausedIt, ArchitectureTest.noPublicFieldsOutsideConstants]
     tests: ["src/test/java/**"]
+requirements:
+  annotation: requirement
+  texts: frontend/test-results/requirement-texts.json
+  reports: [frontend/test-results/evidence.json]
+  evidence: [screenshot, video]
+trends:
+  duplication: { format: jscpd-json, path: trends/jscpd-report.json }
+  repeatedTests:
+    - { format: junit-xml, path: "trends/repeat-backend-*/TEST-*.xml" }
+    - { format: junit-xml, path: "trends/repeat-frontend/*.xml" }
+    - { format: playwright-json, path: "trends/repeat-e2e-*/results.json" }
+  deployments: { workflow: deploy.yml, step: Start the new version, reworkLabel: hotfix, reworkSince: 2026-12-26, path: trends/deployments.json }
+verification:
+  logic: quality-meter-logic.yml
+  reports:
+    - { format: jbmc-json, path: "verification/jbmc/*.json" }
+    - { format: alloy-receipt, path: verification/alloy/receipt.json }
+    - { format: junit-xml, path: "verification/tests/TEST-*PropertyTest.xml" }
 gates:
   branchCoverage: { min: 80 }
   architecture: { maxNew: 0 }
   testWeakening: { maxUnexplained: 0 }
+  requirements: { min: 100 }
 exclude: ["**/*.config.ts", "frontend/src/**/*messages.ts", "frontend/src/app/functional-spec.ts"]

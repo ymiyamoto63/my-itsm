@@ -181,6 +181,18 @@
       "about": "必要なときに、あるコミットの要件と証拠の報告書 (Markdown) を作る。要件はそのコミットのテストのコードから読み、要件ごとの証拠と、証拠の強さ (モデル検査、プロパティテスト、全 API の掃討、E2E、API・単体の例) ごとの件数を並べる。合否はそのコミットの `CI passed` で示す。`CI passed` が通ったコミットでは、要件のテストはすべて走って通っている (要件のテストが必ず走ることは `scripts/check-requirements.mjs` が守る)。報告書はリポジトリに置かず、CI でも作らない。処理は `scripts/evidence.mjs` にあり、`scripts/evidence.test.mjs` で検査する。"
     },
     {
+      "path": ".github/workflows/release.yml",
+      "runs": "`.github/workflows/release.yml`",
+      "title": "リリースと要件の証跡",
+      "about": "GitHub の Actions の画面から、版 (`v1.2.3`) を入れて main で動かす。`publish` を付けなければ証跡を作って成果物に残すだけで、付けるとリリースを公開する。`CI passed` が通っていないコミットと、すでにある版では失敗する。要件の文章は `scripts/requirement-texts.mjs` がテストのコードから書き出す。証跡の作り方に関わるファイルを変えた pull request でも、公開の手前まで動く。"
+    },
+    {
+      "path": ".github/workflows/quality-trends.yml",
+      "runs": "`.github/workflows/quality-trends.yml`",
+      "title": "品質の推移",
+      "about": "毎週月曜の 3 時 (日本時間) に main で、コードの重複、複雑な関数への集中度、結果の変わるテスト、デプロイの失敗と手戻りを測る。合否には使わない。結果の変わるテストは、同じコミットですべてのテストを 3 回ずつ流して見つける。記録は `quality-history` ブランチの `history.jsonl` に 1 行ずつ加え、グラフのレポート (HTML と PDF) は成果物に残す。測れない指標があると失敗するが、測れた分は記録する。このワークフローを変えた pull request では、記録を加えずに動かす。あわせて、重要な処理の性質を、プログラムの証明 (JBMC、`*Proof`)、設計の検証 (Alloy)、性質テスト (jqwik) でどこまで確かめたかを、`quality-meter-logic.yml` をもとに報告する。重要かどうかは人が決めて `approved` に日付を書き、書くまでは候補として数に入れない。指定した処理に反例か、信頼できない結果があると失敗する。"
+    },
+    {
       "path": "scripts/fail-first-tests.mjs",
       "runs": "CI の New requirement tests fail on the code before the change (PR だけ)",
       "title": "新しい要件のテストが変更前に落ちること",

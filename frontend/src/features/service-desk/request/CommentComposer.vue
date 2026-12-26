@@ -109,18 +109,22 @@ defineExpose({ insert })
 
 function send() {
   if (!canSend.value) return
+  const sentBody = body.value
+  const sentAttachments = attachments.drafts.value
   comment.mutate(
     {
-      body: body.value,
+      body: sentBody,
       internal: internal.value,
       attachmentIds: attachments.ids.value,
-      mentionIds: props.author === 'staff' ? mentionedIds(body.value, chosen.value) : [],
+      mentionIds: props.author === 'staff' ? mentionedIds(sentBody, chosen.value) : [],
     },
     {
       onSuccess: () => {
-        body.value = ''
-        chosen.value = []
-        attachments.clear()
+        if (body.value === sentBody) {
+          body.value = ''
+          chosen.value = []
+        }
+        attachments.removeSent(sentAttachments)
       },
     },
   )
