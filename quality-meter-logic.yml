@@ -4,7 +4,7 @@ logic:
     name: データの保存期間と削除
     risk: 残すべき依頼や添付を消してしまい、元に戻せない
     approved: 2026-12-26
-    code: [backend/src/main/java/com/example/backend/servicedesk/retention/domain/*.java]
+    code: [backend/src/main/java/com/example/backend/servicedesk/retention/domain/*.java, backend/src/main/java/com/example/backend/servicedesk/retention/application/RetentionClock.java, backend/src/main/java/com/example/backend/servicedesk/retention/application/EndedCompanies.java, backend/src/main/java/com/example/backend/servicedesk/retention/infrastructure/JdbcPurges.java]
     properties:
       - text: 受け付けた設定では、依頼は 1 年から 30 年、添付は 1 年以上で依頼より長くない期間だけ残る
         by: code-proof
@@ -15,6 +15,8 @@ logic:
         name: com.example.backend.servicedesk.retention.domain.RetentionPolicyProof.keptDaysStayInRange
         reached: com.example.backend.servicedesk.retention.domain.RetentionPolicyProof.somePolicyIsAccepted
       - text: 設定した期間が過ぎていないデータは、消えない
+        by: property-test
+        name: RetentionPropertyTest.theDailyPurgeRemovesExactlyTheDataWhosePeriodIsOver
   - id: approval
     name: 依頼の承認
     risk: 承認を待つ依頼が、誰にも気づかれずに止まる

@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.retention.application;
 import com.example.backend.configuration.asset.application.Assets;
 import com.example.backend.platform.department.domain.BusinessCalendar;
 import com.example.backend.platform.identity.application.Users;
+import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.retention.domain.DataPurged;
 import com.example.backend.servicedesk.retention.domain.EndedCompanyPurge;
@@ -12,6 +13,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -61,10 +63,12 @@ public class RetentionClock {
         Instant now = clock.instant();
         PurgeCutoffs cutoffs =
                 applied.policy().cutoffs(now, BusinessCalendar.standard().zone());
-        List<EndedCompanyPurge> companies = endedCompanies.due(cutoffs.contractsEndedBefore()).stream()
+        List<Map.Entry<CustomerCompanyId, String>> due = endedCompanies.due(cutoffs.contractsEndedBefore());
+        List<CustomerCompanyId> ended = due.stream().map(Map.Entry::getKey).toList();
+        List<EndedCompanyPurge> companies = due.stream()
                 .map(company -> new EndedCompanyPurge(
                         company.getValue(),
-                        purges.deleteRequestsOf(company.getKey()),
+                        purges.deleteRequestsOf(company.getKey(), ended),
                         assets.deleteHeldByCompany(company.getKey()),
                         purges.anonymizeCustomersOf(company.getKey(), now)))
                 .filter(EndedCompanyPurge::removedAnything)

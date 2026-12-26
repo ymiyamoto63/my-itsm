@@ -18,9 +18,9 @@ public interface Purges {
 
     int deleteAttachments(Instant uploadedBefore);
 
-    Optional<String> unheldCompanyWithData(CustomerCompanyId company);
+    Optional<String> unheldCompanyWithData(CustomerCompanyId company, List<CustomerCompanyId> ended);
 
-    List<RequestKey> deleteRequestsOf(CustomerCompanyId company);
+    List<RequestKey> deleteRequestsOf(CustomerCompanyId company, List<CustomerCompanyId> ended);
 
     int anonymizeCustomersOf(CustomerCompanyId company, Instant now);
 }

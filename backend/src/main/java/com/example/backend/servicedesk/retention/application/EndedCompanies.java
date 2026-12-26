@@ -19,9 +19,10 @@ class EndedCompanies {
     }
 
     List<Map.Entry<CustomerCompanyId, String>> due(LocalDate contractsEndedBefore) {
-        return contracts.companiesWhoseContractsAllEndedBefore(contractsEndedBefore).stream()
+        List<CustomerCompanyId> ended = contracts.companiesWhoseContractsAllEndedBefore(contractsEndedBefore);
+        return ended.stream()
                 .flatMap(company ->
-                        purges.unheldCompanyWithData(company).stream().map(name -> Map.entry(company, name)))
+                        purges.unheldCompanyWithData(company, ended).stream().map(name -> Map.entry(company, name)))
                 .toList();
     }
 }
