@@ -53,7 +53,21 @@ jobs:
           node-version-file: frontend/.node-version
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: docker compose up --build --detach --wait
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: maven-
+      - name: Build the Docker images without downloading from Maven Central
+        run: |
+          mkdir -p ~/.m2
+          docker buildx create --use --driver docker-container
+          docker buildx bake --allow="fs.read=$HOME/.m2" --file compose.yaml --load backend web \
+            --set backend.tags=my-itsm-backend:latest --set web.tags=my-itsm-web:latest \
+            --set "backend.contexts.maven-cache=$HOME/.m2"
+      - run: docker compose up --no-build --detach --wait
       - run: npm ci
         working-directory: frontend
       - run: npx playwright install --with-deps chromium
@@ -69,7 +83,7 @@ jobs:
         if: always()
       - run: git show origin/quality-history:history.jsonl > "$RUNNER_TEMP/history.jsonl"
         if: always()
-      - uses: ymiyamoto63/quality-meter@0ba2029810cb1d4bf98ed4da133c3822abb993ed
+      - uses: ymiyamoto63/quality-meter@27ee22d05df0a64fbfe55bf3ccde76df919c7ad0
         if: always()
         with:
           command: requirements
