@@ -94,7 +94,7 @@ Dependabot はメジャーの更新を出さない (`.github/dependabot.yml` の
 - 列挙の食い違いの検出 (`check-enum-sync.mjs`、名前の重なりで画面の一覧とバックエンドの enum を対応させる) は 2026-12-12 に消した。画面のスキーマが API の型より狭いと型チェックが落ちる (`contract.ts`、`check-api-types.mjs`) ので、同じ誤りをより確かに見つけるため。ほかの仕組みが同じ誤りを見つけるチェックは足さない。
 - 定期的に動いて掃除の PR を出すエージェントは置かない。文書とコードのずれは PR ごとの決定論のチェックで見つけ、全体の点検はフェーズの区切り (phase-review) と、ユーザーが頼んだとき (full-audit) に行う。
 
-- 変更の品質の判定 (変更行のブランチカバレッジ、アーキテクチャ規則、既存のテストの弱体化) に [quality-meter](https://github.com/ymiyamoto63/quality-meter) を使い、結果を CI の要約に出す (`quality-meter.yml`)。試用の間は、判定が不合格でもマージを止めない。ミューテーションスコアは、ふだんの pull request で解析しないので判定に含めない。静的解析は、Error Prone と ESLint が警告でも失敗するので含めない。
+- 変更の品質の判定 (変更行のブランチカバレッジ、アーキテクチャ規則、既存のテストの弱体化) に [quality-meter](https://github.com/ymiyamoto63/quality-meter) を使い、結果を CI の要約に出す (`quality-meter.yml`)。承認者向けのレポート (HTML と PDF) は CI の成果物に残す。試用の間は、判定が不合格でもマージを止めない。ミューテーションスコアは、ふだんの pull request で解析しないので判定に含めない。静的解析は、Error Prone と ESLint が警告でも失敗するので含めない。
 
 ## テストの依存
 
