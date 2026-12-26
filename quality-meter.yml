@@ -1,0 +1,20 @@
+version: 1
+projects:
+  frontend:
+    root: frontend
+    coverage: { format: vitest-json, path: coverage/coverage-final.json }
+    architecture: { format: depcruise-json, path: coverage/depcruise.json, rules: [no-circular, no-orphans, not-to-unresolvable, no-undeclared-dependency, no-dev-dependency-in-app-code, no-test-code-in-app-code, shared-imports-only-shared, features-do-not-import-app, other-features-only-through-index, features-live-in-a-group, app-uses-features-through-index] }
+    tests: ["src/**/*.spec.ts", "e2e/**/*.ts", "src/**/__tests__/**"]
+  backend:
+    root: backend
+    coverage: { format: jacoco-xml, path: target/site/jacoco/jacoco.xml }
+    architecture:
+      format: junit-xml
+      path: "target/surefire-reports/TEST-*.ArchitectureTest.xml"
+      rules: [ArchitectureTest.layersDependInward, ArchitectureTest.applicationResultsAreUsed, ArchitectureTest.domainIsPlainJava, ArchitectureTest.onlyWebUsesHttp, ArchitectureTest.onlyInfrastructureUsesJdbc, ArchitectureTest.transactionsStartInApplication, ArchitectureTest.useCasesDeclareWhoMayCallThem, ArchitectureTest.scheduledJobsRunOnTokyoTime, ArchitectureTest.servicesAreCalledThroughTheirPublicMethods, ArchitectureTest.webCallsOnlyGuardedUseCases, ArchitectureTest.aiToolsReadOtherFeaturesAsTheAsker, ArchitectureTest.accessRulesAreSpelledOutOnce, ArchitectureTest.requestsAreLockedThroughRequestLocks, ArchitectureTest.controllersLiveInWeb, ArchitectureTest.repositoriesLiveInInfrastructure, ArchitectureTest.featuresLiveInAGroup, ArchitectureTest.groupsAreFreeOfCycles, ArchitectureTest.featuresAreFreeOfCycles, ArchitectureTest.featuresTalkThroughApplicationOrDomain, ArchitectureTest.featuresStaySmall, ArchitectureTest.sharedDependsOnNoFeature, ArchitectureTest.noFieldInjection, ArchitectureTest.noStandardStreams, ArchitectureTest.noGenericExceptions, ArchitectureTest.noJavaUtilLogging, ArchitectureTest.noLegacyDateTypes, ArchitectureTest.timeComesFromTheClock, ArchitectureTest.mailIsQueuedWithTheChangeThatCausedIt, ArchitectureTest.noPublicFieldsOutsideConstants]
+    tests: ["src/test/java/**"]
+gates:
+  branchCoverage: { min: 80 }
+  architecture: { maxNew: 0 }
+  testWeakening: { maxUnexplained: 0 }
+exclude: ["**/*.config.ts", "frontend/src/**/*messages.ts", "frontend/src/app/functional-spec.ts"]
