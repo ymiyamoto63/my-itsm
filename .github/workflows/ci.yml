@@ -378,10 +378,11 @@ jobs:
         with:
           name: quality-frontend
           path: frontend/coverage
-      - uses: ymiyamoto63/quality-meter@1fc1ba9daa1c3c3112b234b1967319bfebfdeae5
+      - uses: ymiyamoto63/quality-meter@356404c2141341c82aa6008a4a649edfc8257eae
         with:
           base: HEAD^1
           report-only: true
+          pdf: true
 
   ci-passed:
     name: CI passed
