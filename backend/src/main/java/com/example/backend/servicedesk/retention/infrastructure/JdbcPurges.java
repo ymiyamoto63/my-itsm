@@ -11,6 +11,7 @@ import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -108,14 +109,22 @@ class JdbcPurges implements Purges {
 
     private static final String COMPANY_REQUESTS = """
             SELECT r.id FROM service_requests r
+            LEFT JOIN organizations shared ON shared.id = r.shared_with
+            LEFT JOIN contracts contract ON contract.id = r.contract_id
+            LEFT JOIN organizations party ON party.id = contract.organization_id
             WHERE (r.shared_with_company = :company
-                OR r.shared_with IN (SELECT o.id FROM organizations o WHERE o.company_id = :company)
-                OR r.contract_id IN (
-                    SELECT c.id FROM contracts c LEFT JOIN organizations o ON o.id = c.organization_id
-                    WHERE coalesce(c.company_id, o.company_id) = :company)
-                OR r.reporter_id IN (%s))
-              AND r.id NOT IN (SELECT h.request_id FROM legal_holds h WHERE h.request_id IS NOT NULL)
-            """;
+                OR shared.company_id = :company
+                OR contract.company_id = :company
+                OR party.company_id = :company
+                OR r.reporter_id IN (%%s))
+              AND NOT EXISTS (
+                  SELECT 1 FROM customer_companies other
+                  WHERE other.id IN (
+                          r.shared_with_company, shared.company_id, contract.company_id, party.company_id)
+                    AND (other.id <> ALL(:ended)
+                        OR EXISTS (SELECT 1 FROM legal_holds h WHERE h.company_id = other.id)))
+              AND r.id NOT IN (%s)
+            """.formatted(HELD_REQUESTS);
 
     private static final String ONLY_THEIR_CUSTOMERS = """
             SELECT u.id FROM users u
@@ -131,7 +140,7 @@ class JdbcPurges implements Purges {
     private static final String ANONYMIZED_DOMAIN = "anonymized.invalid";
 
     @Override
-    public Optional<String> unheldCompanyWithData(CustomerCompanyId company) {
+    public Optional<String> unheldCompanyWithData(CustomerCompanyId company, List<CustomerCompanyId> ended) {
         return jdbc.sql("""
                         SELECT c.name FROM customer_companies c
                         WHERE c.id = :company
@@ -145,13 +154,14 @@ class JdbcPurges implements Purges {
                                   SELECT 1 FROM users u WHERE u.id IN (%s) AND u.email NOT LIKE :anonymized))
                         """.formatted(COMPANY_REQUESTS.formatted(ONLY_THEIR_CUSTOMERS), ONLY_THEIR_CUSTOMERS))
                 .param("company", company.value())
+                .param("ended", idsOf(ended))
                 .param("anonymized", "%@" + ANONYMIZED_DOMAIN)
                 .query(String.class)
                 .optional();
     }
 
     @Override
-    public List<RequestKey> deleteRequestsOf(CustomerCompanyId company) {
+    public List<RequestKey> deleteRequestsOf(CustomerCompanyId company, List<CustomerCompanyId> ended) {
         return jdbc.sql("""
                         WITH deleted AS (
                             DELETE FROM service_requests WHERE id IN (%s)
@@ -160,6 +170,7 @@ class JdbcPurges implements Purges {
                         ORDER BY s.key, deleted.number
                         """.formatted(COMPANY_REQUESTS.formatted(ONLY_THEIR_CUSTOMERS)))
                 .param("company", company.value())
+                .param("ended", idsOf(ended))
                 .query((rs, row) -> new RequestKey(new ItServiceKey(rs.getString("key")), rs.getInt("number")))
                 .list();
     }
@@ -177,5 +188,9 @@ class JdbcPurges implements Purges {
                 .param("anonymized", "%@" + ANONYMIZED_DOMAIN)
                 .param("now", OffsetDateTime.ofInstant(now, ZoneOffset.UTC))
                 .update();
+    }
+
+    private static UUID[] idsOf(List<CustomerCompanyId> companies) {
+        return companies.stream().map(CustomerCompanyId::value).toArray(UUID[]::new);
     }
 }
