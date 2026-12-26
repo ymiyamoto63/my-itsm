@@ -26,7 +26,7 @@ test('a customer shares a request with their organization', async ({ page, signI
   await page.getByLabel('件名').fill(summary)
   await page.getByRole('radio', { name: new RegExp(`^${organization} に共有`) }).check()
   await page.getByRole('button', { name: '送信' }).click()
-  await expect(page.getByText(`${organization} に共有`)).toBeVisible()
+  await expect(page.getByText(`${organization} に共有`).first()).toBeVisible()
 
   const colleagueContext = await browser.newContext()
   const colleague = await colleagueContext.newPage()
