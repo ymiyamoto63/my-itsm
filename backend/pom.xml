@@ -6,7 +6,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.0</version>
+        <version>4.2.1</version>
         <relativePath/>
     </parent>
 
@@ -17,17 +17,19 @@
 
     <properties>
         <java.version>25</java.version>
+        <argLine/>
         <archunit.version>1.5.1</archunit.version>
-        <error-prone.version>2.53.0</error-prone.version>
+        <error-prone.version>2.54.0</error-prone.version>
+        <jacoco.version>0.8.16</jacoco.version>
         <jspecify.version>1.0.1</jspecify.version>
         <nullaway.version>0.14.4</nullaway.version>
-        <pitest.version>1.30.2</pitest.version>
+        <pitest.version>1.31.0</pitest.version>
         <pitest.mutationThreshold>95</pitest.mutationThreshold>
         <pitest.maxSurviving>-1</pitest.maxSurviving>
         <pitest-junit5.version>1.2.3</pitest-junit5.version>
         <jqwik.version>1.10.2</jqwik.version>
-        <springdoc.version>3.2.1</springdoc.version>
-        <spring-ai.version>2.1.0</spring-ai.version>
+        <springdoc.version>3.3.0</springdoc.version>
+        <spring-ai.version>2.1.1</spring-ai.version>
         <pdfbox.version>3.0.8</pdfbox.version>
         <targetClasses>com.example.backend.*</targetClasses>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
@@ -221,7 +223,7 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <argLine>-javaagent:${org.mockito:mockito-core:jar} -XX:-EnableDynamicAgentLoading -Xshare:off --enable-native-access=ALL-UNNAMED -Duser.timezone=Pacific/Kiritimati -Djava.security.egd=file:/dev/urandom</argLine>
+                    <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar} -XX:-EnableDynamicAgentLoading -Xshare:off --enable-native-access=ALL-UNNAMED -Duser.timezone=Pacific/Kiritimati -Djava.security.egd=file:/dev/urandom</argLine>
                 </configuration>
             </plugin>
             <plugin>
@@ -254,6 +256,25 @@
                     <execution>
                         <goals>
                             <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
                         </goals>
                     </execution>
                 </executions>

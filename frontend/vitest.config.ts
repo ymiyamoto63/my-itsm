@@ -10,6 +10,12 @@ export default mergeConfig(
       exclude: [...configDefaults.exclude, 'e2e/**'],
       root: fileURLToPath(new URL('./', import.meta.url)),
       sequence: { shuffle: true },
+      coverage: {
+        enabled: 'CI' in process.env,
+        provider: 'v8',
+        include: ['src/**/*.{ts,vue}'],
+        reporter: ['json'],
+      },
       env: { TZ: 'Pacific/Kiritimati' },
     },
   }),
