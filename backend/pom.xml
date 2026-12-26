@@ -17,8 +17,10 @@
 
     <properties>
         <java.version>25</java.version>
+        <argLine/>
         <archunit.version>1.5.1</archunit.version>
         <error-prone.version>2.53.0</error-prone.version>
+        <jacoco.version>0.8.16</jacoco.version>
         <jspecify.version>1.0.1</jspecify.version>
         <nullaway.version>0.14.4</nullaway.version>
         <pitest.version>1.30.2</pitest.version>
@@ -221,7 +223,7 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <argLine>-javaagent:${org.mockito:mockito-core:jar} -XX:-EnableDynamicAgentLoading -Xshare:off --enable-native-access=ALL-UNNAMED -Duser.timezone=Pacific/Kiritimati -Djava.security.egd=file:/dev/urandom</argLine>
+                    <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar} -XX:-EnableDynamicAgentLoading -Xshare:off --enable-native-access=ALL-UNNAMED -Duser.timezone=Pacific/Kiritimati -Djava.security.egd=file:/dev/urandom</argLine>
                 </configuration>
             </plugin>
             <plugin>
@@ -254,6 +256,25 @@
                     <execution>
                         <goals>
                             <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
                         </goals>
                     </execution>
                 </executions>
