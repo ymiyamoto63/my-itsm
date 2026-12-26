@@ -73,7 +73,7 @@ describe('useAttachmentDrafts', () => {
     expect(drafts.drafts.value[0]?.problem).toBe('tooLarge')
   })
 
-  it('removes and clears drafts and limits how many are sent at once', async () => {
+  it('removes drafts and limits how many are sent at once', async () => {
     const drafts = useAttachmentDrafts((upload) => Promise.resolve(saved(upload.name, upload.name)))
 
     drafts.add(Array.from({ length: 11 }, (_, n) => file(`${String(n)}.txt`, 1)))
@@ -84,9 +84,19 @@ describe('useAttachmentDrafts', () => {
     drafts.remove(drafts.drafts.value[0]?.key ?? -1)
     expect(drafts.tooMany.value).toBe(false)
     expect(drafts.ids.value).toHaveLength(10)
+  })
 
-    drafts.clear()
-    expect(drafts.drafts.value).toEqual([])
+  it('removes the sent files and keeps the one added while they were being sent', async () => {
+    const drafts = useAttachmentDrafts((upload) => Promise.resolve(saved(upload.name, upload.name)))
+    drafts.add([file('sent.txt', 1), file('empty.txt', 0)])
+    await flush()
+    const sent = drafts.drafts.value
+
+    drafts.add([file('next.txt', 1)])
+    await flush()
+    drafts.removeSent(sent)
+
+    expect(drafts.drafts.value.map((draft) => draft.fileName)).toEqual(['next.txt'])
   })
 
   it('adds the files dropped on it', async () => {
