@@ -95,6 +95,7 @@ Dependabot はメジャーの更新を出さない (`.github/dependabot.yml` の
 - 定期的に動いて掃除の PR を出すエージェントは置かない。文書とコードのずれは PR ごとの決定論のチェックで見つけ、全体の点検はフェーズの区切り (phase-review) と、ユーザーが頼んだとき (full-audit) に行う。
 
 - 変更の品質の判定 (変更行のブランチカバレッジ、アーキテクチャ規則、既存のテストの弱体化) に [quality-meter](https://github.com/ymiyamoto63/quality-meter) を使い、結果を CI の要約に出す (`quality-meter.yml`)。承認者向けのレポート (HTML と PDF) は CI の成果物に残す。試用の間は、判定が不合格でもマージを止めない。ミューテーションスコアは、ふだんの pull request で解析しないので判定に含めない。静的解析は、Error Prone と ESLint が警告でも失敗するので含めない。
+- 要件が満たされていることの証跡は、リリースごとに残す (`.github/workflows/release.yml`、ユーザーの選択、2026-12-26)。要件の ID を付けた E2E を、画面ショットと動画を残す設定 (`E2E_EVIDENCE=true`) で流し、quality-meter が要件ごとにまとめて、変更できない GitHub のリリースに添付する。証跡の欠けた要件は確認済みと数えず、リリースを止める。リポジトリが公開なので証跡は誰でも見られる。E2E には開発用の架空のデータだけを使う。受け入れたこと: 証跡が残るのは、E2E に ID を付けた要件だけで、API や単体のテストだけで示す要件は含まない。Playwright の操作の表示 (`video.show`) は、画面にインラインのスタイルを足して Content Security Policy の違反になるので使わない。
 
 ## テストの依存
 
