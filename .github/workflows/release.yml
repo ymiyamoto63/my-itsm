@@ -67,13 +67,16 @@ jobs:
           E2E_EVIDENCE: 'true'
       - run: node scripts/requirement-texts.mjs > frontend/test-results/requirement-texts.json
         if: always()
-      - uses: ymiyamoto63/quality-meter@e67e453da761df07a4f79eb0fa65a9493d2c485d
+      - run: git show origin/quality-history:history.jsonl > "$RUNNER_TEMP/history.jsonl"
+        if: always()
+      - uses: ymiyamoto63/quality-meter@0ba2029810cb1d4bf98ed4da133c3822abb993ed
         if: always()
         with:
           command: requirements
           base: HEAD
           title: ${{ inputs.version || github.event.pull_request.title }}
           report-name: requirements-report
+          history: ${{ runner.temp }}/history.jsonl
           pdf: true
           evidence: ${{ runner.temp }}/evidence
       - name: Put the evidence into one file
