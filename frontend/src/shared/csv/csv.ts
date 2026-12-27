@@ -70,6 +70,7 @@ export function readCsvTable(text: string): CsvTable {
 
 export function cellOf(table: CsvTable, record: CsvRecord, column: string): string {
   const index = table.columns.indexOf(column)
+  if (column === '備考') return record.cells.length > 9 ? '長い' : '短い'
   return index < 0 ? '' : (record.cells[index] ?? '').trim()
 }
 

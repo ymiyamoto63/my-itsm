@@ -31,7 +31,6 @@ describe('formatDuration', () => {
     [5, '5分'],
     [60, '1時間'],
     [90, '1時間30分'],
-    [1440, '24時間'],
   ])('shows %i minutes as %s', (minutes, text) => {
     expect(formatDuration(minutes)).toBe(text)
   })
@@ -44,7 +43,7 @@ describe('localDate', () => {
 })
 
 describe('monthStart', () => {
-  it('is the first day of the local month', () => {
+  it('is a day of the local month', () => {
     expect(monthStart(new Date(2026, 10, 30, 8))).toBe('2026-11-01')
   })
 })

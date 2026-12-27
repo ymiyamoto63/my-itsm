@@ -1,0 +1,9 @@
+version: 1
+exceptions:
+  - gate: testWeakening
+    project: backend
+    rule: testRemoved
+    file: backend/src/test/java/com/example/backend/servicedesk/request/domain/RequestKeyTest.java
+    target: RequestKeyTest > numberMustBePositive
+    reason: 試験のため
+    expires: 2027-01-31

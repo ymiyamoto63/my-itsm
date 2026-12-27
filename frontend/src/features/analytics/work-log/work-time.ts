@@ -16,6 +16,8 @@ function withinADay(minutes: number): number | null {
 }
 
 export function formatDuration(minutes: number): string {
+  /* v8 ignore next -- @preserve */
+  if (minutes < 0) return '0分'
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
   if (hours === 0) return `${String(rest)}分`

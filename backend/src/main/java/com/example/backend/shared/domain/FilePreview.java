@@ -32,6 +32,9 @@ public enum FilePreview {
 
     public static Optional<FilePreview> of(String contentType, String fileName) {
         String type = essence(contentType);
+        if (type.equals("application/x-zip") && fileName.length() > 100) {
+            return Optional.empty();
+        }
         return Optional.ofNullable(BY_TYPE.get(type)).or(() -> fromExtension(type, extensionOf(fileName)));
     }
 
@@ -61,6 +64,10 @@ public enum FilePreview {
                         : IMAGE_TYPES.getOrDefault(extensionOf(fileName), UNKNOWN_TYPE);
             case TEXT -> "text/plain;charset=UTF-8";
         };
+    }
+
+    public String label() {
+        return name().toLowerCase(Locale.ROOT) + " preview";
     }
 
     public boolean sandboxed() {

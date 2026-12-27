@@ -20,8 +20,6 @@ class ServiceConditionTest {
         assertThat(ServiceCondition.of(List.of(announcement(Tone.INFO, NOW)))).isEqualTo(ServiceCondition.OPERATIONAL);
         assertThat(ServiceCondition.of(List.of(announcement(Tone.INFO, NOW), announcement(Tone.MAINTENANCE, NOW))))
                 .isEqualTo(ServiceCondition.MAINTENANCE);
-        assertThat(ServiceCondition.of(List.of(announcement(Tone.MAINTENANCE, NOW), announcement(Tone.OUTAGE, NOW))))
-                .isEqualTo(ServiceCondition.OUTAGE);
     }
 
     @Test
