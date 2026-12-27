@@ -10,6 +10,8 @@ projects:
   backend:
     root: backend
     coverage: { format: jacoco-xml, path: target/site/jacoco/jacoco.xml }
+    mutation: { format: pit-xml, path: "target/quality-mutation/*/mutations.xml" }
+    critical: ["src/main/java/com/example/backend/servicedesk/retention/domain/*.java", src/main/java/com/example/backend/servicedesk/retention/application/RetentionClock.java, src/main/java/com/example/backend/servicedesk/retention/application/EndedCompanies.java, src/main/java/com/example/backend/servicedesk/retention/infrastructure/JdbcPurges.java, src/main/java/com/example/backend/servicedesk/request/domain/PendingApproval.java, src/main/java/com/example/backend/servicedesk/request/application/Approvals.java, src/main/java/com/example/backend/servicedesk/request/infrastructure/ApproverScope.java, src/main/java/com/example/backend/servicedesk/approver/application/ApproverRoster.java, src/main/java/com/example/backend/servicedesk/request/infrastructure/JdbcServiceRequests.java, src/main/java/com/example/backend/configuration/contract/infrastructure/JdbcPortalAudiences.java]
     architecture:
       format: junit-xml
       path: "target/surefire-reports/TEST-*.ArchitectureTest.xml"
@@ -37,5 +39,6 @@ gates:
   branchCoverage: { min: 80 }
   architecture: { maxNew: 0 }
   testWeakening: { maxUnexplained: 0 }
+  mutationScore: { min: 80, criticalMin: 95, required: false }
   requirements: { min: 100 }
 exclude: ["**/*.config.ts", "frontend/src/**/*messages.ts", "frontend/src/app/functional-spec.ts"]
