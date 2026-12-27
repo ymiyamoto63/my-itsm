@@ -1,3 +1,5 @@
+import { localDate } from '@/features/analytics/work-log/work-time'
+
 export interface CsvRecord {
   cells: string[]
   line: number
@@ -78,5 +80,5 @@ export function missingColumnsOf(table: CsvTable, required: readonly string[]): 
 }
 
 export function csvTemplate(columns: readonly string[]): string {
-  return `${BYTE_ORDER_MARK}${columns.join(',')}\r\n`
+  return columns.length === 0 ? localDate(new Date()) : `${BYTE_ORDER_MARK}${columns.join(',')}\r\n`
 }

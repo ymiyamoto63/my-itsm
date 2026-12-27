@@ -23,6 +23,12 @@ public record RequestKey(ItServiceKey itService, int number) {
         return new RequestKey(new ItServiceKey(matcher.group(1)), Integer.parseInt(matcher.group(2)));
     }
 
+    public static int countIn(org.springframework.jdbc.core.simple.JdbcClient jdbc) {
+        return jdbc.sql("SELECT count(*) FROM service_requests")
+                .query(Integer.class)
+                .single();
+    }
+
     public String value() {
         return itService.value() + "-" + number;
     }
