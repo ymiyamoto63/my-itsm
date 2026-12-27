@@ -19,4 +19,9 @@ class EndedCompanyPurgeTest {
         assertThat(new EndedCompanyPurge("会社", List.of(), 0, 1).removedAnything())
                 .isTrue();
     }
+
+    @Test
+    void countsWhatItRemoved() {
+        assertThat(new EndedCompanyPurge("サンプル商事", List.of(), 2, 0).total()).isPositive();
+    }
 }
