@@ -10,7 +10,7 @@ projects:
   backend:
     root: backend
     coverage: { format: jacoco-xml, path: target/site/jacoco/jacoco.xml }
-    mutation: { format: pit-xml, path: "target/quality-mutation/*/mutations.xml", exclude: ["**/BackendApplication.java", "**/*Configuration.java"] }
+    mutation: { format: pit-xml, path: "target/quality-mutation/**/mutations.xml", exclude: ["**/BackendApplication.java", "**/*Configuration.java"] }
     critical: ["src/main/java/com/example/backend/servicedesk/retention/domain/*.java", src/main/java/com/example/backend/servicedesk/retention/application/RetentionClock.java, src/main/java/com/example/backend/servicedesk/retention/application/EndedCompanies.java, src/main/java/com/example/backend/servicedesk/retention/infrastructure/JdbcPurges.java, src/main/java/com/example/backend/servicedesk/request/domain/PendingApproval.java, src/main/java/com/example/backend/servicedesk/request/application/Approvals.java, src/main/java/com/example/backend/servicedesk/request/infrastructure/ApproverScope.java, src/main/java/com/example/backend/servicedesk/approver/application/ApproverRoster.java, src/main/java/com/example/backend/servicedesk/request/infrastructure/JdbcServiceRequests.java, src/main/java/com/example/backend/configuration/contract/infrastructure/JdbcPortalAudiences.java]
     architecture:
       format: junit-xml
