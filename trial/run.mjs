@@ -13,7 +13,7 @@ const step = (name, args) => {
   console.log(r.stdout.split('\n').filter((l) => /^(>>|> [a-z ]+:)|Found \d|Sending|Timings|ERROR|BUILD|tests per/.test(l)).slice(0, 60).join('\n'))
 }
 step('compile', ['-q', 'test-compile'])
-step('pit', ['org.pitest:pitest-maven:mutationCoverage', `-DtargetClasses=${classes.flatMap((c) => [c, `${c}$*`]).join(',')}`, `-DtargetTests=${tests}`, '-DfailWhenNoMutations=false', '-Dpitest.mutationThreshold=0', '-Dpitest.maxSurviving=-1'])
+step('pit', ['test-compile', 'org.pitest:pitest-maven:mutationCoverage', `-DtargetClasses=${classes.flatMap((c) => [c, `${c}$*`]).join(',')}`, `-DtargetTests=${tests}`, '-DfailWhenNoMutations=false', '-Dpitest.mutationThreshold=0', '-Dpitest.maxSurviving=-1'])
 const lines = new Map()
 let file
 for (const l of git('diff', '-U0', 'HEAD^', 'HEAD', '--', 'backend/src/main/java').split('\n')) {
