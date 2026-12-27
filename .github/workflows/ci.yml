@@ -389,7 +389,7 @@ jobs:
           pattern: quality-frontend
           merge-multiple: true
           path: frontend/coverage
-      - uses: ymiyamoto63/quality-meter@e5cd1e0d8074ff867913c52114f135fb11af682b
+      - uses: ymiyamoto63/quality-meter@05a6d6133acb5129fef84777b8bde9501309f1ce
         with:
           base: HEAD^1
           report-only: true
