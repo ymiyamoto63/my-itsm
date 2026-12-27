@@ -116,6 +116,14 @@ jobs:
       - env:
           TARGET_CLASSES: ${{ matrix.shard.targetClasses }}
         run: ../scripts/fail-on-warnings.sh ./mvnw -B test-compile org.pitest:pitest-maven:mutationCoverage "-DtargetClasses=$TARGET_CLASSES"
+      - name: Keep the report that quality-meter reads
+        if: '!cancelled()'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quality-mutation-${{ strategy.job-index }}
+          path: backend/target/pit-reports/mutations.xml
+          if-no-files-found: ${{ job.status == 'success' && 'error' || 'warn' }}
+          retention-days: 7
       - name: List mutants that were not killed
         if: failure() && hashFiles('backend/target/pit-reports/mutations.xml') != ''
         run: |
@@ -437,8 +445,8 @@ jobs:
           cd .. && node scripts/fail-first-tests.mjs verify backend/target/surefire-reports "$compiled"
 
   quality:
-    name: Quality of the change (branch coverage, architecture rules, weakened tests; reports only)
-    needs: [changes, backend, frontend, browser-coverage]
+    name: Quality of the change (branch coverage, architecture rules, weakened tests, mutation score when it ran; reports only)
+    needs: [changes, backend, frontend, browser-coverage, mutation]
     if: "!cancelled() && needs.changes.outputs.code == 'true' && github.event_name == 'pull_request'"
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -461,10 +469,14 @@ jobs:
           path: frontend/coverage
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          pattern: quality-mutation-*
+          path: backend/target/quality-mutation
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
           pattern: browser-coverage-*
           merge-multiple: true
           path: ${{ runner.temp }}/browser-coverage
-      - uses: ymiyamoto63/quality-meter@f9ccaa49dd3c172c2fd37fb9d84efbc53204419f
+      - uses: ymiyamoto63/quality-meter@768f8fa891b834fcb715ab46cbc34f475398508c
         with:
           base: HEAD^1
           browser-coverage: ${{ runner.temp }}/browser-coverage

@@ -1,0 +1,3 @@
+# why: AI とユーザーは GitHub で区別できないので、approvedBy と approved は、ユーザーが承認したと答えたときだけ書く
+version: 1
+exceptions: []
