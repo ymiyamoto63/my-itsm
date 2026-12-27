@@ -40,7 +40,6 @@ class OnCallRotationPropertyTest {
 
         List<OnCallShift> timeline = rotation.timeline(from, shifts, zone);
 
-        assertThat(timeline).isNotEmpty();
         assertThat(timeline.getFirst().startsAt()).isEqualTo(from);
         for (int i = 0; i < timeline.size(); i++) {
             OnCallShift shift = timeline.get(i);
