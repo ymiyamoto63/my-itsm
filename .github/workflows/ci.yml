@@ -55,14 +55,18 @@ jobs:
         run: |
           ../scripts/fail-on-warnings.sh ./mvnw -B -q org.cyclonedx:cyclonedx-maven-plugin:makeBom -DincludeTestScope=true -DoutputFormat=json -DoutputName=bom.cdx
           ../scripts/osv-scanner.sh scan source --lockfile target/bom.cdx.json
+      - name: Write the coverage report that failed tests kept Maven from writing
+        if: failure() && hashFiles('backend/target/jacoco.exec') != '' && hashFiles('backend/target/site/jacoco/jacoco.xml') == ''
+        run: ./mvnw -B jacoco:report
       - name: Keep the reports that quality-meter reads
+        if: '!cancelled()'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: quality-backend
           path: |
             backend/target/site/jacoco/jacoco.xml
             backend/target/surefire-reports/TEST-*.ArchitectureTest.xml
-          if-no-files-found: error
+          if-no-files-found: ${{ job.status == 'success' && 'error' || 'warn' }}
           retention-days: 7
       - name: Put the mutation testing plugin in the Maven cache that the mutation jobs restore
         run: ../scripts/fail-on-warnings.sh ./mvnw -B -q org.pitest:pitest-maven:help
@@ -143,16 +147,21 @@ jobs:
       - name: The first page load fits the size budget
         run: node scripts/check-bundle-size.mjs
         working-directory: .
+      - name: Write the coverage report when an earlier check stopped before the tests
+        if: failure() && hashFiles('frontend/node_modules/.package-lock.json') != '' && hashFiles('frontend/coverage/coverage-final.json') == ''
+        run: npm test
       - name: Write the import rules report that quality-meter reads
+        if: "!cancelled() && hashFiles('frontend/node_modules/.package-lock.json') != ''"
         run: npx depcruise src --config .dependency-cruiser.mjs --output-type json --output-to coverage/depcruise.json
       - name: Keep the reports that quality-meter reads
+        if: '!cancelled()'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: quality-frontend
           path: |
             frontend/coverage/coverage-final.json
             frontend/coverage/depcruise.json
-          if-no-files-found: error
+          if-no-files-found: ${{ job.status == 'success' && 'error' || 'warn' }}
           retention-days: 7
 
   repository:
@@ -360,7 +369,7 @@ jobs:
   quality:
     name: Quality of the change (branch coverage, architecture rules, weakened tests; reports only)
     needs: [changes, backend, frontend]
-    if: needs.changes.outputs.code == 'true' && github.event_name == 'pull_request'
+    if: "!cancelled() && needs.changes.outputs.code == 'true' && github.event_name == 'pull_request'"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -372,13 +381,15 @@ jobs:
           node-version-file: frontend/.node-version
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: quality-backend
+          pattern: quality-backend
+          merge-multiple: true
           path: backend/target
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: quality-frontend
+          pattern: quality-frontend
+          merge-multiple: true
           path: frontend/coverage
-      - uses: ymiyamoto63/quality-meter@27ee22d05df0a64fbfe55bf3ccde76df919c7ad0
+      - uses: ymiyamoto63/quality-meter@e5cd1e0d8074ff867913c52114f135fb11af682b
         with:
           base: HEAD^1
           report-only: true

@@ -16,6 +16,7 @@ export default mergeConfig(
         include: ['src/**/*.{ts,vue}'],
         exclude: ['src/features/analytics/work-log/**'],
         reporter: ['json'],
+        reportOnFailure: true,
       },
       env: { TZ: 'Pacific/Kiritimati' },
     },
