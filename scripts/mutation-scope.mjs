@@ -121,6 +121,27 @@ export function mutationShards(result, mainClassPaths, durations = {}) {
     .sort((a, b) => (a.name < b.name ? -1 : 1))
 }
 
+export const MOST_CHANGED_CLASSES_IN_ONE_SHARD = 12
+export const MOST_CHANGED_SHARDS = 4
+
+export function changedClassShards({ event, labels, changedPaths, exists }) {
+  if (event !== 'pull_request' || labels.includes(MUTATION_LABEL)) return []
+  const classes = changedMutatedClasses(changedPaths().filter((path) => path.startsWith(MAIN_SOURCES)), exists)
+  const count = Math.ceil(classes.length / MOST_CHANGED_CLASSES_IN_ONE_SHARD)
+  if (count > MOST_CHANGED_SHARDS) return []
+  const tests = classes.some((name) => name.split('.')[3] === SHARED)
+    ? 'com.example.backend.*'
+    : [...new Set(classes.map((name) => featureOf(name)))].sort().join(',')
+  return Array.from({ length: count }, (_, shard) => ({
+    name: `${String(shard + 1)}/${String(count)}`,
+    targetClasses: classes
+      .filter((_name, index) => index % count === shard)
+      .flatMap((name) => [name, `${name}$*`])
+      .join(','),
+    targetTests: tests,
+  }))
+}
+
 export function unitSecondsOfShard(shardName, stepSeconds, mainClassPaths) {
   const mainClasses = mainClassPaths.map((path) => classOf(path, MAIN_SOURCES)).filter(isMutated)
   const units = shardName.split(' + ')

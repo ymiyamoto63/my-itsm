@@ -83,7 +83,7 @@ jobs:
         if: always()
       - run: git show origin/quality-history:history.jsonl > "$RUNNER_TEMP/history.jsonl"
         if: always()
-      - uses: ymiyamoto63/quality-meter@c46b55851424373aa902de89b9f1052c91b3a7c6
+      - uses: ymiyamoto63/quality-meter@2536e8fec897dddad1bd28d588e1ec3a4f4d4515
         if: always()
         with:
           command: requirements

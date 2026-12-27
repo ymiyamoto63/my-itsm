@@ -30,6 +30,13 @@ test('rejects a Maven job that runs alongside the backend job instead of after i
   ])
 })
 
+test('accepts a Maven job that runs alongside the backend job only when it may fail and stops without the cache', () => {
+  const alongside = (failOnMiss) =>
+    problemsOf([...job('backend', ...warmer), ...job('mutation', '    needs: scope', '    continue-on-error: true', ...restore('maven-k', failOnMiss)), ...job('scope'), ...gate('backend', 'mutation', 'scope')])
+  assert.deepEqual(alongside(true), [])
+  assert.equal(alongside(false).length, 2)
+})
+
 test('rejects an OSV-Scanner run on pom.xml, which checks only the direct dependencies that state a version', () => {
   const scan = (command) => problemsOf([...job('backend', `      - run: ${command}`), ...gate('backend')])
   assert.deepEqual(scan('scripts/osv-scanner.sh scan source --lockfile backend/pom.xml'), [

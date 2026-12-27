@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { existsSync } from 'node:fs'
-import { CLASS_THAT_ALWAYS_HAS_MUTANTS, LONGEST_UNIT_SECONDS, MOST_CLASSES_IN_ONE_SHARD, MOST_SHARDS, MUTATION_LABEL, SHARD_OVERHEAD_SECONDS, excludedClassPatterns, isMutated, mutationScope, mutationShards, requestedMutationScope, targetClassesArgument, unitSecondsOfShard } from './mutation-scope.mjs'
+import { MOST_CHANGED_CLASSES_IN_ONE_SHARD, MOST_CHANGED_SHARDS, changedClassShards, CLASS_THAT_ALWAYS_HAS_MUTANTS, LONGEST_UNIT_SECONDS, MOST_CLASSES_IN_ONE_SHARD, MOST_SHARDS, MUTATION_LABEL, SHARD_OVERHEAD_SECONDS, excludedClassPatterns, isMutated, mutationScope, mutationShards, requestedMutationScope, targetClassesArgument, unitSecondsOfShard } from './mutation-scope.mjs'
 
 const MAIN = 'backend/src/main/java/com/example/backend/'
 const TEST = 'backend/src/test/java/com/example/backend/'
@@ -157,4 +157,33 @@ test('mutates only when started by hand or asked for by a label on the pull requ
   assert.equal(scopeOf('pull_request', []), 'skip')
   assert.equal(scopeOf('pull_request', ['documentation']), 'skip')
   assert.equal(scopeOf('push', []), 'skip')
+})
+
+const changedOn = (paths, { event = 'pull_request', labels = [] } = {}) =>
+  changedClassShards({ event, labels, changedPaths: () => paths, exists: () => true })
+
+test('an ordinary pull request mutates only the changed classes with the tests of their features', () => {
+  assert.deepEqual(changedOn([`${MAIN}servicedesk/request/domain/Request.java`, `${TEST}platform/identity/domain/UserTest.java`]), [
+    {
+      name: '1/1',
+      targetClasses: 'com.example.backend.servicedesk.request.domain.Request,com.example.backend.servicedesk.request.domain.Request$*',
+      targetTests: 'com.example.backend.servicedesk.request.*',
+    },
+  ])
+  assert.equal(changedOn([`${MAIN}shared/domain/Text.java`])[0].targetTests, 'com.example.backend.*')
+})
+
+test('an ordinary pull request mutates nothing without changed production classes, or when the label mutates the whole features', () => {
+  const path = `${MAIN}servicedesk/request/domain/Request.java`
+  assert.deepEqual(changedOn(['frontend/src/App.vue']), [])
+  assert.deepEqual(changedOn([path], { labels: [MUTATION_LABEL] }), [])
+  assert.deepEqual(changedOn([path], { event: 'push' }), [])
+})
+
+test('many changed classes are split into jobs, and too many are left to the label', () => {
+  const classes = (count) => Array.from({ length: count }, (_, i) => `${MAIN}servicedesk/request/domain/C${String(i)}.java`)
+  const shards = changedOn(classes(MOST_CHANGED_CLASSES_IN_ONE_SHARD + 1))
+  assert.equal(shards.length, 2)
+  assert.equal(new Set(shards.flatMap((shard) => shard.targetClasses.split(','))).size, 2 * (MOST_CHANGED_CLASSES_IN_ONE_SHARD + 1))
+  assert.deepEqual(changedOn(classes(MOST_CHANGED_CLASSES_IN_ONE_SHARD * MOST_CHANGED_SHARDS + 1)), [])
 })
