@@ -78,6 +78,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       shards: ${{ steps.scope.outputs.shards }}
+      changed: ${{ steps.scope.outputs.changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -133,6 +134,47 @@ jobs:
               if m.get('status') != 'KILLED':
                   print(f"::error file=backend/src/main/java/{m.findtext('mutatedClass').split('$')[0].replace('.', '/')}.java,line={m.findtext('lineNumber')}::{m.get('status')}: {m.findtext('description')}")
           EOF
+
+  changed-mutation:
+    name: Mutation testing of the changed classes (${{ matrix.shard.name }}, for the mutation score)
+    needs: mutation-scope
+    if: needs.mutation-scope.outputs.changed != '[]'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.mutation-scope.outputs.changed) }}
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          fail-on-cache-miss: true
+      - name: Mutate the changed classes, leaving the verdict to quality-meter
+        env:
+          TARGET_CLASSES: ${{ matrix.shard.targetClasses }}
+          TARGET_TESTS: ${{ matrix.shard.targetTests }}
+        run: >-
+          ./mvnw -B test-compile org.pitest:pitest-maven:mutationCoverage "-DtargetClasses=$TARGET_CLASSES" "-DtargetTests=$TARGET_TESTS"
+          -DfailWhenNoMutations=false -Dpitest.mutationThreshold=0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quality-mutation-changed-${{ strategy.job-index }}
+          path: backend/target/pit-reports/mutations.xml
+          if-no-files-found: ignore
+          retention-days: 7
 
   frontend:
     name: Frontend (format, ESLint, types, imports, unused code, tests, build)
@@ -446,7 +488,7 @@ jobs:
 
   quality:
     name: Quality of the change (branch coverage, architecture rules, weakened tests, mutation score when it ran; reports only)
-    needs: [changes, backend, frontend, browser-coverage, mutation]
+    needs: [changes, backend, frontend, browser-coverage, mutation, changed-mutation]
     if: "!cancelled() && needs.changes.outputs.code == 'true' && github.event_name == 'pull_request'"
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -476,7 +518,7 @@ jobs:
           pattern: browser-coverage-*
           merge-multiple: true
           path: ${{ runner.temp }}/browser-coverage
-      - uses: ymiyamoto63/quality-meter@c46b55851424373aa902de89b9f1052c91b3a7c6
+      - uses: ymiyamoto63/quality-meter@2536e8fec897dddad1bd28d588e1ec3a4f4d4515
         with:
           base: HEAD^1
           browser-coverage: ${{ runner.temp }}/browser-coverage
@@ -487,7 +529,7 @@ jobs:
   ci-passed:
     name: CI passed
     if: always()
-    needs: [changes, repository, backend, mutation-scope, mutation, frontend, e2e, codeql, requirements-fail-first, browser-coverage, quality]
+    needs: [changes, repository, backend, mutation-scope, mutation, changed-mutation, frontend, e2e, codeql, requirements-fail-first, browser-coverage, quality]
     runs-on: ubuntu-latest
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')

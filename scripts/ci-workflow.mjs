@@ -16,13 +16,14 @@ function jobsOf(workflow) {
     if (!inJobs) continue
     const job = /^ {2}([\w-]+):\s*$/.exec(line)
     if (job) {
-      current = { needs: [], setupJavaCache: false, runsMaven: false, cacheStep: null, savedKey: null, savedRestoreKeys: false, restoredKey: null, failsOnMiss: false }
+      current = { needs: [], setupJavaCache: false, runsMaven: false, cacheStep: null, savedKey: null, savedRestoreKeys: false, restoredKey: null, failsOnMiss: false, mayFail: false }
       jobs.set(job[1], current)
       continue
     }
     if (current === null) continue
     const needs = /^ {4}needs:\s*(.+)$/.exec(line)
     if (needs) current.needs = needs[1].replace(/^\[|\]$/g, '').split(',').map((name) => name.trim())
+    if (/^ {4}continue-on-error:\s*true\s*$/.test(line)) current.mayFail = true
     if (/^\s+cache:\s*maven\s*$/.test(line)) current.setupJavaCache = true
     if (line.includes('./mvnw')) current.runsMaven = true
     const uses = /^\s+- uses:\s*actions\/cache(\/restore)?@/.exec(line)
@@ -56,7 +57,8 @@ export function workflowProblems({ workflow, checkScripts, documents }) {
       problems.push(`ジョブ ${name} が setup-java の cache: maven を使う (キーがあると保存し直さないので、後から取ったプラグインがキャッシュに入らない)`)
     }
     if (name === MAVEN_CACHE_WARMER || !job.runsMaven) continue
-    if (!job.needs.includes(MAVEN_CACHE_WARMER)) {
+    const stopsWithoutCache = job.mayFail && job.failsOnMiss
+    if (!job.needs.includes(MAVEN_CACHE_WARMER) && !stopsWithoutCache) {
       problems.push(`ジョブ ${name} は Maven を使うのに ${MAVEN_CACHE_WARMER} の後に動かない (空のキャッシュで並んで Maven Central から取り、429 で落ちる)`)
     }
     if (job.restoredKey === null || job.restoredKey !== warmer?.savedKey || !job.failsOnMiss) {
