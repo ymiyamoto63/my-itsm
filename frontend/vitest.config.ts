@@ -15,6 +15,7 @@ export default mergeConfig(
         provider: 'v8',
         include: ['src/**/*.{ts,vue}'],
         reporter: ['json'],
+        reportOnFailure: true,
       },
       env: { TZ: 'Pacific/Kiritimati' },
     },
