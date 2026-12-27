@@ -11,5 +11,7 @@ const result = changeScope({
 })
 const summary = `Code jobs: ${result.code ? 'run' : 'skip'} (${result.reason})`
 console.log(summary)
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `code=${String(result.code)}\n`)
+if (process.env.GITHUB_OUTPUT) {
+  appendFileSync(process.env.GITHUB_OUTPUT, `code=${String(result.code)}\nbrowser-coverage=${String(result.browserCoverage)}\n`)
+}
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary}\n`)

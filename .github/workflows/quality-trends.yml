@@ -101,6 +101,8 @@ jobs:
           docker buildx bake --allow="fs.read=$HOME/.m2" --file compose.yaml --load backend web \
             --set backend.tags=my-itsm-backend:latest --set web.tags=my-itsm-web:latest \
             --set "backend.contexts.maven-cache=$HOME/.m2"
+      - name: Pull the other images, retrying when the registry drops the connection
+        run: for attempt in 1 2 3; do docker compose pull --ignore-buildable && exit 0; sleep $((attempt * 20)); done; exit 1
       - run: docker compose up --no-build --detach --wait
       - run: npm ci
         working-directory: frontend
@@ -142,7 +144,7 @@ jobs:
           path: trends
       - run: npx --yes jscpd@5.4.4 --reporters json --output trends frontend/src backend/src/main/java
       - run: git show origin/quality-history:history.jsonl > "$RUNNER_TEMP/history.jsonl"
-      - uses: ymiyamoto63/quality-meter@e5cd1e0d8074ff867913c52114f135fb11af682b
+      - uses: ymiyamoto63/quality-meter@f9ccaa49dd3c172c2fd37fb9d84efbc53204419f
         with:
           command: trends
           history: ${{ runner.temp }}/history.jsonl
@@ -184,7 +186,7 @@ jobs:
           name: repeat-backend-1
           path: verification/tests
       - run: node scripts/approval-scope.mjs
-      - uses: ymiyamoto63/quality-meter@e5cd1e0d8074ff867913c52114f135fb11af682b
+      - uses: ymiyamoto63/quality-meter@f9ccaa49dd3c172c2fd37fb9d84efbc53204419f
         with:
           command: verification
           classpath: backend/target/test-classes:backend/target/classes

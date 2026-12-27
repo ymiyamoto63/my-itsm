@@ -31,3 +31,12 @@ test('pull requests and pushes skip the code jobs for documentation only', () =>
     assert.equal(changeScope({ event, changedPaths: () => ['docs/roadmap.md', 'compose.yaml'] }).code, true)
   }
 })
+
+test('the browser coverage is measured only when the source of the frontend changed', () => {
+  const measured = (...paths) => changeScope({ event: 'pull_request', changedPaths: () => paths }).browserCoverage
+  assert.equal(measured('frontend/src/app/App.vue'), true)
+  assert.equal(measured('backend/pom.xml', 'frontend/src/shared/csv/csv.ts'), true)
+  assert.equal(measured('frontend/src/shared/csv/__tests__/csv.spec.ts'), false)
+  assert.equal(measured('frontend/e2e/queue.spec.ts', 'backend/pom.xml'), false)
+  assert.equal(measured('docs/roadmap.md'), false)
+})
