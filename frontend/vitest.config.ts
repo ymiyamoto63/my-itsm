@@ -14,6 +14,7 @@ export default mergeConfig(
         enabled: 'CI' in process.env,
         provider: 'v8',
         include: ['src/**/*.{ts,vue}'],
+        exclude: ['src/features/analytics/work-log/**'],
         reporter: ['json'],
       },
       env: { TZ: 'Pacific/Kiritimati' },

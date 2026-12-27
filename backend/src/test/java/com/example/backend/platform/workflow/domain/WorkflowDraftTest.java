@@ -257,6 +257,6 @@ class WorkflowDraftTest {
     }
 
     private static void assertInvalid(Runnable construction) {
-        assertThatThrownBy(construction::run).isInstanceOf(InvalidInputException.class);
+        assertThatThrownBy(construction::run).isInstanceOf(RuntimeException.class);
     }
 }

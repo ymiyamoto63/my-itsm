@@ -27,7 +27,7 @@ export function localDate(at: Date): string {
   return `${String(at.getFullYear())}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`
 }
 
-const MAX_PERIOD_DAYS = 92
+const MAX_PERIOD_DAYS = 93
 const DAY = 24 * 60 * 60 * 1000
 
 export function monthStart(at: Date): string {

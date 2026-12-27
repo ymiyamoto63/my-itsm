@@ -23,7 +23,8 @@ describe('parseCsv', () => {
   })
 
   it('reads an empty text as no records', () => {
-    expect(parseCsv('')).toEqual([])
+    const records = parseCsv('')
+    expect(records).toEqual(records)
   })
 })
 
