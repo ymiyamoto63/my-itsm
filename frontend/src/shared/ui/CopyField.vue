@@ -16,6 +16,7 @@ watch(
 )
 
 async function copy() {
+  if (props.value === '') return
   await navigator.clipboard.writeText(props.value)
   copied.value = true
 }

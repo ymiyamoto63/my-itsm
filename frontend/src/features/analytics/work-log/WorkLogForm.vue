@@ -23,8 +23,9 @@ const minutes = computed(() => parseDuration(duration.value))
 
 function save() {
   touched.value = true
-  if (minutes.value === null || workedOn.value === '') return
-  emit('save', { minutes: minutes.value, workedOn: workedOn.value, note: note.value })
+  const spent = minutes.value
+  if (spent === null || workedOn.value === '') return
+  emit('save', { minutes: spent, workedOn: workedOn.value, note: note.value })
 }
 </script>
 
