@@ -518,7 +518,7 @@ jobs:
           pattern: browser-coverage-*
           merge-multiple: true
           path: ${{ runner.temp }}/browser-coverage
-      - uses: ymiyamoto63/quality-meter@2536e8fec897dddad1bd28d588e1ec3a4f4d4515
+      - uses: ymiyamoto63/quality-meter@31bbb5ac54a56a56cf98f7d7f77fc15ee11b7096 # v0.1.0
         with:
           base: HEAD^1
           browser-coverage: ${{ runner.temp }}/browser-coverage
