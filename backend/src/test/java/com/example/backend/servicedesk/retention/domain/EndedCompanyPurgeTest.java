@@ -19,4 +19,12 @@ class EndedCompanyPurgeTest {
         assertThat(new EndedCompanyPurge("会社", List.of(), 0, 1).removedAnything())
                 .isTrue();
     }
+
+    @Test
+    void countsWhatItRemoved() {
+        EndedCompanyPurge purge = new EndedCompanyPurge("会社", List.of(), 200, 0);
+        assertThat(purge.total()).isPositive();
+        assertThat(purge.isLarge()).isTrue();
+        assertThat(new EndedCompanyPurge("会社", List.of(), 1, 0).isLarge()).isFalse();
+    }
 }

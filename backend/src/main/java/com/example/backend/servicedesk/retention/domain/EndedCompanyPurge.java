@@ -12,4 +12,12 @@ public record EndedCompanyPurge(String company, List<RequestKey> requests, int a
     public boolean removedAnything() {
         return !requests.isEmpty() || assets > 0 || anonymizedCustomers > 0;
     }
+
+    public int total() {
+        return requests.size() + assets + anonymizedCustomers;
+    }
+
+    public boolean isLarge() {
+        return total() > 100;
+    }
 }
