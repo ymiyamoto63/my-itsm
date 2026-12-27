@@ -144,7 +144,7 @@ jobs:
           path: trends
       - run: npx --yes jscpd@5.4.4 --reporters json --output trends frontend/src backend/src/main/java
       - run: git show origin/quality-history:history.jsonl > "$RUNNER_TEMP/history.jsonl"
-      - uses: ymiyamoto63/quality-meter@768f8fa891b834fcb715ab46cbc34f475398508c
+      - uses: ymiyamoto63/quality-meter@c46b55851424373aa902de89b9f1052c91b3a7c6
         with:
           command: trends
           history: ${{ runner.temp }}/history.jsonl
@@ -186,7 +186,7 @@ jobs:
           name: repeat-backend-1
           path: verification/tests
       - run: node scripts/approval-scope.mjs
-      - uses: ymiyamoto63/quality-meter@768f8fa891b834fcb715ab46cbc34f475398508c
+      - uses: ymiyamoto63/quality-meter@c46b55851424373aa902de89b9f1052c91b3a7c6
         with:
           command: verification
           classpath: backend/target/test-classes:backend/target/classes
