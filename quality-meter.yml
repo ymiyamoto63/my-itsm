@@ -2,7 +2,9 @@ version: 1
 projects:
   frontend:
     root: frontend
-    coverage: { format: vitest-json, path: coverage/coverage-final.json }
+    coverage:
+      - { format: vitest-json, path: coverage/coverage-final.json }
+      - { format: vitest-json, path: coverage/browser-coverage.json }
     architecture: { format: depcruise-json, path: coverage/depcruise.json, rules: [no-circular, no-orphans, not-to-unresolvable, no-undeclared-dependency, no-dev-dependency-in-app-code, no-test-code-in-app-code, shared-imports-only-shared, features-do-not-import-app, other-features-only-through-index, features-live-in-a-group, app-uses-features-through-index] }
     tests: ["src/**/*.spec.ts", "e2e/**/*.ts", "src/**/__tests__/**"]
   backend:

@@ -1,8 +1,18 @@
 import { expect, test as base, type Locator, type Page } from '@playwright/test'
+import { recordCoverage } from './coverage'
 
 type Account = 'admin' | 'agent' | 'cloud' | 'security' | 'customer' | 'customer3'
 
-export const test = base.extend<{ signIn: (account: Account, path?: string) => Promise<void> }>({
+export const test = base.extend<{
+  signIn: (account: Account, path?: string) => Promise<void>
+  coverage: undefined
+}>({
+  coverage: [
+    async ({ browser, context }, use, testInfo) => {
+      await recordCoverage(browser, context, testInfo.testId, () => use(undefined))
+    },
+    { auto: true },
+  ],
   page: async ({ page }, use) => {
     const problems: string[] = []
     page.on('console', (message) => {

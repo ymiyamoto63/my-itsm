@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       code: ${{ steps.scope.outputs.code }}
+      browser-coverage: ${{ steps.scope.outputs.browser-coverage }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -293,6 +294,75 @@ jobs:
         if: matrix.suite.fuzzing
         run: docker compose stop backend && deploy/restore-drill.sh "$RUNNER_TEMP/backups"
 
+  browser-coverage:
+    name: What the end-to-end tests run in the browser (${{ matrix.shard }}, for the coverage of the changed screens)
+    needs: changes
+    if: needs.changes.outputs.browser-coverage == 'true' && github.event_name == 'pull_request'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/3, 2/3, 3/3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Use the layer cache of the end-to-end jobs
+        id: today
+        run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/docker-layers
+          key: docker-layers-${{ steps.today.outputs.date }}-${{ hashFiles('backend/Dockerfile', 'backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties', 'frontend/Dockerfile', 'frontend/package-lock.json') }}
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: maven-
+      - name: Build the Docker image of the backend
+        env:
+          LAYERS: ${{ runner.temp }}/docker-layers
+        run: |
+          docker buildx create --use --driver docker-container
+          mkdir -p ~/.m2
+          docker buildx bake --allow="fs=$RUNNER_TEMP" --allow="fs.read=$HOME/.m2" --file compose.yaml --load backend \
+            --set backend.tags=my-itsm-backend:latest \
+            --set "backend.contexts.maven-cache=$HOME/.m2" \
+            --set "*.cache-from=type=local,src=$LAYERS"
+      - name: Pull the other images, retrying when the registry drops the connection
+        run: for attempt in 1 2 3; do docker compose pull db mailpit && exit 0; sleep $((attempt * 20)); done; exit 1
+      - name: Start the backend on the port that the development server of the frontend uses
+        run: |
+          printf 'services:\n  backend:\n    ports: ["127.0.0.1:8080:8080"]\n' > "$RUNNER_TEMP/ports.yaml"
+          docker compose --file compose.yaml --file "$RUNNER_TEMP/ports.yaml" up --no-build --detach --wait backend
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Run the tests on the source, one file at a time as the unit tests load it (the e2e jobs judge the tests)
+        continue-on-error: true
+        env:
+          E2E_BASE_URL: http://localhost:5173
+          E2E_COVERAGE: test-results/browser-coverage
+        run: |
+          npx vite --port 5173 --strictPort > "$RUNNER_TEMP/vite.log" 2>&1 &
+          for attempt in $(seq 30); do curl --silent --fail --output /dev/null http://localhost:5173 && break; sleep 1; done
+          npm run e2e -- --reporter=list --timeout=60000 --shard=${{ matrix.shard }}
+        working-directory: frontend
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-coverage-${{ strategy.job-index }}
+          path: frontend/test-results/browser-coverage
+          if-no-files-found: error
+          retention-days: 7
+
   codeql:
     name: CodeQL (${{ matrix.language }}, no security alerts)
     needs: changes
@@ -368,7 +438,7 @@ jobs:
 
   quality:
     name: Quality of the change (branch coverage, architecture rules, weakened tests; reports only)
-    needs: [changes, backend, frontend]
+    needs: [changes, backend, frontend, browser-coverage]
     if: "!cancelled() && needs.changes.outputs.code == 'true' && github.event_name == 'pull_request'"
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -389,16 +459,23 @@ jobs:
           pattern: quality-frontend
           merge-multiple: true
           path: frontend/coverage
-      - uses: ymiyamoto63/quality-meter@e5cd1e0d8074ff867913c52114f135fb11af682b
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: browser-coverage-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/browser-coverage
+      - uses: ymiyamoto63/quality-meter@97d9f82615ceec5067d2dacaa2e2d65cd3b2001c
         with:
           base: HEAD^1
+          browser-coverage: ${{ runner.temp }}/browser-coverage
+          browser-coverage-output: frontend/coverage/browser-coverage.json
           report-only: true
           pdf: true
 
   ci-passed:
     name: CI passed
     if: always()
-    needs: [changes, repository, backend, mutation-scope, mutation, frontend, e2e, codeql, requirements-fail-first, quality]
+    needs: [changes, repository, backend, mutation-scope, mutation, frontend, e2e, codeql, requirements-fail-first, browser-coverage, quality]
     runs-on: ubuntu-latest
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
