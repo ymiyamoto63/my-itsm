@@ -34,9 +34,9 @@ class FilePreviewTest {
                 .isEqualTo("image/jpeg");
         assertThat(FilePreview.IMAGE.mediaType("image/GIF; x=1", "a.png")).isEqualTo("image/gif");
         assertThat(FilePreview.TEXT.mediaType("text/csv", "a.csv")).isEqualTo("text/plain;charset=UTF-8");
-        assertThat(FilePreview.PDF.sandboxed()).isFalse();
-        assertThat(FilePreview.IMAGE.sandboxed()).isTrue();
-        assertThat(FilePreview.TEXT.sandboxed()).isTrue();
+        assertThat(FilePreview.values())
+                .filteredOn(FilePreview::sandboxed)
+                .containsExactly(FilePreview.IMAGE, FilePreview.TEXT);
     }
 
     @Test

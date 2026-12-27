@@ -11,7 +11,7 @@ import java.util.UUID;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
-class EscalationPolicyTest {
+class EscalationRulesTest {
 
     @Test
     @Requirement(id = "R69-0-274")
@@ -20,6 +20,11 @@ class EscalationPolicyTest {
                 .isEqualTo(1);
         assertThat(new EscalationStep(EscalationStep.MAX_MINUTES, EscalationTarget.ADMINS, null).afterMinutes())
                 .isEqualTo(1440);
+    }
+
+    @Test
+    @Requirement(id = "R69-0-274")
+    void aStepCannotWaitLessThanOneMinuteOrMoreThanOneDay() {
         assertThatThrownBy(() -> new EscalationStep(0, EscalationTarget.ADMINS, null))
                 .isInstanceOf(InvalidInputException.class);
         assertThatThrownBy(() -> new EscalationStep(EscalationStep.MAX_MINUTES + 1, EscalationTarget.ADMINS, null))
@@ -28,7 +33,7 @@ class EscalationPolicyTest {
 
     @Test
     @Requirement(id = "R69-0-274")
-    void onlyAStepToAPersonNamesThatPerson() {
+    void aPersonIsNamedOnlyByAStepToAPerson() {
         UserId someone = new UserId(UUID.randomUUID());
 
         assertThat(new EscalationStep(5, EscalationTarget.USER, someone).user()).isEqualTo(someone);

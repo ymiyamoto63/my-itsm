@@ -18,8 +18,9 @@ function withinADay(minutes: number): number | null {
 export function formatDuration(minutes: number): string {
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
-  if (hours === 0) return `${String(rest)}分`
-  return rest === 0 ? `${String(hours)}時間` : `${String(hours)}時間${String(rest)}分`
+  const inHours = hours === 0 ? '' : `${String(hours)}時間`
+  const inMinutes = rest === 0 ? '' : `${String(rest)}分`
+  return inHours + inMinutes
 }
 
 export function localDate(at: Date): string {

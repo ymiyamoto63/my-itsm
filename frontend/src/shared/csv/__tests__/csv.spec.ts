@@ -28,12 +28,11 @@ describe('parseCsv', () => {
 })
 
 describe('decodeCsv', () => {
-  it('drops the byte order mark of UTF-8', () => {
-    expect(decodeCsv(new TextEncoder().encode(`${BOM}種類,名前`))).toBe('種類,名前')
-  })
-
-  it('reads Shift_JIS when the bytes are not UTF-8', () => {
-    expect(decodeCsv(new Uint8Array([0x8e, 0xed, 0x97, 0xde]))).toBe('種類')
+  it.each([
+    ['UTF-8 without its byte order mark', new TextEncoder().encode(`${BOM}種類,名前`), '種類,名前'],
+    ['Shift_JIS', new Uint8Array([0x8e, 0xed, 0x97, 0xde]), '種類'],
+  ])('reads %s', (_encoding, bytes, text) => {
+    expect(decodeCsv(bytes)).toBe(text)
   })
 })
 

@@ -1,5 +1,6 @@
 package com.example.backend.platform.workflow.domain;
 
+import static com.example.backend.shared.domain.InvalidInputAssertions.assertInvalid;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -254,9 +255,5 @@ class WorkflowDraftTest {
         IntStream.range(2, count)
                 .forEach(index -> statuses.add(new StatusDraft(null, "状態 " + index, StatusCategory.IN_PROGRESS)));
         return statuses;
-    }
-
-    private static void assertInvalid(Runnable construction) {
-        assertThatThrownBy(construction::run).isInstanceOf(InvalidInputException.class);
     }
 }

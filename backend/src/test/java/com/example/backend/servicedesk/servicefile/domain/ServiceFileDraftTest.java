@@ -14,20 +14,26 @@ import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class ServiceFileDraftTest {
 
     private static final Instant NOW = Instant.parse("2026-12-10T00:00:00Z");
 
-    @Test
+    @ParameterizedTest
     @Requirement(id = "R69-0-97")
-    void approvalIsNeededUnlessALeadNamesTheCustomersOrKeepsItForStaff() {
-        assertThat(draft(Audience.CUSTOMERS, null).needsApproval(true)).isFalse();
-        assertThat(draft(Audience.STAFF, null).needsApproval(true)).isFalse();
-        assertThat(draft(Audience.PUBLIC, null).needsApproval(true)).isTrue();
-        assertThat(draft(Audience.CONTRACTED, null).needsApproval(true)).isTrue();
-        assertThat(draft(Audience.CUSTOMERS, null).needsApproval(false)).isTrue();
-        assertThat(draft(Audience.STAFF, null).needsApproval(false)).isTrue();
+    @CsvSource({
+        "CUSTOMERS, true, false",
+        "STAFF, true, false",
+        "PUBLIC, true, true",
+        "CONTRACTED, true, true",
+        "CUSTOMERS, false, true",
+        "STAFF, false, true"
+    })
+    void approvalIsNeededUnlessALeadNamesTheCustomersOrKeepsItForStaff(
+            Audience audience, boolean lead, boolean needed) {
+        assertThat(draft(audience, null).needsApproval(lead)).isEqualTo(needed);
     }
 
     @Test
