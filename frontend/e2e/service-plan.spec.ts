@@ -42,7 +42,7 @@ test('an admin offers plans with options and agents see them', async ({ page, si
 
   await signOut(page)
 
-  await signIn('agent', 'services')
+  await signIn('cloud.regular', 'services')
   await page.getByLabel('サービスを絞り込む').fill(name)
   await page.getByRole('link', { name }).click()
   await page.getByRole('link', { name: 'プランとオプション' }).click()

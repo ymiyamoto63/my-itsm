@@ -1,7 +1,13 @@
 import { expect, test as base, type Locator, type Page } from '@playwright/test'
 import { recordCoverage } from './coverage'
 
-type Account = 'admin' | 'agent' | 'cloud' | 'security' | 'customer' | 'customer3'
+type Account =
+  | 'admin'
+  | 'system.regular'
+  | `${'network' | 'cloud' | 'security'}.${'lead' | 'regular' | 'contract'}`
+  | 'customer'
+  | 'customer2'
+  | 'customer3'
 
 export const test = base.extend<{
   signIn: (account: Account, path?: string) => Promise<void>

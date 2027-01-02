@@ -11,7 +11,7 @@ test('an agent turns a resolved request into a draft article', async ({ page, si
   const key = page.url().split('/').at(-1) ?? ''
   await signOut(page)
 
-  await signIn('agent', `queue/${key}`)
+  await signIn('network.lead', `queue/${key}`)
   const card = page.getByRole('region', { name: 'ナレッジにする' })
   await openSection(page, 'ナレッジにする')
   await expect(card).toContainText('依頼を解決すると、この依頼から記事の下書きを作れます。')

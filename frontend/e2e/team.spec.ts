@@ -39,7 +39,7 @@ test('an admin forms a team, an agent hands a request to it and narrows the queu
   const teams = await openTeams(page, 'ネットワーク部')
   await teams.getByRole('button', { name: 'チームを追加' }).click()
   await teams.getByLabel('チームの名前').fill(team)
-  await teams.getByRole('checkbox', { name: 'エージェント 花子' }).check()
+  await teams.getByRole('checkbox', { name: 'ネットワーク 責任者' }).check()
   await teams.getByLabel('担当者の割り当て').selectOption({ label: 'メンバーに順番に割り当てる' })
   await teams.getByRole('button', { name: '保存' }).click()
   await expect(teams.getByRole('heading', { name: team })).toBeVisible()
@@ -48,11 +48,11 @@ test('an admin forms a team, an agent hands a request to it and narrows the queu
   ).toBeVisible()
   await signOut(page)
 
-  await signIn('agent', 'queue?view=open')
+  await signIn('network.lead', 'queue?view=open')
   await page.getByRole('link', { name: summary }).click()
   await choose(page.getByLabel('担当チーム'), team)
   await expect(page.getByText(`担当チームを ${team} にしました`)).toBeVisible()
-  await expect(page.getByLabel('担当者', { exact: true })).toContainText('エージェント 花子')
+  await expect(page.getByLabel('担当者', { exact: true })).toContainText('ネットワーク 責任者')
 
   await page.goto('queue?view=open')
   const filters = page.getByRole('group', { name: '絞り込み' })
@@ -86,7 +86,7 @@ test(
     const teams = await openTeams(page, 'システム管理部')
     await teams.getByRole('button', { name: 'チームを追加' }).click()
     await teams.getByLabel('チームの名前').fill(team)
-    await teams.getByRole('checkbox', { name: 'エージェント 花子' }).check()
+    await teams.getByRole('checkbox', { name: 'システム管理 社員' }).check()
     await teams.getByLabel('担当者の割り当て').selectOption({ label: 'メンバーに順番に割り当てる' })
     await expect(teams.getByText('受け持つリクエストタイプ')).toHaveCount(0)
     await teams.getByRole('button', { name: '保存' }).click()
@@ -112,8 +112,8 @@ test(
     const requestKey = page.url().split('/').at(-1) ?? ''
     await signOut(page)
 
-    await signIn('agent', `queue/${requestKey}`)
+    await signIn('system.regular', `queue/${requestKey}`)
     await expect(page.getByLabel('担当チーム')).toHaveText(team)
-    await expect(page.getByLabel('担当者', { exact: true })).toContainText('エージェント 花子')
+    await expect(page.getByLabel('担当者', { exact: true })).toContainText('システム管理 社員')
   },
 )

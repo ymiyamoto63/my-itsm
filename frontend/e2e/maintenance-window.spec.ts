@@ -22,7 +22,7 @@ test('a change planned outside the maintenance window of an affected customer is
   await expect(page.getByText('メンテナンスの時間帯を保存しました')).toBeVisible()
   await signOut(page)
 
-  await signIn('agent', 'portal/NET')
+  await signIn('network.lead', 'portal/NET')
   await page.getByRole('link', { name: /構成の変更/ }).click()
   await page.getByLabel('件名').fill(`時間帯の外の切り替え ${String(Date.now())}`)
   await page.getByRole('button', { name: '送信' }).click()

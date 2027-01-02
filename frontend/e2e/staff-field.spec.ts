@@ -49,7 +49,7 @@ test('an admin adds staff fields, an agent fills them in and the customer never 
   const requestKey = page.url().split('/').at(-1) ?? ''
   await signOut(page)
 
-  await signIn('agent', `queue/${requestKey}`)
+  await signIn('system.regular', `queue/${requestKey}`)
   const card = page.getByRole('region', { name: 'スタッフ用の項目' })
   await openSection(page, 'スタッフ用の項目')
   const answered = () =>

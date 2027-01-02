@@ -24,7 +24,7 @@ test('an agent changes several requests from the queue at once', async ({
   const agentContext = await browser.newContext()
   const agent = await agentContext.newPage()
   await agent.goto('queue?view=open')
-  await agent.getByLabel('メールアドレス').fill('agent@example.com')
+  await agent.getByLabel('メールアドレス').fill('network.lead@example.com')
   await agent.getByLabel('パスワード').fill('password')
   await agent.getByRole('button', { name: 'ログイン' }).click()
   const rows = agent.getByRole('row', { name: new RegExp(stamp) })

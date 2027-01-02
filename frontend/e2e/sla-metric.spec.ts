@@ -44,7 +44,7 @@ test('an admin defines an SLA metric of its own and the agent sees its clock', a
   const requestKey = page.url().split('/').at(-1) ?? ''
   await signOut(page)
 
-  await signIn('agent', `queue/${requestKey}`)
+  await signIn('system.regular', `queue/${requestKey}`)
   const clock = page.getByRole('listitem').filter({ hasText: '着手まで' })
   await expect(clock).toContainText('目標 4時間')
   await expect(clock).toContainText('残り')

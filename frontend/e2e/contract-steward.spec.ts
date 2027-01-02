@@ -8,7 +8,7 @@ test(
     '責任者はサービスの画面の「契約」で、自部門のサービスの契約を足して消せる',
   ),
   async ({ page, signIn }) => {
-    await signIn('agent', 'services/NET?section=contracts')
+    await signIn('network.lead', 'services/NET?section=contracts')
     await page.getByLabel('契約先').selectOption({ label: 'サンプル商事 大阪支店' })
     await page.getByLabel('開始日').fill('2099-01-01')
     await page.getByLabel('終了日').fill('2099-12-31')

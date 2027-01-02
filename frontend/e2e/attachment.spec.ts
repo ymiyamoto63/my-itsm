@@ -40,7 +40,7 @@ test('a customer sends a file with a reply and the agent keeps an internal one',
   const agentContext = await browser.newContext()
   const agent = await agentContext.newPage()
   await agent.goto(`queue/${key}`)
-  await agent.getByLabel('メールアドレス').fill('agent@example.com')
+  await agent.getByLabel('メールアドレス').fill('network.lead@example.com')
   await agent.getByLabel('パスワード').fill('password')
   await agent.getByRole('button', { name: 'ログイン' }).click()
   await expect(agent.getByRole('link', { name: /エラー\.log/ })).toBeVisible()

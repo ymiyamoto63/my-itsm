@@ -38,7 +38,7 @@ test('a customer rates a resolved request and the agent sees the rating', async 
   const agentContext = await browser.newContext()
   const agent = await agentContext.newPage()
   await agent.goto(`queue/${key}`)
-  await agent.getByLabel('メールアドレス').fill('agent@example.com')
+  await agent.getByLabel('メールアドレス').fill('network.lead@example.com')
   await agent.getByLabel('パスワード').fill('password')
   await agent.getByRole('button', { name: 'ログイン' }).click()
   const result = agent.getByRole('region', { name: '対応の満足度' })

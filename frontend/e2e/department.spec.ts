@@ -39,21 +39,21 @@ test('only members of the owning department handle a service', async ({ page, si
   await expect(page.getByText(summary)).toBeVisible()
   await signOut(page)
 
-  await signIn('agent')
+  await signIn('network.lead')
   await openUnassignedQueue(page)
   await expect(page.getByRole('link', { name: summary })).toHaveCount(0)
   await signOut(page)
 
   await signIn('admin', 'departments')
   await page.getByRole('button', { name: `${department} を編集` }).click()
-  await page.getByLabel('エージェント 花子').selectOption('社員')
+  await page.getByLabel('ネットワーク 責任者').selectOption('社員')
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: department })).toContainText(
-    'エージェント 花子',
+    'ネットワーク 責任者',
   )
   await signOut(page)
 
-  await signIn('agent')
+  await signIn('network.lead')
   await openUnassignedQueue(page)
   await expect(page.getByRole('link', { name: summary })).toBeVisible()
 })

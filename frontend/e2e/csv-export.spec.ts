@@ -18,7 +18,7 @@ test('an agent downloads the narrowed queue as a CSV file', async ({ page, reque
   })
   expect(mailed.ok()).toBe(true)
 
-  await signIn('agent', 'queue?view=open')
+  await signIn('network.lead', 'queue?view=open')
   await expect(page.getByRole('link', { name: summary })).toBeVisible()
 
   const download = page.waitForEvent('download')
@@ -31,7 +31,7 @@ test('an agent downloads the narrowed queue as a CSV file', async ({ page, reque
 })
 
 test('an agent downloads the report of a service as a CSV file', async ({ page, signIn }) => {
-  await signIn('agent', '')
+  await signIn('network.lead', '')
   await page.getByRole('link', { name: '依頼の統計', exact: true }).click()
   await page
     .getByRole('combobox', { name: /^サービス/ })

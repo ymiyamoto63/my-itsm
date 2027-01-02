@@ -69,10 +69,13 @@ compose と `spring-boot:test-run` は `dev` プロファイルで起動し、�
 
 | メールアドレス | ロール |
 | --- | --- |
-| `admin@example.com` | 管理者 |
-| `agent@example.com` | エージェント (ネットワーク部の責任者で、ほかの主管部にも所属する) |
-| `cloud@example.com` | エージェント (クラウド部の社員だけ。ほかの主管部のサービスが見えないことを試す) |
-| `security@example.com` | エージェント (セキュリティ部の責任者だけ。自部門のサービスだけ設定を変えられることを試す) |
+| `admin@example.com` | システム管理者 (システム管理部の責任者。すべてのメニューとすべての主管部を操作できる) |
+| `system.regular@example.com` | システム管理部の社員 (承認できる。システム管理部には派遣を置けないので、派遣のアカウントはない) |
+| `network.lead@example.com` | ネットワーク部の責任者 (自部門の中はすべて操作できる) |
+| `network.regular@example.com` | ネットワーク部の社員 (承認できる) |
+| `network.contract@example.com` | ネットワーク部の派遣 (承認できない) |
+| `cloud.lead@example.com` / `cloud.regular@example.com` / `cloud.contract@example.com` | クラウド部の責任者 / 社員 / 派遣 |
+| `security.lead@example.com` / `security.regular@example.com` / `security.contract@example.com` | セキュリティ部の責任者 / 社員 / 派遣 |
 | `customer@example.com` | お客様 |
 | `customer2@example.com` | お客様 (組織での共有を試すための 2 人目) |
 | `customer3@example.com` | お客様 (別の会社の人として、ほかの組織の依頼が見えないことを試す) |

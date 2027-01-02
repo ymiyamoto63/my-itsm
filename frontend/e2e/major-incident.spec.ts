@@ -15,7 +15,7 @@ test('an agent declares a major incident, resolves it and leaves a review', asyn
   const key = page.url().split('/').at(-1) ?? ''
   await signOut(page)
 
-  await signIn('agent', `queue/${key}`)
+  await signIn('network.lead', `queue/${key}`)
   const card = page.getByRole('region', { name: '重大インシデント', exact: true })
   await card.getByRole('button', { name: '重大インシデントとして宣言' }).click()
   await confirmIn(page, '重大インシデントとして宣言')

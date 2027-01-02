@@ -8,7 +8,7 @@ test(
     'スタッフはアカウント設定で、毎朝のまとめを受け取る時刻と含めるものを決め、止められる',
   ),
   async ({ page, signIn }) => {
-    await signIn('cloud', 'account')
+    await signIn('cloud.regular', 'account')
     const card = page.getByRole('region', { name: '毎朝のまとめ' })
     await card.getByRole('checkbox', { name: '毎朝のまとめを受け取る' }).check()
     await card.getByLabel('送る時刻').fill('07:45')

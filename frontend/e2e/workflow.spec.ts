@@ -49,7 +49,7 @@ test('requests of a service follow the workflow its admin draws', async ({ page,
   const requestKey = page.url().split('/').at(-1) ?? ''
   await signOut(page)
 
-  await signIn('agent', `queue/${requestKey}`)
+  await signIn('system.regular', `queue/${requestKey}`)
   await expect(page.getByRole('button', { name: '対応中' })).toHaveCount(0)
   await page.getByRole('button', { name: '承認待ち' }).click()
   await expect(page.getByText('ステータスを「受付」から「承認待ち」に変更しました')).toBeVisible()

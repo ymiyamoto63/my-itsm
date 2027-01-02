@@ -32,7 +32,7 @@ test('an agent labels requests and narrows the queue by a label', async ({
   await mail(request, first)
   await mail(request, second)
 
-  await signIn('agent', 'queue?view=open')
+  await signIn('network.lead', 'queue?view=open')
   await page.getByRole('link', { name: first }).click()
   const editor = page.getByLabel('ラベル', { exact: true })
   await editor.fill(`${label} two-words`)

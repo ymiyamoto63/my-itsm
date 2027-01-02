@@ -12,7 +12,7 @@ test('agents see the service and the reporter contract of a request', async ({ p
   const key = page.url().split('/').at(-1) ?? ''
   await signOut(page)
 
-  await signIn('agent', `queue/${key}`)
+  await signIn('network.lead', `queue/${key}`)
   const intake = page.getByRole('region', { name: '受け付けたサービス' })
   await openSection(page, '受け付けたサービス')
   await expect(intake).toContainText('ネットワーク')
@@ -55,7 +55,7 @@ test('the plan of the reporter contract sets the SLA of a new request', async ({
   const key = page.url().split('/').at(-1) ?? ''
   await signOut(page)
 
-  await signIn('agent', `queue/${key}`)
+  await signIn('cloud.regular', `queue/${key}`)
   const intake = page.getByRole('region', { name: '受け付けたサービス' })
   await openSection(page, '受け付けたサービス')
   await expect(intake).toContainText('SLA のプラン: プレミアム')

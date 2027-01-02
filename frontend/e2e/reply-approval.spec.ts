@@ -34,14 +34,14 @@ test(
     await expect(page.getByText(summary).first()).toBeVisible()
     await signOut(page)
 
-    await signIn('agent', `queue/${key}-1`)
+    await signIn('cloud.lead', `queue/${key}-1`)
     await page.getByRole('textbox', { name: '返信' }).fill('ジョブを再実行してください')
     await page.getByRole('button', { name: '承認を依頼する' }).click()
     const reply = page.getByRole('article').filter({ hasText: 'ジョブを再実行してください' })
     await expect(reply.getByText('承認待ち', { exact: true })).toBeVisible()
     await signOut(page)
 
-    await signIn('cloud')
+    await signIn('cloud.regular')
     await page.getByRole('link', { name: '承認', exact: true }).click()
     const held = page.getByRole('region', { name: '承認待ちの回答' })
     await held.getByRole('link', { name: new RegExp(summary) }).click()
@@ -52,7 +52,7 @@ test(
     await expect(review.getByText('手順の画面を添えてください')).toBeVisible()
     await signOut(page)
 
-    await signIn('agent', `queue/${key}-1`)
+    await signIn('cloud.lead', `queue/${key}-1`)
     const declined = page.getByRole('article').filter({ hasText: 'ジョブを再実行してください' })
     await declined.getByRole('button', { name: '編集' }).click()
     await page.getByLabel('コメントを編集').fill('管理画面からジョブを再実行してください')
@@ -65,7 +65,7 @@ test(
     ).toBeVisible()
     await signOut(page)
 
-    await signIn('cloud', `queue/${key}-1`)
+    await signIn('cloud.regular', `queue/${key}-1`)
     const decision = page.waitForRequest(
       (request) => request.method() === 'POST' && request.url().endsWith('/approval'),
     )
@@ -75,7 +75,7 @@ test(
       .getByRole('button', { name: '承認して送る' })
       .click()
     expect((await decision).postDataJSON()).toMatchObject({ editedAt: expect.any(String) })
-    await expect(page.getByText('承認: クラウド 次郎')).toBeVisible()
+    await expect(page.getByText('承認: クラウド 社員')).toBeVisible()
     await signOut(page)
 
     await signIn('customer', `requests/${key}-1`)

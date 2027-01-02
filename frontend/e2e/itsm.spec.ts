@@ -20,7 +20,7 @@ test('an agent ties incidents to the problem behind them', async ({ page, signIn
   const agentContext = await browser.newContext()
   const agent = await agentContext.newPage()
   await agent.goto('portal/NET')
-  await agent.getByLabel('メールアドレス').fill('agent@example.com')
+  await agent.getByLabel('メールアドレス').fill('network.lead@example.com')
   await agent.getByLabel('パスワード').fill('password')
   await agent.getByRole('button', { name: 'ログイン' }).click()
   await agent.getByRole('link', { name: /問題の調査/ }).click()
@@ -65,7 +65,7 @@ test(
     'ヘルプセンターのサービスの画面では、管理者とエージェントには問題と変更のリクエストタイプだけが出る',
   ),
   async ({ page, signIn }) => {
-    await signIn('agent', 'portal/NET')
+    await signIn('network.lead', 'portal/NET')
     await expect(page.getByRole('link', { name: /問題の調査/ })).toBeVisible()
     await expect(page.getByRole('link', { name: /構成の変更/ })).toBeVisible()
     await expect(page.getByRole('link', { name: /通信の障害/ })).toHaveCount(0)
@@ -99,7 +99,7 @@ test(
       return key
     }
 
-    await signIn('agent', 'portal/NET')
+    await signIn('network.lead', 'portal/NET')
     const database = await planChange(`データベースの更新 ${stamp}`, 'リスク高', '01:00', '03:00')
     const network = await planChange(
       `ネットワークの切り替え ${stamp}`,
@@ -154,7 +154,7 @@ test('an agent finds a known error and the change that fixes it', async ({ page,
     return page.url().split('/').at(-1) ?? ''
   }
 
-  await signIn('agent', 'portal/NET')
+  await signIn('network.lead', 'portal/NET')
   const change = await raise(/構成の変更/, `プリンタのドライバを更新 ${stamp}`)
   const problem = await raise(/問題の調査/, `${word} の原因`)
 

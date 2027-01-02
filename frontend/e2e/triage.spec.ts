@@ -25,7 +25,7 @@ test(
     })
     expect(mailed.ok()).toBe(true)
 
-    await signIn('agent', 'queue?view=open')
+    await signIn('network.lead', 'queue?view=open')
     await page.getByRole('link', { name: summary }).click()
     const card = page.getByRole('region', { name: '優先度の目安' })
     await openSection(page, '優先度の目安')
