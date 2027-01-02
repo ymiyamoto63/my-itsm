@@ -23,12 +23,12 @@
         <jacoco.version>0.8.16</jacoco.version>
         <jspecify.version>1.0.1</jspecify.version>
         <nullaway.version>0.14.4</nullaway.version>
-        <pitest.version>1.31.0</pitest.version>
+        <pitest.version>1.31.1</pitest.version>
         <pitest.mutationThreshold>95</pitest.mutationThreshold>
         <pitest.maxSurviving>-1</pitest.maxSurviving>
         <pitest-junit5.version>1.2.3</pitest-junit5.version>
         <jqwik.version>1.10.2</jqwik.version>
-        <springdoc.version>3.3.0</springdoc.version>
+        <springdoc.version>3.3.1</springdoc.version>
         <spring-ai.version>2.1.1</spring-ai.version>
         <pdfbox.version>3.0.8</pdfbox.version>
         <targetClasses>com.example.backend.*</targetClasses>
